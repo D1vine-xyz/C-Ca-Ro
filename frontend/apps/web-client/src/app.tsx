@@ -86,7 +86,7 @@ function Player({ game, seat, label, className }: { game: GameState; seat: Seat;
   </div>
 }
 
-export function App() {
+export function App({ openOnline }: { openOnline?: (() => void) | undefined }) {
   const { game, timeline, mode, difficulty, ready, theme, sound, confirmTouch, hintsUsed, storageError, notice } = useMatch()
   const [dialog, setDialog] = useState<'setup' | 'settings' | null>(null)
   const [aim, setAim] = useState<Point | null>(null)
@@ -247,6 +247,7 @@ export function App() {
     <header className="site-bar">
       <a className="brand" href="./" aria-label="Caro Omni"><span aria-hidden="true">⌗</span>Caro <b>Omni</b></a>
       <div className="bar-controls">
+        {openOnline && <button type="button" onClick={openOnline}>Chơi online</button>}
         <button type="button" onClick={toggleSound} aria-pressed={sound} aria-label={sound ? 'Tắt tiếng' : 'Bật tiếng'}>{sound ? 'Âm thanh bật' : 'Âm thanh tắt'}</button>
         <button type="button" onClick={() => setDialog('settings')}>Cài đặt</button>
       </div>

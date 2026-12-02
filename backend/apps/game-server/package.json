@@ -1,0 +1,29 @@
+{
+  "name": "@caro/game-server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "prisma generate && tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "dev": "pnpm run build && node dist/server.js",
+    "start": "node dist/server.js",
+    "db:push": "prisma db push"
+  },
+  "dependencies": {
+    "@caro/game-core": "workspace:*",
+    "@caro/shared-types": "workspace:*",
+    "@fastify/rate-limit": "10.3.0",
+    "@fastify/static": "8.2.0",
+    "@prisma/client": "6.19.3",
+    "fastify": "5.6.2",
+    "redis": "4.7.1",
+    "socket.io": "4.8.1",
+    "zod": "4.1.12"
+  },
+  "devDependencies": {
+    "prisma": "6.19.3",
+    "socket.io-client": "4.8.1"
+  }
+}

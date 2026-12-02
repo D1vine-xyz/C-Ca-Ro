@@ -1,11 +1,11 @@
 import { createRoot } from 'react-dom/client'
-import { App } from './app'
+import { RootApp } from './root-app'
 import { hydrate } from './model'
 import './style.css'
 
 const root = document.getElementById('root')
 if (!root) throw new Error('Missing app root')
-createRoot(root).render(<App />)
+createRoot(root).render(<RootApp />)
 void hydrate()
 
 if (import.meta.env.PROD && document.documentElement.dataset.caroCompute !== 'cuda' && 'serviceWorker' in navigator) {

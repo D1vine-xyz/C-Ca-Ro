@@ -1,0 +1,82 @@
+import { z } from 'zod'
+import { gameConfigSchema, gameRecordSchema, seatSchema, stoneSchema } from './index.js'
+import type { GameRecord } from './index.js'
+
+export const roomCodeSchema = z.string().trim().toUpperCase().regex(/^[A-Z2-9]{6}$/)
+export const tokenSchema = z.string().regex(/^[A-Za-z0-9_-]{43}$/)
+const millis = z.int().nonnegative()
+const password = z.string().max(64)
+const emotes = ['wave', 'nice', 'thanks', 'gg'] as const
+
+export const onlineConfigSchema = gameConfigSchema.omit({ randomSeed: true }).extend({
+  board: z.strictObject({ kind: z.literal('fixed'), size: z.literal([15, 19, 20]) }),
+})
+export const guestSchema = z.strictObject({
+  id: z.uuid(), username: z.string().min(1).max(32), eloRating: z.int(),
+  wins: z.int().nonnegative(), losses: z.int().nonnegative(), draws: z.int().nonnegative(),
+})
+export const guestTicketSchema = z.strictObject({ token: tokenSchema, profile: guestSchema })
+
+const gameIntent = z.discriminatedUnion('type', [
+  z.strictObject({ type: z.literal('place'), row: z.int(), col: z.int() }),
+  z.strictObject({ type: z.literal('choose-color'), stone: stoneSchema }),
+  z.strictObject({ type: z.literal('extend-opening') }),
+  z.strictObject({ type: z.literal('offer-draw') }),
+  z.strictObject({ type: z.literal('accept-draw') }),
+  z.strictObject({ type: z.literal('resign') }),
+])
+const chatPayload = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.literal('text'), text: z.string().trim().min(1).max(200) }),
+  z.strictObject({ kind: z.literal('emote'), emote: z.enum(emotes) }),
+])
+export const onlineCommandSchema = z.discriminatedUnion('type', [
+  z.strictObject({ type: z.literal('create'), config: onlineConfigSchema, password, spectators: z.boolean() }),
+  z.strictObject({ type: z.literal('join'), code: roomCodeSchema, password, role: z.enum(['player', 'spectator']) }),
+  z.strictObject({ type: z.literal('leave') }),
+  z.strictObject({ type: z.literal('queue'), enabled: z.boolean() }),
+  z.strictObject({ type: z.literal('move'), seqId: z.int().positive(), roomId: z.uuid(), intent: gameIntent }),
+  z.strictObject({ type: z.literal('chat'), message: chatPayload }),
+])
+
+export const statusSchema = z.enum(['waiting', 'playing', 'paused', 'finished'])
+export const resultSchema = z.strictObject({
+  winner: seatSchema.nullable(), reason: z.enum(['five', 'timeout', 'full', 'agreement', 'disconnect', 'resign', 'abandoned']),
+})
+export const chatMessageSchema = z.strictObject({
+  id: z.uuid(), sender: z.string().min(1).max(32), at: millis, message: chatPayload,
+})
+const playerSchema = z.strictObject({ profile: guestSchema, connected: z.boolean() })
+export const roomSnapshotSchema = z.strictObject({
+  roomId: z.uuid(), code: roomCodeSchema, mode: z.enum(['private', 'ranked']),
+  revision: z.int().nonnegative(), status: statusSchema, role: z.enum(['first', 'second', 'spectator']),
+  players: z.strictObject({ first: playerSchema, second: playerSchema.nullable() }),
+  spectators: z.int().nonnegative(),
+  record: gameRecordSchema, seq: z.int().nonnegative(),
+  serverAt: millis, reconnectUntil: millis.nullable(),
+  remaining: z.strictObject({ first: millis.nullable(), second: millis.nullable() }),
+  result: resultSchema.nullable(), chat: z.array(chatMessageSchema).max(40),
+})
+export const onlineSyncSchema = z.strictObject({ profile: guestSchema, queued: z.boolean(), room: roomSnapshotSchema.nullable() })
+export const onlineAckSchema = z.discriminatedUnion('ok', [
+  z.strictObject({ ok: z.literal(true) }),
+  z.strictObject({ ok: z.literal(false), error: z.string().max(80) }),
+])
+export const leaderboardSchema = z.array(guestSchema).max(20)
+
+export type Guest = z.infer<typeof guestSchema>
+export type OnlineConfig = z.infer<typeof onlineConfigSchema>
+export type OnlineCommand = z.infer<typeof onlineCommandSchema>
+export type MoveIntent = z.infer<typeof gameIntent>
+export type RoomResult = z.infer<typeof resultSchema>
+export type RoomSnapshot = Omit<z.infer<typeof roomSnapshotSchema>, 'record'> & { readonly record: GameRecord }
+export type OnlineSync = Omit<z.infer<typeof onlineSyncSchema>, 'room'> & { readonly room: RoomSnapshot | null }
+export type OnlineAck = z.infer<typeof onlineAckSchema>
+export type RoomRole = RoomSnapshot['role']
+export type ChatInput = z.infer<typeof chatPayload>
+export type ChatMessage = z.infer<typeof chatMessageSchema>
+export interface ToClientEvents {
+  'caro:sync': (data: OnlineSync) => void
+}
+export interface ToServerEvents {
+  'caro:command': (input: unknown, ack: (response: OnlineAck) => void) => void
+}

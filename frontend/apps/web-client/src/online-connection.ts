@@ -1,0 +1,152 @@
+import { useEffect, useRef, useState } from 'react'
+import { io } from 'socket.io-client'
+import type { Socket } from 'socket.io-client'
+import { applyCommand, replay } from '@caro/game-core'
+import type { GameState } from '@caro/game-core'
+import { guestTicketSchema, onlineAckSchema, onlineSyncSchema, tokenSchema } from '@caro/shared-types/online'
+import type { OnlineCommand, OnlineSync, RoomSnapshot, ToClientEvents, ToServerEvents } from '@caro/shared-types/online'
+
+const ticketKey = 'caro-online-guest'
+type Link = Socket<ToClientEvents, ToServerEvents>
+type Status = 'connecting' | 'connected' | 'reconnecting' | 'unavailable'
+const timeout = 3000
+interface State { sync: OnlineSync; received: number; game: GameState | null }
+
+const errors: Record<string, string> = {
+  'invalid-input': 'Thông tin chưa hợp lệ.', capacity: 'Máy chủ đã đủ chỗ.',
+  'room-missing': 'Không tìm thấy phòng.', 'bad-password': 'Mật khẩu phòng chưa đúng.',
+  'room-full': 'Phòng đã đủ hai người.', 'host-offline': 'Chủ phòng đang mất kết nối.',
+  'spectators-disabled': 'Phòng này không mở cho khán giả.', 'spectators-full': 'Đã đủ khán giả.',
+  'already-in-room': 'Hãy rời phòng hiện tại trước.', 'queue-unavailable': 'Hàng đợi đang gián đoạn.',
+  'wrong-turn': 'Chưa đến lượt bạn.', 'sequence-gap': 'Đã đồng bộ lại. Hãy thử lại nước đi.',
+  occupied: 'Ô này đã có quân.', 'out-of-bounds': 'Ô này không thuộc bàn cờ.',
+  paused: 'Ván đang chờ kết nối lại.', waiting: 'Chờ người thứ hai vào phòng.', finished: 'Ván đã kết thúc.',
+  'chat-rate': 'Chờ một giây giữa hai tin nhắn.', 'rate-limit': 'Thao tác quá nhanh. Hãy thử lại.',
+  busy: 'Máy chủ đang xử lý thao tác trước.',
+}
+
+function loadToken(): string | undefined {
+  try {
+    const token = tokenSchema.safeParse(sessionStorage.getItem(ticketKey))
+    return token.success ? token.data : undefined
+  } catch { return undefined }
+}
+
+function saveToken(token: string | null): void {
+  try {
+    if (token) sessionStorage.setItem(ticketKey, token)
+    else sessionStorage.removeItem(ticketKey)
+  } catch { /* The current connection still works without session storage. */ }
+}
+
+function project(room: RoomSnapshot | null, previous: State | null): GameState | null {
+  if (!room) return null
+  const old = previous?.sync.room
+  const count = old?.record.commands.length ?? 0
+  if (old?.roomId !== room.roomId || old.record.startedAt !== room.record.startedAt
+      || !previous?.game || count > room.record.commands.length) return replay(room.record)
+  let game = previous.game
+  for (const command of room.record.commands.slice(count)) {
+    const next = applyCommand(game, command)
+    if (!next.ok) throw new Error('Snapshot and move history diverged')
+    game = next.state
+  }
+  return game
+}
+
+export function useOnline() {
+  const [state, setState] = useState<State | null>(null)
+  const [status, setStatus] = useState<Status>('connecting')
+  const [notice, setNotice] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [retry, setRetry] = useState(0)
+  const snapshot = useRef<State | null>(null)
+  const link = useRef<Link | null>(null)
+  const pending = useRef(false)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    let activeLink: Link | null = null
+    setStatus('connecting')
+    async function connect(): Promise<void> {
+      try {
+        let token = loadToken()
+        if (!token) {
+          const response = await fetch('/api/caro/guest', {
+            method: 'POST', signal: AbortSignal.any([controller.signal, AbortSignal.timeout(5000)]),
+          })
+          if (!response.ok) throw new Error('Guest endpoint unavailable')
+          token = guestTicketSchema.parse(await response.json() as unknown).token
+          saveToken(token)
+        }
+        if (controller.signal.aborted) return
+        const socket: Link = io({
+          auth: { token }, autoConnect: false, timeout: 5500,
+          reconnectionDelay: 350, reconnectionDelayMax: 2500, randomizationFactor: .25,
+          path: '/socket.io/',
+        })
+        activeLink = link.current = socket
+        socket.on('caro:sync', (input) => {
+          const parsed = onlineSyncSchema.safeParse(input)
+          if (!parsed.success) { setNotice('Không đọc được trạng thái máy chủ.'); return }
+          const sync = parsed.data
+          const old = snapshot.current?.sync.room
+          if (old && sync.room?.roomId === old.roomId && sync.room.revision < old.revision) return
+          try {
+            const next = { sync, received: performance.now(), game: project(sync.room, snapshot.current) }
+            snapshot.current = next
+            setState(next)
+            setStatus('connected')
+          } catch { setNotice('Không khôi phục được biên bản ván.'); }
+        })
+        socket.on('disconnect', () => setStatus('reconnecting'))
+        socket.on('connect_error', (error) => {
+          if (error.message === 'invalid-session') {
+            saveToken(null)
+            snapshot.current = null
+            setState(null)
+            setNotice('Phiên khách đã hết. Đang tạo phiên mới.')
+            setRetry((value) => value + 1)
+          } else if (!socket.active) {
+            setStatus('unavailable')
+            setNotice('Máy chủ chưa nhận kết nối.')
+          } else setStatus('reconnecting')
+        })
+        socket.connect()
+      } catch {
+        if (!controller.signal.aborted) {
+          setStatus('unavailable')
+          setNotice('Không kết nối được máy chủ online.')
+        }
+      }
+    }
+    void connect()
+    return () => {
+      controller.abort()
+      if (link.current === activeLink) link.current = null
+      activeLink?.removeAllListeners()
+      activeLink?.disconnect()
+    }
+  }, [retry])
+
+  async function send(command: OnlineCommand): Promise<boolean> {
+    const socket = link.current
+    if (!socket?.connected || pending.current) return false
+    pending.current = true
+    setBusy(true)
+    setNotice('')
+    try {
+      const response = onlineAckSchema.parse(await socket.timeout(timeout).emitWithAck('caro:command', command))
+      if (!response.ok) setNotice(errors[response.error] ?? 'Máy chủ không thực hiện được thao tác này.')
+      return response.ok
+    } catch {
+      setNotice('Chưa nhận được phản hồi. Trạng thái sẽ cập nhật khi kết nối lại.')
+      return false
+    } finally {
+      pending.current = false
+      setBusy(false)
+    }
+  }
+
+  return { state, status, busy, notice, send, tell: setNotice, retry: () => setRetry((value) => value + 1) }
+}

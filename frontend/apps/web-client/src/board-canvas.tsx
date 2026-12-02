@@ -101,7 +101,7 @@ export function BoardCanvas({ game, theme, round, enabled, confirmTouch, aim, hi
       aim: selectable(aim) ? aim : null, hover: selectable(focus) ? focus : null,
       ghost, hints: ghost ? hints : emptyHints, heatmap: ghost ? heatmap : emptyHints, line,
     })
-  })
+  }, [aim, camera, cursor, enabled, game.board, ghost, heatmap, hints, hover, keyboard, line, size, themeData])
 
   useEffect(() => {
     const node = surface.current

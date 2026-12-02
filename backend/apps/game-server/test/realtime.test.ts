@@ -1,0 +1,174 @@
+import { randomUUID } from 'node:crypto'
+import { afterEach, describe, expect, it } from 'vitest'
+import { io } from 'socket.io-client'
+import type { Socket } from 'socket.io-client'
+import { guestTicketSchema, leaderboardSchema, onlineSyncSchema } from '@caro/shared-types/online'
+import type { Guest, OnlineCommand, OnlineConfig, OnlineSync, ToClientEvents, ToServerEvents } from '@caro/shared-types/online'
+import { gameServer } from '../src/app.js'
+import { memoryRepository } from '../src/repository.js'
+import { openQueue } from '../src/queue.js'
+import { Lobby } from '../src/lobby.js'
+
+const config: OnlineConfig = {
+  board: { kind: 'fixed', size: 15 },
+  rules: { kind: 'caro-vietnamese', overline: false, edgeBlocks: false },
+  clock: { kind: 'fischer', initialMs: 30_000, incrementMs: 0 },
+}
+
+type Wire = Socket<ToClientEvents, ToServerEvents>
+const cleanup: Array<() => Promise<void>> = []
+
+afterEach(async () => {
+  for (const close of cleanup.splice(0).reverse()) await close()
+})
+
+async function host() {
+  let clock = 12_000
+  const repository = memoryRepository()
+  const queue = await openQueue(undefined)
+  const app = await gameServer({ repository, queue, clock: () => clock })
+  cleanup.push(() => app.close())
+  const url = await app.listen({ port: 0, host: '127.0.0.1' })
+
+  async function client(existing?: string) {
+    const ticket = existing ?? guestTicketSchema.parse((await app.inject({ method: 'POST', url: '/api/caro/guest' })).json()).token
+    const socket: Wire = io(url, { auth: { token: ticket }, autoConnect: false, transports: ['websocket'], reconnection: false })
+    cleanup.push(async () => { socket.disconnect() })
+    let last: OnlineSync | null = null
+    socket.on('caro:sync', (input) => { last = onlineSyncSchema.parse(input) })
+
+    function wait(predicate: (sync: OnlineSync) => boolean): Promise<OnlineSync> {
+      if (last && predicate(last)) return Promise.resolve(last)
+      return new Promise((resolve, reject) => {
+        const timer = setTimeout(() => {
+          socket.off('caro:sync', listener)
+          reject(new Error('Online state timed out: ' + JSON.stringify(last)))
+        }, 4000)
+        function listener(input: OnlineSync): void {
+          if (!predicate(input)) return
+          clearTimeout(timer)
+          socket.off('caro:sync', listener)
+          resolve(onlineSyncSchema.parse(input))
+        }
+        socket.on('caro:sync', listener)
+      })
+    }
+
+    socket.connect()
+    await wait(() => true)
+    return {
+      ticket, socket, wait,
+      send: (command: OnlineCommand) => socket.timeout(3000).emitWithAck('caro:command', command),
+    }
+  }
+  return { app, client, elapse: (ms: number) => { clock += ms } }
+}
+
+describe('real-time server', () => {
+  it('protects private rooms, checks turns/sequence, broadcasts chat and supports spectators', async () => {
+    const { client, elapse } = await host()
+    const [first, second, watcher] = await Promise.all([client(), client(), client()])
+    expect(await first.send({ type: 'create', config, password: 'friends', spectators: true })).toEqual({ ok: true })
+    const waiting = (await first.wait((state) => state.room?.status === 'waiting')).room!
+    const code = waiting.code
+    expect(await second.send({ type: 'join', code, password: 'wrong', role: 'player' })).toMatchObject({ error: 'bad-password' })
+    expect(await second.send({ type: 'join', code, password: 'friends', role: 'player' })).toEqual({ ok: true })
+    expect(await watcher.send({ type: 'join', code, password: 'friends', role: 'spectator' })).toEqual({ ok: true })
+    const intent = { type: 'place', row: 7, col: 7 } as const
+    const action = { type: 'move', seqId: 1, roomId: waiting.roomId, intent } as const
+    expect(await watcher.send(action)).toMatchObject({ error: 'spectator' })
+    expect(await second.send(action)).toMatchObject({ error: 'wrong-turn' })
+    expect(await first.send({ ...action, seqId: 2 })).toMatchObject({ error: 'sequence-gap' })
+    expect(await first.send(action)).toEqual({ ok: true })
+    expect(await first.send({ ...action, intent: { ...intent, row: 8 } })).toEqual({ ok: true })
+    const seen = (await watcher.wait((state) => state.room?.record.commands.length === 1)).room!
+    expect(seen.record.commands[0]).toMatchObject({ actor: 'first', row: 7, col: 7 })
+    expect(seen.spectators).toBe(1)
+    expect(await first.send({ type: 'chat', message: { kind: 'text', text: 'chào, fuck' } })).toEqual({ ok: true })
+    expect(await first.send({ type: 'chat', message: { kind: 'emote', emote: 'wave' } })).toMatchObject({ error: 'chat-rate' })
+    await second.wait((state) => state.room?.chat[0]?.message.kind === 'text' && state.room.chat[0].message.text === 'chào, ***')
+    elapse(1000)
+    expect(await first.send({ type: 'chat', message: { kind: 'emote', emote: 'wave' } })).toEqual({ ok: true })
+  })
+
+  it('freezes server time on disconnect and resumes with the same token, moves and sequence', async () => {
+    const { client, elapse } = await host()
+    const [first, second] = await Promise.all([client(), client()])
+    await first.send({ type: 'create', config, password: '', spectators: false })
+    const waiting = (await first.wait((state) => state.room?.status === 'waiting')).room!
+    await second.send({ type: 'join', code: waiting.code, password: '', role: 'player' })
+    await first.wait((state) => state.room?.status === 'playing')
+    const action = { type: 'move', roomId: waiting.roomId, seqId: 1, intent: { type: 'place', row: 7, col: 7 } } as const
+    elapse(2000)
+    await first.send(action)
+    elapse(3000)
+    second.socket.disconnect()
+    const pause = (await first.wait((state) => state.room?.status === 'paused')).room!
+    expect(pause.remaining).toEqual({ first: 28_000, second: 27_000 })
+    expect(pause.reconnectUntil! - pause.serverAt).toBe(60_000)
+    elapse(36_000)
+    const resumed = await client(second.ticket)
+    const restored = (await resumed.wait((state) => state.room?.status === 'playing')).room!
+    expect(restored.remaining).toEqual(pause.remaining)
+    expect(restored.record.commands).toHaveLength(1)
+    expect(await resumed.send({ ...action, intent: { ...action.intent, row: 8 } })).toEqual({ ok: true })
+    await first.wait((state) => state.room?.record.commands.length === 2)
+    first.socket.disconnect()
+    const paused = (await resumed.wait((state) => state.room?.status === 'paused')).room!
+    expect(paused.reconnectUntil! - paused.serverAt).toBe(60_000)
+    elapse(60_000)
+    const done = (await resumed.wait((state) => state.room?.status === 'finished')).room!
+    expect(done.result).toEqual({ winner: 'second', reason: 'disconnect' })
+    const tooLate = await client(first.ticket)
+    expect((await tooLate.wait(() => true)).room?.result).toEqual(done.result)
+  })
+
+  it('matches equal ratings, settles Elo once and exposes a leaderboard', async () => {
+    const { app, client } = await host()
+    const [first, second] = await Promise.all([client(), client()])
+    await first.send({ type: 'queue', enabled: true })
+    await first.wait((state) => state.queued)
+    await second.send({ type: 'queue', enabled: true })
+    const a = (await first.wait((state) => state.room?.mode === 'ranked')).room!
+    const b = (await second.wait((state) => state.room?.mode === 'ranked')).room!
+    expect(a.roomId).toBe(b.roomId)
+    expect(a.role).not.toBe(b.role)
+    const action = { type: 'move', roomId: b.roomId, seqId: 1, intent: { type: 'resign' } } as const
+    await second.send(action)
+    const winner = await first.wait((state) => state.room?.status === 'finished' && state.profile.eloRating === 1216)
+    await second.wait((state) => state.profile.eloRating === 1184)
+    await second.send(action)
+    const board = leaderboardSchema.parse((await app.inject({ url: '/api/caro/leaderboard' })).json())
+    expect(board.map((guest) => guest.eloRating)).toEqual([1216, 1184])
+    expect(board[0]?.id).toBe(winner.profile.id)
+  })
+
+  it('expands the Elo search window after five seconds', async () => {
+    const repo = memoryRepository()
+    const index = await openQueue(undefined)
+    let at = 100
+    const lobby = new Lobby(repo, index, () => at)
+    const make = async (eloRating: number) => {
+      const id = randomUUID()
+      const guest: Guest = { id, username: String(eloRating), eloRating, wins: 0, losses: 0, draws: 0 }
+      await repo.create(guest, id)
+      const messages: OnlineSync[] = []
+      const player = lobby.attach(guest, (message) => messages.push(message))
+      await player.perform({ type: 'queue', enabled: true })
+      return messages
+    }
+    const first = await make(1200)
+    const second = await make(1330)
+    await lobby.match()
+    expect(first.at(-1)?.queued).toBe(true)
+    at += 4999
+    await lobby.match()
+    expect(second.at(-1)?.room).toBeNull()
+    at += 1
+    await lobby.match()
+    expect(first.at(-1)?.room?.mode).toBe('ranked')
+    expect(second.at(-1)?.room?.roomId).toBe(first.at(-1)?.room?.roomId)
+    await lobby.close()
+    await index.close()
+  })
+})

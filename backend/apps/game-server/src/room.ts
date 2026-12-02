@@ -1,0 +1,243 @@
+import { createHash, randomBytes, randomInt, randomUUID, timingSafeEqual } from 'node:crypto'
+import { Timeline, clockAt } from '@caro/game-core'
+import type { GameConfig, Seat } from '@caro/shared-types'
+import type { ChatInput, ChatMessage, Guest, MoveIntent, OnlineAck, OnlineConfig, RoomResult, RoomRole, RoomSnapshot } from '@caro/shared-types/online'
+import type { FinishedMatch } from './repository.js'
+
+type Member = { profile: Guest; offlineAt: number | null; seq: number }
+const grace = 60_000
+const ok = { ok: true } as const
+export const rejected = (error: string): OnlineAck => ({ ok: false, error })
+const seats = ['first', 'second'] as const
+const opposite = (seat: Seat): Seat => seat === 'first' ? 'second' : 'first'
+const member = (profile: Guest): Member => ({ profile, offlineAt: null, seq: 0 })
+const chatFilter = /(?<![\p{L}\p{N}])(?:địt|đụ|lồn|cặc|buồi|fuck|shit|bitch)(?![\p{L}\p{N}])/giu
+
+export const now = (): number => Math.floor(performance.timeOrigin + performance.now())
+
+export class OnlineRoom {
+  readonly id = randomUUID()
+  readonly createdAt: number
+  readonly spectators = new Set<string>()
+  readonly first: Member
+  readonly config: GameConfig
+  readonly #salt = randomBytes(16)
+  readonly #password: Buffer | null
+  readonly #chat: ChatMessage[] = []
+  readonly #lastChat = new Map<string, number>()
+  #second: Member | null = null
+  #timeline: Timeline
+  #pausedAt: number | null = null
+  #pausedTotal = 0
+  #revision = 0
+  #result: RoomResult | null = null
+  #endedAt: number | null = null
+
+  constructor(
+    readonly code: string,
+    readonly mode: 'private' | 'ranked',
+    first: Guest,
+    config: OnlineConfig,
+    password: string,
+    readonly allowSpectators: boolean,
+    at: number,
+  ) {
+    this.createdAt = at
+    this.first = member(first)
+    this.config = { ...config, randomSeed: randomInt(0x1_0000_0000) }
+    this.#timeline = new Timeline(this.config, at)
+    this.#password = password ? this.digest(password) : null
+  }
+
+  private digest(password: string): Buffer {
+    return createHash('sha256').update(this.#salt).update(password, 'utf8').digest()
+  }
+
+  accepts(password: string): boolean {
+    return this.#password === null || timingSafeEqual(this.#password, this.digest(password))
+  }
+
+  get revision(): number { return this.#revision }
+  get endedAt(): number | null { return this.#endedAt }
+  get status(): RoomSnapshot['status'] {
+    if (this.#result) return 'finished'
+    if (!this.#second) return 'waiting'
+    return this.#pausedAt === null ? 'playing' : 'paused'
+  }
+
+  role(id: string): RoomRole | null {
+    if (this.first.profile.id === id) return 'first'
+    if (this.#second?.profile.id === id) return 'second'
+    return this.spectators.has(id) ? 'spectator' : null
+  }
+
+  private participant(seat: Seat): Member | null {
+    return seat === 'first' ? this.first : this.#second
+  }
+
+  get ids(): readonly string[] {
+    return this.#second ? [this.first.profile.id, this.#second.profile.id] : [this.first.profile.id]
+  }
+
+  join(guest: Guest, role: 'player' | 'spectator', at: number): OnlineAck {
+    if (this.role(guest.id)) return ok
+    if (role === 'spectator') {
+      if (!this.allowSpectators) return rejected('spectators-disabled')
+      if (this.spectators.size >= 64) return rejected('spectators-full')
+      this.spectators.add(guest.id)
+    } else {
+      if (this.status !== 'waiting') return rejected('room-full')
+      if (this.first.offlineAt !== null) return rejected('host-offline')
+      this.#second = member(guest)
+      this.#timeline = new Timeline(this.config, at)
+    }
+    this.#revision += 1
+    return ok
+  }
+
+  transport(id: string, connected: boolean, at: number): boolean {
+    const role = this.role(id)
+    if (role === null || role === 'spectator') return false
+    const player = this.participant(role)!
+    this.advance(at)
+    if (connected === (player.offlineAt === null)) return false
+    player.offlineAt = connected ? null : at
+    const second = this.#second
+    if (!this.#result && second) {
+      if (!connected && this.#pausedAt === null) this.#pausedAt = at
+      if (connected && this.#pausedAt !== null && this.first.offlineAt === null && second.offlineAt === null) {
+        this.#pausedTotal += at - this.#pausedAt
+        this.#pausedAt = null
+      }
+    }
+    this.#revision += 1
+    return true
+  }
+
+  private logicalTime(at: number): number {
+    return Math.max(this.#timeline.state.lastEventAt, (this.#pausedAt ?? at) - this.#pausedTotal)
+  }
+
+  private finish(result: RoomResult, at: number): void {
+    this.#result = result
+    this.#endedAt = at
+    this.#revision += 1
+  }
+
+  private collectGameOutcome(at: number): void {
+    const game = this.#timeline.state.outcome
+    if (game) this.finish({ winner: game.kind === 'win' ? game.winner : null, reason: game.reason }, at)
+  }
+
+  advance(at: number): void {
+    const second = this.#second
+    if (this.#result || !second) return
+    if (this.#pausedAt !== null) {
+      const missed = seats.filter((seat) => {
+        const gap = this.participant(seat)!.offlineAt
+        return gap !== null && gap + grace <= at
+      })
+      if (missed.length > 0) {
+        const bothAbsent = this.first.offlineAt !== null && second.offlineAt !== null
+        this.finish({ winner: bothAbsent ? null : opposite(missed[0]!), reason: bothAbsent ? 'abandoned' : 'disconnect' }, at)
+      }
+      return
+    }
+    const game = this.#timeline.state
+    const logicalAt = this.logicalTime(at)
+    if (game.turn && clockAt(game, game.turn.seat, logicalAt) === 0) {
+      const tick = this.#timeline.dispatch({ type: 'tick', at: logicalAt })
+      if (tick.ok) {
+        this.#revision += 1
+        this.collectGameOutcome(at)
+      }
+    }
+  }
+
+  move(id: string, seq: number, intent: MoveIntent, at: number): OnlineAck {
+    const role = this.role(id)
+    if (role !== 'first' && role !== 'second') return rejected('spectator')
+    const player = this.participant(role)!
+    if (seq <= player.seq) return ok
+    if (seq !== player.seq + 1) return rejected('sequence-gap')
+    this.advance(at)
+    if (intent.type === 'resign') {
+      if (this.status !== 'playing' && this.status !== 'paused') return rejected(this.status)
+      player.seq = seq
+      this.finish({ winner: opposite(role), reason: 'resign' }, at)
+      return ok
+    }
+    if (this.status !== 'playing') return rejected(this.status)
+    const verdict = this.#timeline.dispatch({ ...intent, actor: role, at: this.logicalTime(at) })
+    if (!verdict.ok) return rejected(verdict.error)
+    player.seq = seq
+    this.#revision += 1
+    this.collectGameOutcome(at)
+    return ok
+  }
+
+  exit(id: string, at: number): void {
+    const role = this.role(id)
+    if (role === 'spectator') {
+      this.spectators.delete(id)
+      this.#lastChat.delete(id)
+      this.#revision += 1
+    } else if (role && (this.status === 'playing' || this.status === 'paused')) {
+      this.advance(at)
+      if (!this.#result) this.finish({ winner: opposite(role), reason: 'resign' }, at)
+    }
+  }
+
+  chat(guest: Guest, input: ChatInput, at: number): OnlineAck {
+    if (!this.role(guest.id)) return rejected('not-in-room')
+    const previous = this.#lastChat.get(guest.id)
+    if (previous !== undefined && at - previous < 1000) return rejected('chat-rate')
+    this.#lastChat.set(guest.id, at)
+    const message = input.kind === 'text'
+      ? { kind: 'text' as const, text: input.text.normalize('NFKC').slice(0, 200).replace(chatFilter, '***') } : input
+    this.#chat.push({ id: randomUUID(), sender: guest.username, at, message })
+    if (this.#chat.length > 40) this.#chat.shift()
+    this.#revision += 1
+    return ok
+  }
+
+  refresh(guest: Guest): boolean {
+    const role = this.role(guest.id)
+    if (role !== 'first' && role !== 'second') return false
+    this.participant(role)!.profile = guest
+    this.#revision += 1
+    return true
+  }
+
+  snapshot(role: RoomRole, at: number): RoomSnapshot {
+    const first = this.first
+    const second = this.#second
+    const record = this.#timeline.record()
+    const game = this.#timeline.state
+    const upcoming = seats.flatMap((seat) => {
+      const gap = this.participant(seat)?.offlineAt
+      return gap === null || gap === undefined ? [] : [gap + grace]
+    })
+    const logicalAt = this.status === 'waiting' ? game.turnStartedAt : this.logicalTime(this.#endedAt ?? at)
+    return {
+      roomId: this.id, code: this.code, mode: this.mode, revision: this.#revision, status: this.status, role,
+      players: {
+        first: { profile: first.profile, connected: first.offlineAt === null },
+        second: second ? { profile: second.profile, connected: second.offlineAt === null } : null,
+      },
+      spectators: this.spectators.size, record,
+      seq: role === 'spectator' ? 0 : this.participant(role)?.seq ?? 0,
+      serverAt: at, reconnectUntil: this.status === 'paused' && upcoming.length ? Math.min(...upcoming) : null,
+      remaining: { first: clockAt(game, 'first', logicalAt), second: clockAt(game, 'second', logicalAt) },
+      result: this.#result, chat: [...this.#chat],
+    }
+  }
+
+  completed(): FinishedMatch | null {
+    if (!this.#second || !this.#result || this.#endedAt === null) return null
+    return {
+      id: this.id, code: this.code, mode: this.mode, first: this.first.profile.id, second: this.#second.profile.id,
+      record: this.#timeline.record(), result: this.#result, endedAt: this.#endedAt,
+    }
+  }
+}

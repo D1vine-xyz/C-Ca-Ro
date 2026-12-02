@@ -1,0 +1,273 @@
+import { randomInt } from 'node:crypto'
+import type { Guest, OnlineAck, OnlineCommand, OnlineConfig, OnlineSync } from '@caro/shared-types/online'
+import { OnlineRoom, rejected } from './room.js'
+import type { QueueIndex } from './queue.js'
+import type { Repository } from './repository.js'
+
+type Send = (message: OnlineSync) => void
+interface Player {
+  profile: Guest
+  room: OnlineRoom | null
+  readonly links: Set<Send>
+  busy: boolean
+}
+interface QueueEntry { readonly player: Player; readonly at: number; readonly rating: number }
+
+const alphabet = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ'
+const ok = { ok: true } as const
+const rankedConfig: OnlineConfig = {
+  board: { kind: 'fixed', size: 15 },
+  rules: { kind: 'caro-vietnamese', edgeBlocks: false, overline: false },
+  clock: { kind: 'fischer', initialMs: 300_000, incrementMs: 3000 },
+}
+const range = (entry: QueueEntry, at: number): number => Math.min(800, 80 + Math.floor((at - entry.at) / 5000) * 60)
+
+export class Lobby {
+  readonly #clients = new Map<string, Player>()
+  readonly #rooms = new Map<string, OnlineRoom>()
+  readonly #queue = new Map<string, QueueEntry>()
+  readonly #settled = new Set<string>()
+  readonly #saving = new Map<string, number>()
+  #matching = false
+  #settlements = Promise.resolve()
+
+  constructor(private readonly repository: Repository, private readonly index: QueueIndex, private readonly clock: () => number) {}
+
+  attach(profile: Guest, send: Send) {
+    const id = profile.id
+    const state: Player = this.#clients.get(id) ?? { profile, room: null, links: new Set(), busy: false }
+    this.#clients.set(id, state)
+    state.links.add(send)
+    if (state.room && state.links.size === 1 && state.room.transport(id, true, this.clock())) {
+      this.publish(state.room)
+    } else this.sync(state, send)
+
+    return {
+      perform: async (command: OnlineCommand): Promise<OnlineAck> => {
+        if (!state.links.has(send)) return rejected('disconnected')
+        if (state.busy) return rejected('busy')
+        state.busy = true
+        try { return await this.perform(state, command) }
+        finally { state.busy = false; this.release(state) }
+      },
+      disconnect: () => {
+        state.links.delete(send)
+        if (state.links.size > 0) return
+        this.clearQueue(state)
+        if (state.room?.role(id) === 'spectator') this.leave(state)
+        else if (state.room && state.room.transport(id, false, this.clock())) this.publish(state.room)
+        this.release(state)
+      },
+    }
+  }
+
+  private release(player: Player): void {
+    if (!player.links.size && !player.room && !player.busy && !this.#queue.has(player.profile.id)) {
+      this.#clients.delete(player.profile.id)
+    }
+  }
+
+  private sync(player: Player, send?: Send): void {
+    const { room, profile } = player
+    const role = room?.role(profile.id)
+    const snapshot: OnlineSync = {
+      profile,
+      queued: this.#queue.has(profile.id),
+      room: room && role ? room.snapshot(role, this.clock()) : null,
+    }
+    if (send) send(snapshot)
+    else for (const link of player.links) link(snapshot)
+  }
+
+  private publish(room: OnlineRoom): void {
+    for (const id of [...room.ids, ...room.spectators]) {
+      const client = this.#clients.get(id)
+      if (client?.room === room) this.sync(client)
+    }
+    this.settle(room)
+  }
+
+  private settle(room: OnlineRoom): void {
+    const match = room.completed()
+    if (!match || this.#settled.has(room.id) || (this.#saving.get(room.id) ?? 0) > this.clock()) return
+    this.#saving.set(room.id, Infinity)
+    this.#settlements = this.#settlements.then(async () => {
+      try {
+        const profiles = await this.repository.finish(match)
+        this.#settled.add(room.id)
+        this.#saving.delete(room.id)
+        for (const profile of profiles) {
+          const client = this.#clients.get(profile.id)
+          if (client) {
+            client.profile = profile
+            if (client.room !== room) this.sync(client)
+          }
+          room.refresh(profile)
+        }
+        this.publish(room)
+      } catch (error) {
+        console.error('Could not save match result:', error)
+        this.#saving.set(room.id, this.clock() + 5000)
+      }
+    })
+  }
+
+  private newRoom(state: Player, config: OnlineConfig, password: string, watchers: boolean, mode: 'private' | 'ranked'): OnlineRoom | null {
+    if (this.#rooms.size >= 500) return null
+    let code: string
+    do { code = Array.from({ length: 6 }, () => alphabet[randomInt(alphabet.length)]!).join('') }
+    while (this.#rooms.has(code))
+    const room = new OnlineRoom(code, mode, state.profile, config, password, watchers, this.clock())
+    this.#rooms.set(code, room)
+    state.room = room
+    return room
+  }
+
+  private clearQueue(state: Player): void {
+    const id = state.profile.id
+    if (this.#queue.delete(id)) void this.index.remove(id).catch((error: unknown) => console.error('Queue cleanup:', error))
+  }
+
+  private drop(room: OnlineRoom): void {
+    this.#rooms.delete(room.code)
+    this.#settled.delete(room.id)
+    this.#saving.delete(room.id)
+    for (const id of [...room.ids, ...room.spectators]) {
+      const client = this.#clients.get(id)
+      if (client?.room !== room) continue
+      client.room = null
+      this.sync(client)
+      this.release(client)
+    }
+  }
+
+  private leave(state: Player): void {
+    const { room, profile } = state
+    this.clearQueue(state)
+    if (room) {
+      state.room = null
+      if (room.status === 'waiting' && room.role(profile.id) === 'first') this.drop(room)
+      else { room.exit(profile.id, this.clock()); this.publish(room) }
+    }
+    this.sync(state)
+  }
+
+  private async perform(state: Player, command: OnlineCommand): Promise<OnlineAck> {
+    const { room, profile } = state
+    switch (command.type) {
+      case 'create': {
+        if (room) return rejected('already-in-room')
+        this.clearQueue(state)
+        const created = this.newRoom(state, command.config, command.password, command.spectators, 'private')
+        if (!created) return rejected('capacity')
+        this.publish(created)
+        return ok
+      }
+      case 'join': {
+        const target = this.#rooms.get(command.code)
+        if (!target) return rejected('room-missing')
+        if (room === target) return ok
+        if (room) return rejected('already-in-room')
+        if (!target.accepts(command.password)) return rejected('bad-password')
+        const joined = target.join(profile, command.role, this.clock())
+        if (joined.ok) { this.clearQueue(state); state.room = target; this.publish(target) }
+        return joined
+      }
+      case 'leave':
+        this.leave(state)
+        return ok
+      case 'queue': {
+        if (!command.enabled) { this.clearQueue(state); this.sync(state); return ok }
+        if (room) return rejected('already-in-room')
+        if (this.#queue.has(profile.id)) return ok
+        if (this.#queue.size >= 1000) return rejected('capacity')
+        try {
+          // The previous match may just have ended. Use its final rating for the new search.
+          await this.#settlements
+          const updated = await this.repository.get(profile.id)
+          if (!updated || state.links.size === 0) return rejected('disconnected')
+          const entry = { player: state, at: this.clock(), rating: updated.eloRating }
+          await this.index.add(profile.id, entry.rating)
+          if (state.links.size === 0) {
+            await this.index.remove(profile.id)
+            return rejected('disconnected')
+          }
+          state.profile = updated
+          this.#queue.set(profile.id, entry)
+          this.sync(state)
+          return ok
+        } catch (error) {
+          console.error('Could not queue player:', error)
+          return rejected('queue-unavailable')
+        }
+      }
+      case 'move': {
+        if (!room || room.id !== command.roomId) return rejected('not-in-room')
+        const revision = room.revision
+        const result = room.move(profile.id, command.seqId, command.intent, this.clock())
+        if (room.revision !== revision) this.publish(room)
+        else if (result.ok || result.error === 'sequence-gap') this.sync(state)
+        return result
+      }
+      case 'chat': {
+        if (!room) return rejected('not-in-room')
+        const result = room.chat(profile, command.message, this.clock())
+        if (result.ok) this.publish(room)
+        return result
+      }
+    }
+  }
+
+  sweep(at: number): void {
+    for (const room of this.#rooms.values()) {
+      if (room.status === 'waiting' && at - room.createdAt >= 20 * 60_000) {
+        this.drop(room)
+        continue
+      }
+      const revision = room.revision
+      room.advance(at)
+      if (room.revision !== revision) this.publish(room)
+      if (room.endedAt !== null) {
+        this.settle(room)
+        if (this.#settled.has(room.id) && at - room.endedAt >= 5 * 60_000) this.drop(room)
+      }
+    }
+  }
+
+  async match(): Promise<void> {
+    if (this.#matching || this.#queue.size < 2 || this.#rooms.size >= 500) return
+    this.#matching = true
+    try {
+      const entries = [...this.#queue.values()].sort((a, b) => a.at - b.at)
+      const isWaiting = (entry: QueueEntry): boolean => this.#queue.get(entry.player.profile.id) === entry
+        && !entry.player.busy && !entry.player.room && entry.player.links.size > 0
+      for (const entry of entries) {
+        if (!isWaiting(entry)) continue
+        const at = this.clock()
+        const spread = range(entry, at)
+        const ids = await this.index.between(entry.rating - spread, entry.rating + spread)
+        if (!isWaiting(entry)) continue
+        const opponent = ids.map((id) => this.#queue.get(id))
+          .filter((other): other is QueueEntry => other !== undefined && other !== entry && isWaiting(other)
+            && Math.abs(other.rating - entry.rating) <= range(other, at))
+          .sort((a, b) => a.at - b.at || Math.abs(a.rating - entry.rating) - Math.abs(b.rating - entry.rating))[0]
+        if (!opponent) continue
+        const room = this.newRoom(entry.player, rankedConfig, '', true, 'ranked')
+        if (!room) return
+        room.join(opponent.player.profile, 'player', this.clock())
+        opponent.player.room = room
+        this.clearQueue(entry.player)
+        this.clearQueue(opponent.player)
+        this.publish(room)
+      }
+    } catch (error) {
+      console.error('Matchmaking failed:', error)
+    } finally {
+      this.#matching = false
+    }
+  }
+
+  async close(): Promise<void> {
+    await this.#settlements
+  }
+}
