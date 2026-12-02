@@ -42,8 +42,9 @@ const resultSchema = z.strictObject({
   cacheHits: count,
   proofAttempts: count,
   elapsedMs: z.number().nonnegative(),
+  gpuMs: z.number().nonnegative().optional(),
   stop: z.enum(['completed', 'deadline', 'cancelled']),
-  source: z.enum(['search', 'book', 'threat-search', 'swap2', 'fallback', 'terminal']),
+  source: z.enum(['search', 'book', 'threat-search', 'swap2', 'fallback', 'terminal', 'cuda']),
   forcedWin: z.boolean(),
 })
 

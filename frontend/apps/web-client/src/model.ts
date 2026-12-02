@@ -1,7 +1,6 @@
 import { create } from 'zustand'
 import { Timeline, defaultConfig } from '@caro/game-core'
 import type { GameState, GameError } from '@caro/game-core'
-import { gameRecordSchema } from '@caro/shared-types'
 import type { GameCommand, GameConfig } from '@caro/shared-types'
 import type { Difficulty } from '@caro/ai-engine'
 import type { ThemeName } from '@caro/ui-kit'
@@ -39,7 +38,7 @@ let writes = Promise.resolve()
 function persist(): void {
   const { ready, timeline, mode, difficulty, theme, sound, confirmTouch, hintsUsed } = useMatch.getState()
   if (!ready) return
-  const record = gameRecordSchema.parse(timeline.record())
+  const record = timeline.record()
   writes = writes.then(() => saveMatch({ record, mode, difficulty, theme, sound, confirmTouch, hintsUsed }))
     .catch(() => useMatch.setState({ storageError: true }))
 }

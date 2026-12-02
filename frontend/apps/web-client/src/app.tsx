@@ -3,6 +3,8 @@ import { clockAt } from '@caro/game-core'
 import type { GameState, Point } from '@caro/game-core'
 import type { GameCommand, Seat, Stone } from '@caro/shared-types'
 import type { AiAction, SearchResult } from '@caro/ai-engine'
+import { aiResponseSchema } from '@caro/ai-engine/protocol'
+import type { AiRequest } from '@caro/ai-engine/protocol'
 import { runAiInWorker } from '@caro/ai-engine/worker-client'
 import { positionName } from '@caro/ui-kit'
 import { BoardCanvas } from './board-canvas'
@@ -15,12 +17,34 @@ type PlayerCommand = Exclude<GameCommand, { type: 'tick' }>
 type Action = AiAction | { type: 'extend-opening' }
 const opposite = (seat: Seat): Seat => seat === 'first' ? 'second' : 'first'
 const timeFor = (game: GameState): number => Math.max(Date.now(), game.lastEventAt)
+const useCuda = document.documentElement.dataset.caroCompute === 'cuda'
 
-function runSearch(game: GameState, difficulty: MatchSetup['difficulty'], signal: AbortSignal): Promise<SearchResult> {
+class CudaSearchError extends Error {}
+
+async function runSearch(game: GameState, difficulty: MatchSetup['difficulty'], signal: AbortSignal): Promise<SearchResult> {
   const current = useMatch.getState()
-  if (current.game !== game) return Promise.reject(new DOMException('Stale position', 'AbortError'))
+  if (current.game !== game) throw new DOMException('Stale position', 'AbortError')
+  const request: AiRequest = { requestId: String(performance.now()), record: current.timeline.record(), difficulty }
+  if (useCuda) {
+    try {
+      const response = await fetch('./__caro/cuda', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(request), signal,
+      })
+      if (response.status === 422) throw new CudaSearchError('Bàn cờ vượt giới hạn của chế độ CUDA.')
+      if (!response.ok) throw new Error('CUDA request failed')
+      const parsed = aiResponseSchema.parse(await response.json() as unknown)
+      if (parsed.type !== 'result' || parsed.requestId !== request.requestId
+          || (parsed.result.action?.type === 'place' && (parsed.result.source !== 'cuda' || parsed.result.gpuMs === undefined))) {
+        throw new Error('CUDA result was not confirmed')
+      }
+      return parsed.result
+    } catch (error) {
+      if (signal.aborted || error instanceof CudaSearchError) throw error
+      throw new CudaSearchError('CUDA chưa phản hồi. Kiểm tra máy chủ cục bộ rồi thử lại.')
+    }
+  }
   const worker = new Worker(new URL('./caro-ai.worker.ts', import.meta.url), { type: 'module' })
-  return runAiInWorker(worker, { requestId: String(performance.now()), record: current.timeline.record(), difficulty }, signal)
+  return runAiInWorker(worker, request, signal)
 }
 
 function stoneOf(game: GameState, seat: Seat): Stone | null {
@@ -112,10 +136,10 @@ export function App() {
         const suggestion = await runSearch(game, difficulty, controller.signal)
         if (!suggestion.action) throw new Error('No AI action')
         dispatch({ ...suggestion.action, actor: 'second', at: timeFor(game) }, game)
-      } catch {
+      } catch (error) {
         if (!controller.signal.aborted) {
           setFailedGame(game)
-          tell('Máy chưa chọn được nước đi.')
+          tell(error instanceof CudaSearchError ? error.message : 'Máy chưa chọn được nước đi.')
         }
       }
     }
@@ -196,8 +220,8 @@ export function App() {
         setCoaching({ game, result: suggestion })
         useHint(game)
       }
-    } catch {
-      if (!controller.signal.aborted) tell('Không tải được gợi ý.')
+    } catch (error) {
+      if (!controller.signal.aborted) tell(error instanceof CudaSearchError ? error.message : 'Không tải được gợi ý.')
     } finally {
       if (guide.current === controller) {
         guide.current = null
@@ -244,7 +268,7 @@ export function App() {
       </section>
       <aside className="match-panel">
         <div className="panel-main">
-          <span className="mode-label">{mode === 'ai' ? 'Đấu máy' : 'Hai người cùng máy'}</span>
+          <span className="mode-label">{mode === 'ai' ? (useCuda ? 'Đấu máy · CUDA' : 'Đấu máy') : 'Hai người cùng máy'}</span>
           <h2 role="status">{ready ? matchText(game, mode) : 'Đang tải ván cờ'}</h2>
           <div className="desktop-players">
             <Player game={game} seat="first" label={labelFirst} className="" />

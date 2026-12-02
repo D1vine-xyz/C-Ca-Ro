@@ -32,8 +32,9 @@ export interface SearchResult {
   readonly cacheHits: number
   readonly proofAttempts: number
   readonly elapsedMs: number
+  readonly gpuMs?: number | undefined
   readonly stop: 'completed' | 'deadline' | 'cancelled'
-  readonly source: 'search' | 'book' | 'threat-search' | 'swap2' | 'fallback' | 'terminal'
+  readonly source: 'search' | 'book' | 'threat-search' | 'swap2' | 'fallback' | 'terminal' | 'cuda'
   readonly forcedWin: boolean
 }
 
@@ -174,7 +175,7 @@ export function search(state: GameState, options: SearchOptions): SearchResult {
       return result()
     }
 
-    const first = position.nearby()[0] ?? position.legalCells().next().value
+    const first = position.nearby()[0] ?? position.legalCells(guard).next().value
     if (first) action = placement(first)
     guard()
     const stone = active.stone
@@ -212,6 +213,11 @@ export function search(state: GameState, options: SearchOptions): SearchResult {
     if (best.attack.win || forcedLoss) {
       forcedWin = best.attack.win
       scored = scored.map(({ move }) => ({ move, score: forcedWin ? MATE : -MATE + 1 }))
+      return result()
+    }
+    if (moves.length === 1) {
+      nodes = 1
+      depth = 1
       return result()
     }
 

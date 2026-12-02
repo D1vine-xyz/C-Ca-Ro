@@ -7,7 +7,8 @@
     ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
     "./worker": { "types": "./dist/worker.d.ts", "default": "./dist/worker.js" },
     "./protocol": { "types": "./dist/protocol.d.ts", "default": "./dist/protocol.js" },
-    "./worker-client": { "types": "./dist/worker-client.d.ts", "default": "./dist/worker-client.js" }
+    "./worker-client": { "types": "./dist/worker-client.d.ts", "default": "./dist/worker-client.js" },
+    "./cuda": { "types": "./dist/cuda-search.d.ts", "default": "./dist/cuda-search.js" }
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",

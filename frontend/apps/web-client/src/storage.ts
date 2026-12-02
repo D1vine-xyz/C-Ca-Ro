@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { gameRecordSchema } from '@caro/shared-types'
+import type { GameRecord } from '@caro/shared-types'
 import { difficulties } from '@caro/ai-engine'
 import { themeNames } from '@caro/ui-kit'
 
@@ -13,6 +14,7 @@ export const savedSchema = z.strictObject({
   hintsUsed: z.int().min(0).max(3),
 })
 export type SavedMatch = z.output<typeof savedSchema>
+type WritableMatch = Omit<SavedMatch, 'record'> & { readonly record: GameRecord }
 
 let connection: Promise<IDBDatabase> | undefined
 function db(): Promise<IDBDatabase> {
@@ -41,7 +43,7 @@ export async function loadMatch(): Promise<SavedMatch | undefined> {
   })
 }
 
-export async function saveMatch(match: SavedMatch): Promise<void> {
+export async function saveMatch(match: WritableMatch): Promise<void> {
   const database = await db()
   return new Promise((resolve, reject) => {
     const tx = database.transaction('matches', 'readwrite')

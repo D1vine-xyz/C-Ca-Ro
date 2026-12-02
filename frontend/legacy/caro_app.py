@@ -57,6 +57,7 @@ class CaroApp:
         self.base = ''
         self.next_poll = None
         self.grid_bounds = None
+        self.last_paint = None
         self.connection_lost = False
         self.notice = tk.StringVar()
         self.server_input = tk.StringVar(value='http://127.0.0.1:8000')
@@ -232,19 +233,27 @@ class CaroApp:
 
     def draw(self):
         canvas = self.canvas
-        canvas.delete('all')
         if self.game is None:
+            canvas.delete('all')
+            self.last_paint = None
             return
         width, height = canvas.winfo_width(), canvas.winfo_height()
+        board = self.game['board']
+        line = self.game['winningLine']
+        last = self.game['lastMove']
+        paint = (width, height, board, line, last)
+        if paint == self.last_paint:
+            return
         length = min(width, height) - 4
         if length <= 0:
             return
+        canvas.delete('all')
+        self.last_paint = paint
         cell = length / BOARD_SIZE
         left, top = (width - length) / 2, (height - length) / 2
         self.grid_bounds = (left, top, cell)
-        winning = {tuple(coordinates) for coordinates in self.game['winningLine']}
-        last = self.game['lastMove']
-        for row, line in enumerate(self.game['board']):
+        winning = {tuple(coordinates) for coordinates in line}
+        for row, line in enumerate(board):
             for column, mark in enumerate(line):
                 x, y = left + column * cell, top + row * cell
                 fill = '#eef0e3' if (row + column) % 2 == 0 else '#e7ebdc'

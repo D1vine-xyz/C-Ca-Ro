@@ -60,6 +60,14 @@ Chạy `pnpm dev:web` để phát triển. Để thử cache ngoại tuyến, ch
 - Trên màn hình cảm ứng, chạm chọn ô rồi chạm lại hoặc bấm **Đánh**. Chụm hoặc tách hai ngón để zoom, kéo một ngón để di chuyển bàn đã zoom. Nút **Căn giữa nước mới nhất** đưa tâm về quân vừa đánh.
 - Tám chủ đề đổi ngay trong cài đặt, gồm Xuân hoa đào, Hè biển xanh, Thu lá phong và Đông tuyết trắng. Canvas có ba lớp riêng cho lưới, quân và lớp phủ, đồng thời điều chỉnh theo mật độ điểm ảnh.
 
+## Đấu máy bằng CUDA
+
+Chế độ CUDA chạy trên máy có GPU NVIDIA, driver tương thích CUDA 12.8 và Python 3 với pip. Từ thư mục gốc, chạy một lần `pnpm setup:cuda`, sau đó chạy `pnpm dev:cuda` và mở [localhost cổng 4180](http://127.0.0.1:4180). Chọn **Ván mới → Đấu máy**. Nếu máy có nhiều bản Python hoặc lệnh `python` mở Microsoft Store, đặt biến `CARO_CUDA_PYTHON` thành đường dẫn tuyệt đối tới Python thật trước khi chạy setup.
+
+- Setup cài NVRTC vào `.cuda-runtime` với phiên bản và SHA-256 đã khóa. Máy chủ chỉ lắng nghe trên `127.0.0.1` và chỉ khởi động sau khi kernel CUDA chạy qua phép thử trên GPU. [NVIDIA NVRTC](https://docs.nvidia.com/cuda/archive/12.8.0/nvrtc/index.html)
+- GPU chấm song song các nước ứng viên và phản hồi của đối thủ. Lõi TypeScript chọn nước hợp lệ, giữ các nước chặn bắt buộc và xử lý luật. API trả `source: "cuda"` và `gpuMs` cho các lượt đặt quân. Khi GPU hoặc máy chủ gặp lỗi, giao diện CUDA báo lỗi để người chơi thử lại.
+- Chế độ CUDA dùng tìm kiếm một hoặc hai ply theo cấp độ và hỗ trợ tối đa 65.536 ô trên một bàn ứng viên. Bản web offline vẫn dùng Minimax trong Web Worker. Nền tảng trình duyệt dùng các API GPU của web, còn chế độ CUDA sử dụng driver NVIDIA qua máy chủ cục bộ. [WebGPU](https://developer.mozilla.org/en-US/docs/Web/API/WebGPU_API)
+
 ## Bản demo Python
 
 Đồ án Lập trình mạng, đề tài số 7. Hai người chơi vào cùng một phòng bằng trình duyệt hoặc ứng dụng desktop. Cả hai bản dùng chung máy chủ.

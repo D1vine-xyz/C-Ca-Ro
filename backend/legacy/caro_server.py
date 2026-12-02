@@ -19,6 +19,7 @@ ASSETS = {
     '/app.js': ('app.js', 'text/javascript; charset=utf-8'),
 }
 ROOM_LIFETIME = 6 * 60 * 60
+PRUNE_INTERVAL = 60
 MAX_ROOMS = 500
 ROOM_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ'
 
@@ -112,20 +113,30 @@ class CaroServer(ThreadingHTTPServer):
         super().__init__(address, Handler)
         self.rooms = {}
         self.lock = threading.Lock()
+        self.next_prune = 0.0
 
     def room(self, code):
         room = self.rooms.get(code)
+        if room is not None and room.last_active < time.monotonic() - ROOM_LIFETIME:
+            del self.rooms[code]
+            room = None
         if room is None:
             raise ApiError(404, 'Không tìm thấy phòng. Hãy kiểm tra mã phòng.')
         return room
 
-    def prune(self):
-        cutoff = time.monotonic() - ROOM_LIFETIME
+    def prune(self, force=False):
+        now = time.monotonic()
+        if not force and now < self.next_prune:
+            return
+        self.next_prune = now + PRUNE_INTERVAL
+        cutoff = now - ROOM_LIFETIME
         for code in list(self.rooms):
             if self.rooms[code].last_active < cutoff:
                 del self.rooms[code]
 
     def create_room(self):
+        if len(self.rooms) >= MAX_ROOMS:
+            self.prune(force=True)
         if len(self.rooms) >= MAX_ROOMS:
             raise ApiError(503, 'Máy chủ đang có quá nhiều phòng.')
         while True:
