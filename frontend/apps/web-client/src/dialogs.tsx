@@ -3,7 +3,7 @@ import type { FormEvent, ReactNode } from 'react'
 import { difficulties } from '@caro/ai-engine'
 import type { Difficulty } from '@caro/ai-engine'
 import type { BoardSize, GameConfig } from '@caro/shared-types'
-import { themes, themeNames } from '@caro/ui-kit'
+import { classicThemes, seasonalThemes, themes } from '@caro/ui-kit'
 import type { ThemeName } from '@caro/ui-kit'
 import type { MatchSetup, Mode } from './model'
 
@@ -76,17 +76,31 @@ export function SetupDialog({ current, close, accept }: {
   </Dialog>
 }
 
+function ThemeOptions({ names, active, choose }: {
+  names: readonly ThemeName[]; active: ThemeName; choose: (theme: ThemeName) => void;
+}) {
+  return <div className="theme-list">
+    {names.map((name) => {
+      const palette = themes[name]
+      return <button type="button" key={name} aria-pressed={name === active} onClick={() => choose(name)}>
+        <span aria-hidden="true" className="swatch"
+          style={{ background: palette.wash ? `linear-gradient(135deg, ${palette.base}, ${palette.wash})` : palette.base, borderColor: palette.border }}>
+          <span style={{ color: palette.first }}>{palette.marks === 'stones' ? '●' : '×'}</span>
+          <span style={{ color: palette.second }}>{palette.marks === 'stones' ? '●' : '○'}</span>
+        </span>{palette.label}
+      </button>
+    })}
+  </div>
+}
+
 export function SettingsDialog({ theme, sound, confirmTouch, update, close }: {
   theme: ThemeName; sound: boolean; confirmTouch: boolean; close: () => void;
   update: (value: { theme?: ThemeName; sound?: boolean; confirmTouch?: boolean }) => void;
 }) {
   return <Dialog name="Cài đặt" close={close}>
     <div className="form-stack">
-      <fieldset><legend>Chủ đề</legend><div className="theme-list">
-        {themeNames.map((key) => <button type="button" key={key} aria-pressed={key === theme} onClick={() => update({ theme: key })}>
-          <span className="swatch" style={{ background: themes[key].base, color: themes[key].first }}>×</span>{themes[key].label}
-        </button>)}
-      </div></fieldset>
+      <fieldset><legend>Chủ đề</legend><ThemeOptions names={classicThemes} active={theme} choose={(theme) => update({ theme })} /></fieldset>
+      <fieldset><legend>Theo mùa</legend><ThemeOptions names={seasonalThemes} active={theme} choose={(theme) => update({ theme })} /></fieldset>
       <div className="check-list">
         <label><input type="checkbox" checked={sound} onChange={(event) => update({ sound: event.target.checked })} /> Âm thanh đặt quân</label>
         <label><input type="checkbox" checked={confirmTouch} onChange={(event) => update({ confirmTouch: event.target.checked })} /> Chạm hai bước trên màn hình cảm ứng</label>

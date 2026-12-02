@@ -21,7 +21,14 @@ export function canvasContext(canvas: HTMLCanvasElement, view: View, pixelRatio:
 export function drawGrid(ctx: CanvasRenderingContext2D, view: View, theme: BoardTheme): void {
   const { cell, width, height, x, y, bounds } = view
   if (cell <= 0) return
-  ctx.fillStyle = theme.base
+  if (theme.wash) {
+    const wash = ctx.createLinearGradient(0, 0, width, height)
+    wash.addColorStop(0, theme.base)
+    wash.addColorStop(1, theme.wash)
+    ctx.fillStyle = wash
+  } else {
+    ctx.fillStyle = theme.base
+  }
   ctx.fillRect(0, 0, width, height)
   if (theme.marks === 'stones') {
     for (let row = 0; row < height; row += 4) {

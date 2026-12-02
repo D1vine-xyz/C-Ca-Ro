@@ -58,7 +58,7 @@ Chạy `pnpm dev:web` để phát triển. Để thử cache ngoại tuyến, ch
 - Chơi hai người cùng máy hoặc đấu AI. Trình duyệt tự lưu ván và cài đặt vào IndexedDB. Chế độ đấu AI có ba lần gợi ý mỗi ván.
 - Chuột rê để ngắm, bấm để đánh, cuộn để zoom. Giữ chuột phải hoặc Space trong lúc kéo để di chuyển bàn đã zoom. Mũi tên chọn ô, Enter đánh, Ctrl+Z đi lại, Ctrl+Shift+Z tiến tới, F phóng bàn, Esc thoát và M bật hoặc tắt tiếng. Trình duyệt hỗ trợ Fullscreen API sẽ dùng chế độ toàn màn hình.
 - Trên màn hình cảm ứng, chạm chọn ô rồi chạm lại hoặc bấm **Đánh**. Chụm hoặc tách hai ngón để zoom, kéo một ngón để di chuyển bàn đã zoom. Nút **Căn giữa nước mới nhất** đưa tâm về quân vừa đánh.
-- Bốn chủ đề đổi ngay trong cài đặt. Canvas có ba lớp riêng cho lưới, quân và lớp phủ, đồng thời điều chỉnh theo mật độ điểm ảnh.
+- Tám chủ đề đổi ngay trong cài đặt, gồm Xuân hoa đào, Hè biển xanh, Thu lá phong và Đông tuyết trắng. Canvas có ba lớp riêng cho lưới, quân và lớp phủ, đồng thời điều chỉnh theo mật độ điểm ảnh.
 
 ## Bản demo Python
 

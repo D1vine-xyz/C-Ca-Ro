@@ -40,6 +40,24 @@ button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible
   --accent: #245d48; --accent-ink: #fff; --x: #21382f; --o: #a03f37; --warning: #93352d;
   color-scheme: light;
 }
+.app[data-theme="spring"] {
+  --bg: #f7e8f0; --paper: #fff7fb; --soft: #f5e3ee; --line: #dbb8ca; --txt: #45253c; --dim: #725265;
+  --accent: #95255e; --accent-ink: #fff; --x: #a52c69; --o: #206450; --warning: #933347;
+  color-scheme: light;
+}
+.app[data-theme="summer"] {
+  --bg: #082a37; --paper: #103947; --soft: #185063; --line: #387489; --txt: #edfdff; --dim: #b9dbe2;
+  --accent: #77f5e5; --accent-ink: #082c32; --x: #83f9e3; --o: #ffd096; --warning: #ffd096;
+}
+.app[data-theme="autumn"] {
+  --bg: #35211e; --paper: #462b22; --soft: #573629; --line: #765040; --txt: #fff4e0; --dim: #e0c3a6;
+  --accent: #f3ba71; --accent-ink: #321c15; --x: #ffad95; --o: #c2d8f0; --warning: #ffc19d;
+}
+.app[data-theme="winter"] {
+  --bg: #e6eef9; --paper: #f7fbff; --soft: #e9effb; --line: #afc3e0; --txt: #222e50; --dim: #4c5e81;
+  --accent: #354b9c; --accent-ink: #fff; --x: #285293; --o: #782970; --warning: #902b4d;
+  color-scheme: light;
+}
 
 .site-bar {
   width: min(1140px, 100%); margin: 0 auto; min-height: 69px; padding-top: env(safe-area-inset-top);
@@ -115,8 +133,8 @@ dialog::backdrop { background: #0008; }
 .check-list input { accent-color: var(--accent); width: 17px; height: 17px; }
 .theme-list { margin-top: 6px; }
 .theme-list button { display: flex; align-items: center; text-align: left; gap: 7px; }
-.theme-list button[aria-pressed="true"] { border-color: var(--accent); }
-.swatch { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 5px; font-size: 1.2rem; }
+.theme-list button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.swatch { display: flex; flex: 0 0 auto; gap: 3px; align-items: center; justify-content: center; padding-inline: 4px; height: 26px; border: 1px solid; border-radius: 5px; font: 700 .89rem/1 system-ui, sans-serif; }
 
 @media (max-width: 720px) {
   .app { padding-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right)); }
