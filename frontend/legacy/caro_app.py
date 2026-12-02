@@ -8,7 +8,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
-from caro_game import BOARD_SIZE
+from backend.legacy.caro_game import BOARD_SIZE
 
 INK = '#172822'
 PAPER = '#f4f1e9'

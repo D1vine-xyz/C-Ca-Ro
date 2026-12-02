@@ -24,7 +24,7 @@ importers:
         specifier: 3.2.4
         version: 3.2.4(@types/node@22.15.30)(supports-color@7.2.0)
 
-  packages/ai-engine:
+  backend/packages/ai-engine:
     dependencies:
       '@caro/game-core':
         specifier: workspace:*
@@ -36,13 +36,13 @@ importers:
         specifier: 4.1.12
         version: 4.1.12
 
-  packages/game-core:
+  backend/packages/game-core:
     dependencies:
       '@caro/shared-types':
         specifier: workspace:*
         version: link:../shared-types
 
-  packages/shared-types:
+  backend/packages/shared-types:
     dependencies:
       zod:
         specifier: 4.1.12

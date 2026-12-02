@@ -13,21 +13,17 @@ pnpm test:coverage
 ```
 
 ```text
-packages/
-  game-core/
-    src/board.ts       Bàn cờ, mở rộng biên, kiểm tra đường thắng
-    src/game.ts        Máy trạng thái, Swap2, đồng hồ, cầu hòa
-    src/timeline.ts    Lịch sử lệnh, undo/redo, tua lại
-    src/record.ts      JSON, SGF, dữ liệu chuẩn hóa để ký và xác minh
-    src/zobrist.ts     Băm 64-bit cho thế cờ
-    src/index.ts       API công khai của lõi
-    test/              Kiểm thử bàn cờ, trạng thái và biên bản
-  shared-types/
-    src/index.ts       Kiểu dữ liệu, schema Zod, Elo
-    test/              Kiểm thử schema và Elo
+frontend/
+  legacy/              Client desktop Python và client web của bản demo
+backend/
+  legacy/              Máy chủ HTTP và luật chơi của bản demo Python
+  packages/
+    game-core/         Bàn cờ, luật, đồng hồ, lịch sử và biên bản
+    shared-types/      Kiểu dữ liệu, schema Zod và Elo
+    ai-engine/         Tìm nước đi, gợi ý và Web Worker
 ```
 
-Các giai đoạn tiếp theo sẽ đặt AI tại `packages/ai-engine`, renderer và theme tại `packages/ui-kit`, rồi tích hợp `apps/web-client`, `apps/game-server`, `apps/mobile-app` và `apps/desktop-app`.
+Các giai đoạn tiếp theo sẽ đặt giao diện và ứng dụng dưới `frontend`, máy chủ thời gian thực dưới `backend/apps/game-server`. Frontend dùng các package TypeScript dùng chung qua tên package `@caro/*`.
 
 - `createGame` khởi tạo ván. `applyCommand` xử lý lệnh với timestamp đã được truyền vào. Khi tích hợp chơi mạng, server cấp timestamp và danh tính người chơi. `sequencedCommandSchema` mô tả lệnh đã được phía có thẩm quyền gắn timestamp và danh tính.
 - Bàn mở rộng thêm 8 ô mỗi phía khi nước đi cách mép dưới 3 ô. Tọa độ cũ giữ nguyên, có thể xuất hiện tọa độ âm. Số ô cấp phát tối đa mặc định là 16.777.216.
@@ -37,7 +33,7 @@ Các giai đoạn tiếp theo sẽ đặt AI tại `packages/ai-engine`, rendere
 
 ## AI · Giai đoạn 2
 
-`packages/ai-engine` dùng luật thắng và giới hạn mở rộng từ `game-core`. Engine tìm các ô trống trong bán kính 2 quanh quân đã đánh, ưu tiên nước thắng và chặn đe dọa ngay, rồi tìm theo Minimax với Alpha–Beta và Iterative Deepening. Bảng chuyển vị dùng Zobrist hash. Đại kiện tướng có sách cho 4 nước đầu. Hai cấp cao thử chứng minh các chuỗi bốn ép buộc. Đại kiện tướng còn thử nhánh ba mở trong ngân sách tìm kiếm.
+`backend/packages/ai-engine` dùng luật thắng và giới hạn mở rộng từ `game-core`. Engine tìm các ô trống trong bán kính 2 quanh quân đã đánh, ưu tiên nước thắng và chặn đe dọa ngay, rồi tìm theo Minimax với Alpha–Beta và Iterative Deepening. Bảng chuyển vị dùng Zobrist hash. Đại kiện tướng có sách cho 4 nước đầu. Hai cấp cao thử chứng minh các chuỗi bốn ép buộc. Đại kiện tướng còn thử nhánh ba mở trong ngân sách tìm kiếm.
 
 | Cấp | Độ sâu tối đa | Ngân sách tìm kiếm |
 | --- | ---: | ---: |
@@ -61,14 +57,14 @@ Chạy `pnpm bench:ai` để đo thời gian và tỷ lệ chọn đúng trên s
 
 Cần Python 3.10+ với Tkinter để mở bản desktop. Máy chủ và hai client dùng thư viện chuẩn, không cần cài thêm gói Python.
 
-1. Mở PowerShell trong thư mục dự án và chạy `py caro_server.py`.
+1. Mở PowerShell trong thư mục dự án và chạy `py -m backend.legacy.caro_server`.
 2. Mở bản web ở [http://127.0.0.1:8000](http://127.0.0.1:8000).
-3. Mở PowerShell thứ hai trong cùng thư mục và chạy `py caro_app.py`. Giữ địa chỉ máy chủ mặc định.
+3. Mở PowerShell thứ hai trong cùng thư mục và chạy `py -m frontend.legacy.caro_app`. Giữ địa chỉ máy chủ mặc định.
 4. Tạo phòng ở một bản, nhập mã phòng ở bản còn lại. Có thể thử với hai trình duyệt hoặc hai cửa sổ app. Nếu máy dùng lệnh `python`, thay `py` bằng `python`.
 
 ## Chơi trên hai máy cùng mạng LAN
 
-1. Trên máy chủ, chạy `py caro_server.py --host 0.0.0.0`.
+1. Trên máy chủ, chạy `py -m backend.legacy.caro_server --host 0.0.0.0`.
 2. Dùng `ipconfig` để xem địa chỉ IPv4 của máy chủ. Máy còn lại mở bản web hoặc đặt địa chỉ trong app desktop thành `http://IP-MÁY-CHỦ:8000`.
 3. Nếu Windows hỏi, cho phép Python nhận kết nối trên mạng riêng để máy thứ hai vào được.
 

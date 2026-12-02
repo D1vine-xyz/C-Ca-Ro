@@ -10,9 +10,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from caro_game import BOARD_SIZE, winning_line
+from .caro_game import BOARD_SIZE, winning_line
 
-WEB_ROOT = Path(__file__).resolve().parent / 'caro_web'
+WEB_ROOT = Path(__file__).resolve().parents[2] / 'frontend' / 'legacy' / 'web'
 ASSETS = {
     '/': ('index.html', 'text/html; charset=utf-8'),
     '/style.css': ('style.css', 'text/css; charset=utf-8'),
