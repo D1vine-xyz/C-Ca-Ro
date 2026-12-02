@@ -1,0 +1,96 @@
+import { useEffect, useRef, useState } from 'react'
+import type { FormEvent, ReactNode } from 'react'
+import { difficulties } from '@caro/ai-engine'
+import type { Difficulty } from '@caro/ai-engine'
+import type { BoardSize, GameConfig } from '@caro/shared-types'
+import { themes, themeNames } from '@caro/ui-kit'
+import type { ThemeName } from '@caro/ui-kit'
+import type { MatchSetup, Mode } from './model'
+
+export const difficultyLabels: Record<Difficulty, string> = {
+  novice: 'Tập sự', casual: 'Nghiệp dư', tactical: 'Chiến thuật', master: 'Cao thủ', grandmaster: 'Đại kiện tướng',
+}
+export const ruleLabels: Record<GameConfig['rules']['kind'], string> = {
+  'caro-vietnamese': 'Caro Việt Nam', freestyle: 'Gomoku tự do', standard: 'Gomoku chuẩn', swap2: 'Swap2',
+}
+
+function Dialog({ name, close, children }: { name: string; close: () => void; children: ReactNode }) {
+  const node = useRef<HTMLDialogElement>(null)
+  useEffect(() => { node.current?.showModal() }, [])
+  return <dialog ref={node} aria-label={name} onCancel={(event) => { event.preventDefault(); close() }}>
+    <header className="dialog-head"><h2>{name}</h2><button type="button" onClick={close} aria-label="Đóng">×</button></header>
+    {children}
+  </dialog>
+}
+
+export function SetupDialog({ current, close, accept }: {
+  current: MatchSetup; close: () => void; accept: (setup: MatchSetup) => void;
+}) {
+  const [mode, setMode] = useState(current.mode)
+  const [rules, setRules] = useState(current.config.rules.kind)
+  const [size, setSize] = useState<BoardSize | 'expanding'>(current.config.board.kind === 'expanding' ? 'expanding' : current.config.board.size)
+  const [clock, setClock] = useState(current.config.clock.kind)
+  const [difficulty, setDifficulty] = useState(current.difficulty)
+  function submit(event: FormEvent<HTMLFormElement>): void {
+    event.preventDefault()
+    const data = new FormData(event.currentTarget)
+    const config: GameConfig = {
+      board: size === 'expanding' ? { kind: 'expanding', size: 15 } : { kind: 'fixed', size },
+      rules: rules === 'caro-vietnamese'
+        ? { kind: rules, edgeBlocks: data.has('edge'), overline: data.has('overline') } : { kind: rules },
+      clock: clock === 'fischer' ? { kind: clock, initialMs: 300_000, incrementMs: 5000 }
+        : clock === 'per-turn' ? { kind: clock, durationMs: 30_000, onTimeout: data.has('random') ? 'random-move' : 'lose' }
+          : { kind: 'unlimited' },
+      randomSeed: crypto.getRandomValues(new Uint32Array(1))[0]!,
+    }
+    accept({ config, mode, difficulty })
+  }
+  return <Dialog name="Ván mới" close={close}>
+    <form onSubmit={submit} className="form-stack">
+      <label>Chế độ<select value={mode} onChange={(event) => setMode(event.target.value as Mode)}>
+        <option value="local">Hai người cùng máy</option><option value="ai">Đấu máy</option>
+      </select></label>
+      {mode === 'ai' && <label>Độ khó<select value={difficulty} onChange={(event) => setDifficulty(event.target.value as Difficulty)}>
+        {difficulties.map((level) => <option key={level} value={level}>{difficultyLabels[level]}</option>)}
+      </select></label>}
+      <div className="form-pair">
+        <label>Luật<select value={rules} onChange={(event) => setRules(event.target.value as GameConfig['rules']['kind'])}>
+          {Object.entries(ruleLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+        </select></label>
+        <label>Bàn cờ<select value={size} onChange={(event) => setSize(event.target.value === 'expanding' ? 'expanding' : Number(event.target.value) as BoardSize)}>
+          {[15, 19, 20].map((side) => <option key={side} value={side}>{side} × {side}</option>)}
+          <option value="expanding">Tự mở rộng</option>
+        </select></label>
+      </div>
+      {rules === 'caro-vietnamese' && <div className="check-list">
+        <label><input type="checkbox" name="overline" defaultChecked={current.config.rules.kind === rules && current.config.rules.overline} /> Chuỗi dài hơn 5 được tính</label>
+        <label><input type="checkbox" name="edge" defaultChecked={current.config.rules.kind === rules && current.config.rules.edgeBlocks} /> Mép bàn tính là đầu bị chặn</label>
+      </div>}
+      <label>Đồng hồ<select value={clock} onChange={(event) => setClock(event.target.value as GameConfig['clock']['kind'])}>
+        <option value="unlimited">Không giới hạn</option><option value="fischer">5 phút + 5 giây mỗi nước</option>
+        <option value="per-turn">30 giây mỗi lượt</option>
+      </select></label>
+      {clock === 'per-turn' && <div className="check-list"><label><input type="checkbox" name="random" defaultChecked={current.config.clock.kind === clock && current.config.clock.onTimeout === 'random-move'} /> Tự đánh khi hết giờ</label></div>}
+      <button type="submit" className="primary">Bắt đầu ván</button>
+    </form>
+  </Dialog>
+}
+
+export function SettingsDialog({ theme, sound, confirmTouch, update, close }: {
+  theme: ThemeName; sound: boolean; confirmTouch: boolean; close: () => void;
+  update: (value: { theme?: ThemeName; sound?: boolean; confirmTouch?: boolean }) => void;
+}) {
+  return <Dialog name="Cài đặt" close={close}>
+    <div className="form-stack">
+      <fieldset><legend>Chủ đề</legend><div className="theme-list">
+        {themeNames.map((key) => <button type="button" key={key} aria-pressed={key === theme} onClick={() => update({ theme: key })}>
+          <span className="swatch" style={{ background: themes[key].base, color: themes[key].first }}>×</span>{themes[key].label}
+        </button>)}
+      </div></fieldset>
+      <div className="check-list">
+        <label><input type="checkbox" checked={sound} onChange={(event) => update({ sound: event.target.checked })} /> Âm thanh đặt quân</label>
+        <label><input type="checkbox" checked={confirmTouch} onChange={(event) => update({ confirmTouch: event.target.checked })} /> Chạm hai bước trên màn hình cảm ứng</label>
+      </div>
+    </div>
+  </Dialog>
+}

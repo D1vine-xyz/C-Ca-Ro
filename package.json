@@ -9,7 +9,9 @@
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
     "test:coverage": "turbo run test:coverage",
-    "bench:ai": "turbo run bench --filter=@caro/ai-engine"
+    "bench:ai": "turbo run bench --filter=@caro/ai-engine",
+    "dev:web": "turbo run dev --filter=@caro/web-client",
+    "build:pwa": "turbo run build --filter=@caro/web-client"
   },
   "devDependencies": {
     "@types/node": "22.15.30",

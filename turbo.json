@@ -5,6 +5,7 @@
     "typecheck": { "dependsOn": ["build"], "outputs": [] },
     "test": { "dependsOn": ["build"], "outputs": [] },
     "test:coverage": { "dependsOn": ["^build"], "outputs": ["coverage/**"] },
-    "bench": { "dependsOn": ["build"], "cache": false, "outputs": [] }
+    "bench": { "dependsOn": ["build"], "cache": false, "outputs": [] },
+    "dev": { "dependsOn": ["^build"], "cache": false, "persistent": true }
   }
 }

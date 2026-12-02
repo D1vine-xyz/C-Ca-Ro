@@ -5,4 +5,5 @@ packages:
   - 'backend/packages/*'
 
 allowBuilds:
+  '@tailwindcss/oxide': true
   esbuild: true

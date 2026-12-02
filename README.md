@@ -14,6 +14,8 @@ pnpm test:coverage
 
 ```text
 frontend/
+  apps/web-client/     React, Canvas, AI Worker và chơi ngoại tuyến
+  packages/ui-kit/     Chủ đề, hình học và renderer bàn cờ
   legacy/              Client desktop Python và client web của bản demo
 backend/
   legacy/              Máy chủ HTTP và luật chơi của bản demo Python
@@ -23,7 +25,7 @@ backend/
     ai-engine/         Tìm nước đi, gợi ý và Web Worker
 ```
 
-Các giai đoạn tiếp theo sẽ đặt giao diện và ứng dụng dưới `frontend`, máy chủ thời gian thực dưới `backend/apps/game-server`. Frontend dùng các package TypeScript dùng chung qua tên package `@caro/*`.
+Frontend dùng các package TypeScript dùng chung qua tên package `@caro/*`. Máy chủ thời gian thực ở giai đoạn tiếp theo sẽ nằm tại `backend/apps/game-server`.
 
 - `createGame` khởi tạo ván. `applyCommand` xử lý lệnh với timestamp đã được truyền vào. Khi tích hợp chơi mạng, server cấp timestamp và danh tính người chơi. `sequencedCommandSchema` mô tả lệnh đã được phía có thẩm quyền gắn timestamp và danh tính.
 - Bàn mở rộng thêm 8 ô mỗi phía khi nước đi cách mép dưới 3 ô. Tọa độ cũ giữ nguyên, có thể xuất hiện tọa độ âm. Số ô cấp phát tối đa mặc định là 16.777.216.
@@ -48,6 +50,15 @@ Khi hết ngân sách, engine giữ kết quả của lần tìm kiếm đã ho�
 Để tích hợp vào trình duyệt, tạo một tệp worker của ứng dụng chỉ chứa `import '@caro/ai-engine/worker'`. Tạo Worker dạng module với `new Worker(new URL('./caro-ai.worker.ts', import.meta.url), { type: 'module' })`, rồi gọi `runAiInWorker` từ `@caro/ai-engine/worker-client`. Hàm nhận biên bản ván, cấp độ và tùy chọn hủy bằng `AbortSignal`. Nó kết thúc Worker khi nhận kết quả hoặc khi hủy. [Cách Vite đóng gói Web Worker](https://vite.dev/guide/features.html#web-workers)
 
 Chạy `pnpm bench:ai` để đo thời gian và tỷ lệ chọn đúng trên sáu thế phòng thủ cố định. Benchmark còn dùng thêm một thế trung cuộc để đo thời gian tìm kiếm.
+
+## Web ngoại tuyến · Giai đoạn 3
+
+Chạy `pnpm dev:web` để phát triển. Để thử cache ngoại tuyến, chạy `pnpm build:pwa` rồi `pnpm --filter @caro/web-client preview`. Mở địa chỉ localhost được in ra một lần khi có kết nối để Service Worker lưu HTML, CSS, JavaScript và AI Worker. Sau đó có thể ngắt mạng, tải lại trang và tiếp tục ván. Máy chủ có thể phục vụ `frontend/apps/web-client/dist` dưới HTTPS hoặc localhost.
+
+- Chơi hai người cùng máy hoặc đấu AI. Trình duyệt tự lưu ván và cài đặt vào IndexedDB. Chế độ đấu AI có ba lần gợi ý mỗi ván.
+- Chuột rê để ngắm, bấm để đánh, cuộn để zoom. Giữ chuột phải hoặc Space trong lúc kéo để di chuyển bàn đã zoom. Mũi tên chọn ô, Enter đánh, Ctrl+Z đi lại, Ctrl+Shift+Z tiến tới, F phóng bàn, Esc thoát và M bật hoặc tắt tiếng. Trình duyệt hỗ trợ Fullscreen API sẽ dùng chế độ toàn màn hình.
+- Trên màn hình cảm ứng, chạm chọn ô rồi chạm lại hoặc bấm **Đánh**. Chụm hoặc tách hai ngón để zoom, kéo một ngón để di chuyển bàn đã zoom. Nút **Căn giữa nước mới nhất** đưa tâm về quân vừa đánh.
+- Bốn chủ đề đổi ngay trong cài đặt. Canvas có ba lớp riêng cho lưới, quân và lớp phủ, đồng thời điều chỉnh theo mật độ điểm ảnh.
 
 ## Bản demo Python
 
