@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Caro · Chơi qua mạng</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <main>
+    <header class="masthead">
+      <h1>Caro<span>.</span></h1>
+      <p>Hai người chơi qua mạng</p>
+    </header>
+
+    <section id="lobby" class="lobby" aria-labelledby="lobby-title">
+      <div class="lobby-art" aria-hidden="true"><span>×</span><span>○</span><span>×</span></div>
+      <div class="lobby-actions">
+        <h2 id="lobby-title">Vào ván</h2>
+        <button type="button" id="create" class="primary">Tạo phòng</button>
+        <form id="join">
+          <label for="room-input">Mã phòng</label>
+          <div class="join-fields">
+            <input id="room-input" placeholder="6 ký tự" required minlength="6" maxlength="6"
+              autocomplete="off" autocapitalize="characters" spellcheck="false">
+            <button type="submit">Tham gia</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <section id="match" class="match" aria-label="Ván cờ" hidden>
+      <aside class="info">
+        <button id="back" class="plain" type="button">← Sảnh</button>
+        <div class="room">
+          <span>Mã phòng</span>
+          <strong id="room-code"></strong>
+        </div>
+        <div class="status">
+          <span id="player"></span>
+          <h2 id="status" aria-live="polite"></h2>
+        </div>
+        <button type="button" class="primary" id="rematch" hidden>Chơi lại</button>
+        <p class="rule">Nối từ 5 quân liên tiếp theo hàng, cột hoặc đường chéo để thắng.</p>
+      </aside>
+      <div class="board-frame">
+        <div id="board" class="board" role="group" aria-label="Bàn cờ 15 × 15"></div>
+      </div>
+    </section>
+
+    <p id="notice" class="notice" role="status"></p>
+  </main>
+</body>
+</html>
