@@ -22,6 +22,17 @@ const rankedConfig: OnlineConfig = {
 }
 const range = (entry: QueueEntry, at: number): number => Math.min(800, 80 + Math.floor((at - entry.at) / 5000) * 60)
 
+function lowerBound(entries: readonly QueueEntry[], rating: number): number {
+  let low = 0
+  let high = entries.length
+  while (low < high) {
+    const middle = (low + high) >>> 1
+    if (entries[middle]!.rating < rating) low = middle + 1
+    else high = middle
+  }
+  return low
+}
+
 export class Lobby {
   readonly #clients = new Map<string, Player>()
   readonly #rooms = new Map<string, OnlineRoom>()
@@ -204,9 +215,9 @@ export class Lobby {
       case 'move': {
         if (!room || room.id !== command.roomId) return rejected('not-in-room')
         const revision = room.revision
-        const result = room.move(profile.id, command.seqId, command.intent, this.clock())
+        const result = room.move(profile.id, command.seqId, command.intent, this.clock(), command.position)
         if (room.revision !== revision) this.publish(room)
-        else if (result.ok || result.error === 'sequence-gap') this.sync(state)
+        else if (result.ok || result.error === 'sequence-gap' || result.error === 'stale-position') this.sync(state)
         return result
       }
       case 'chat': {
@@ -238,19 +249,30 @@ export class Lobby {
     if (this.#matching || this.#queue.size < 2 || this.#rooms.size >= 500) return
     this.#matching = true
     try {
-      const entries = [...this.#queue.values()].sort((a, b) => a.at - b.at)
+      const ids = await this.index.snapshot()
+      const byRating = ids.flatMap((id) => {
+        const entry = this.#queue.get(id)
+        return entry ? [entry] : []
+      }).sort((a, b) => a.rating - b.rating)
+      const entries = [...byRating].sort((a, b) => a.at - b.at)
       const isWaiting = (entry: QueueEntry): boolean => this.#queue.get(entry.player.profile.id) === entry
         && !entry.player.busy && !entry.player.room && entry.player.links.size > 0
+      const at = this.clock()
       for (const entry of entries) {
         if (!isWaiting(entry)) continue
-        const at = this.clock()
         const spread = range(entry, at)
-        const ids = await this.index.between(entry.rating - spread, entry.rating + spread)
-        if (!isWaiting(entry)) continue
-        const opponent = ids.map((id) => this.#queue.get(id))
-          .filter((other): other is QueueEntry => other !== undefined && other !== entry && isWaiting(other)
-            && Math.abs(other.rating - entry.rating) <= range(other, at))
-          .sort((a, b) => a.at - b.at || Math.abs(a.rating - entry.rating) - Math.abs(b.rating - entry.rating))[0]
+        let opponent: QueueEntry | undefined
+        let distance = Infinity
+        for (let index = lowerBound(byRating, entry.rating - spread); index < byRating.length; index += 1) {
+          const other = byRating[index]!
+          if (other.rating > entry.rating + spread) break
+          const difference = Math.abs(other.rating - entry.rating)
+          if (other === entry || !isWaiting(other) || difference > range(other, at)) continue
+          if (!opponent || other.at < opponent.at || (other.at === opponent.at && difference < distance)) {
+            opponent = other
+            distance = difference
+          }
+        }
         if (!opponent) continue
         const room = this.newRoom(entry.player, rankedConfig, '', true, 'ranked')
         if (!room) return

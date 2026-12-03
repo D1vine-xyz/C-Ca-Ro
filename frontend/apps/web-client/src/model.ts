@@ -40,6 +40,7 @@ function persist(): void {
   if (!ready) return
   const record = timeline.record()
   writes = writes.then(() => saveMatch({ record, mode, difficulty, theme, sound, confirmTouch, hintsUsed }))
+    .then(() => { if (useMatch.getState().storageError) useMatch.setState({ storageError: false }) })
     .catch(() => useMatch.setState({ storageError: true }))
 }
 

@@ -19,6 +19,7 @@ const errors: Record<string, string> = {
   'spectators-disabled': 'Phòng này không mở cho khán giả.', 'spectators-full': 'Đã đủ khán giả.',
   'already-in-room': 'Hãy rời phòng hiện tại trước.', 'queue-unavailable': 'Hàng đợi đang gián đoạn.',
   'wrong-turn': 'Chưa đến lượt bạn.', 'sequence-gap': 'Đã đồng bộ lại. Hãy thử lại nước đi.',
+  'stale-position': 'Bàn cờ vừa thay đổi. Hãy chọn lại nước đi.',
   occupied: 'Ô này đã có quân.', 'out-of-bounds': 'Ô này không thuộc bàn cờ.',
   paused: 'Ván đang chờ kết nối lại.', waiting: 'Chờ người thứ hai vào phòng.', finished: 'Ván đã kết thúc.',
   'chat-rate': 'Chờ một giây giữa hai tin nhắn.', 'rate-limit': 'Thao tác quá nhanh. Hãy thử lại.',

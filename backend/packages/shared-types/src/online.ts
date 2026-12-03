@@ -34,7 +34,10 @@ export const onlineCommandSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('join'), code: roomCodeSchema, password, role: z.enum(['player', 'spectator']) }),
   z.strictObject({ type: z.literal('leave') }),
   z.strictObject({ type: z.literal('queue'), enabled: z.boolean() }),
-  z.strictObject({ type: z.literal('move'), seqId: z.int().positive(), roomId: z.uuid(), intent: gameIntent }),
+  z.strictObject({
+    type: z.literal('move'), seqId: z.int().positive(), roomId: z.uuid(),
+    position: z.int().nonnegative().optional(), intent: gameIntent,
+  }),
   z.strictObject({ type: z.literal('chat'), message: chatPayload }),
 ])
 

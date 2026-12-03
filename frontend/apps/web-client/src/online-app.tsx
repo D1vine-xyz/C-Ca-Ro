@@ -250,7 +250,7 @@ function MatchView({ room, game, received, connected, busy, send, tell }: {
   function move(intent: MoveIntent): void {
     if (!connected || busy || room.role === 'spectator') return
     if (sound) unlockAudio()
-    void send({ type: 'move', roomId: room.roomId, seqId: room.seq + 1, intent }).then((ok) => {
+    void send({ type: 'move', roomId: room.roomId, seqId: room.seq + 1, position: room.record.commands.length, intent }).then((ok) => {
       if (ok && intent.type === 'place' && sound) playStone(theme === 'goban')
     })
   }

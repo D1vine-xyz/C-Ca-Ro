@@ -1,5 +1,5 @@
 import { Worker as Thread } from 'node:worker_threads'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { Timeline } from '@caro/game-core'
 import { aiResponseSchema, handleAiRequest } from '../src/protocol.js'
 import type { AiRequest } from '../src/protocol.js'
@@ -79,6 +79,22 @@ describe('worker protocol', () => {
       await expect(pending).rejects.toMatchObject({ name: 'AbortError' })
       expect(worker.stopped).toBeInstanceOf(Promise)
     } finally {
+      worker.terminate()
+      await worker.stopped
+    }
+  })
+
+  it('terminates a stalled worker and rejects when the deadline expires', async () => {
+    const worker = new TestWorker()
+    vi.spyOn(worker, 'postMessage').mockImplementation(() => {})
+    vi.useFakeTimers()
+    try {
+      const result = expect(runAiInWorker(worker.asWorker(), request)).rejects.toMatchObject({ code: 'worker-timeout' })
+      await vi.advanceTimersByTimeAsync(12_000)
+      await result
+      expect(worker.stopped).toBeInstanceOf(Promise)
+    } finally {
+      vi.useRealTimers()
       worker.terminate()
       await worker.stopped
     }

@@ -1,5 +1,5 @@
-import { PrismaClient } from '@prisma/client'
-import type { Prisma } from '@prisma/client'
+import { PrismaClient } from '../generated/client/index.js'
+import type { Prisma } from '../generated/client/index.js'
 import { eloDelta } from '@caro/shared-types'
 import type { GameRecord, Seat } from '@caro/shared-types'
 import type { Guest, RoomResult } from '@caro/shared-types/online'

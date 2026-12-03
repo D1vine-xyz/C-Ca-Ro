@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { afterEach, describe, expect, it } from 'vitest'
 import { io } from 'socket.io-client'
 import type { Socket } from 'socket.io-client'
+import { replay } from '@caro/game-core'
 import { guestTicketSchema, leaderboardSchema, onlineSyncSchema } from '@caro/shared-types/online'
 import type { Guest, OnlineCommand, OnlineConfig, OnlineSync, ToClientEvents, ToServerEvents } from '@caro/shared-types/online'
 import { gameServer } from '../src/app.js'
@@ -89,6 +90,11 @@ describe('real-time server', () => {
     await second.wait((state) => state.room?.chat[0]?.message.kind === 'text' && state.room.chat[0].message.text === 'chào, ***')
     elapse(1000)
     expect(await first.send({ type: 'chat', message: { kind: 'emote', emote: 'wave' } })).toEqual({ ok: true })
+    elapse(1000)
+    const text = Array.from({ length: 66 }, () => 'đụ').join(' ')
+    expect(await first.send({ type: 'chat', message: { kind: 'text', text } })).toEqual({ ok: true })
+    const filtered = (await second.wait((state) => state.room?.chat.length === 3)).room!.chat[2]!.message
+    expect(filtered).toEqual({ kind: 'text', text: Array.from({ length: 50 }, () => '***').join(' ') })
   })
 
   it('freezes server time on disconnect and resumes with the same token, moves and sequence', async () => {
@@ -143,11 +149,36 @@ describe('real-time server', () => {
     expect(board[0]?.id).toBe(winner.profile.id)
   })
 
+  it('rejects an opening command from before a timeout-generated move by the same player', async () => {
+    const { client, elapse } = await host()
+    const [first, second] = await Promise.all([client(), client()])
+    await first.send({ type: 'create', password: '', spectators: false, config: {
+      ...config, rules: { kind: 'swap2' },
+      clock: { kind: 'per-turn', durationMs: 100, onTimeout: 'random-move' },
+    } })
+    const waiting = (await first.wait((state) => state.room?.status === 'waiting')).room!
+    await second.send({ type: 'join', code: waiting.code, password: '', role: 'player' })
+    await first.wait((state) => state.room?.status === 'playing')
+    elapse(100)
+    const action = { type: 'move', seqId: 1, position: 0, roomId: waiting.roomId, intent: { type: 'place', row: 7, col: 7 } } as const
+    expect(await first.send(action)).toMatchObject({ ok: false, error: 'stale-position' })
+    const advanced = (await first.wait((state) => state.room?.record.commands.length === 1)).room!
+    const game = replay(advanced.record)
+    expect(game.turn?.seat).toBe('first')
+    expect(advanced.seq).toBe(0)
+    const row = game.board.stoneAt(0, 0) ? 1 : 0
+    expect(await first.send({ ...action, position: 1, intent: { type: 'place', row, col: 0 } })).toEqual({ ok: true })
+    await second.wait((state) => state.room?.record.commands.length === 2)
+  })
+
   it('expands the Elo search window after five seconds', async () => {
     const repo = memoryRepository()
     const index = await openQueue(undefined)
+    let snapshots = 0
     let at = 100
-    const lobby = new Lobby(repo, index, () => at)
+    const lobby = new Lobby(repo, {
+      ...index, async snapshot() { snapshots += 1; return index.snapshot() },
+    }, () => at)
     const make = async (eloRating: number) => {
       const id = randomUUID()
       const guest: Guest = { id, username: String(eloRating), eloRating, wins: 0, losses: 0, draws: 0 }
@@ -168,6 +199,7 @@ describe('real-time server', () => {
     await lobby.match()
     expect(first.at(-1)?.room?.mode).toBe('ranked')
     expect(second.at(-1)?.room?.roomId).toBe(first.at(-1)?.room?.roomId)
+    expect(snapshots).toBe(3)
     await lobby.close()
     await index.close()
   })

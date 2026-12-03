@@ -4,18 +4,18 @@ import { createClient } from 'redis'
 export interface QueueIndex {
   add(id: string, rating: number): Promise<void>
   remove(id: string): Promise<void>
-  between(minimum: number, maximum: number): Promise<readonly string[]>
+  snapshot(): Promise<readonly string[]>
   close(): Promise<void>
 }
 
 export async function openQueue(url: string | undefined): Promise<QueueIndex> {
   if (!url) {
-    const scores = new Map<string, number>()
+    const members = new Set<string>()
     return {
-      async add(id, rating) { scores.set(id, rating) },
-      async remove(id) { scores.delete(id) },
-      async between(minimum, maximum) {
-        return [...scores].filter(([, rating]) => rating >= minimum && rating <= maximum).map(([id]) => id)
+      async add(id) { members.add(id) },
+      async remove(id) { members.delete(id) },
+      async snapshot() {
+        return [...members]
       },
       async close() {},
     }
@@ -38,9 +38,9 @@ export async function openQueue(url: string | undefined): Promise<QueueIndex> {
       await client.multi().zAdd(key, { score: rating, value: id }).expire(key, 86400).exec()
     },
     async remove(id) { requireConnection(); await client.zRem(key, id) },
-    async between(minimum, maximum) {
+    async snapshot() {
       requireConnection()
-      return client.zRangeByScore(key, minimum, maximum)
+      return client.zRange(key, 0, -1)
     },
     async close() {
       if (client.isReady) {

@@ -26,9 +26,15 @@ async function runSearch(game: GameState, difficulty: MatchSetup['difficulty'], 
   if (current.game !== game) throw new DOMException('Stale position', 'AbortError')
   const request: AiRequest = { requestId: String(performance.now()), record: current.timeline.record(), difficulty }
   if (useCuda) {
+    const controller = new AbortController()
+    const cancel = () => controller.abort()
+    if (signal.aborted) cancel()
+    else signal.addEventListener('abort', cancel, { once: true })
+    const timer = window.setTimeout(cancel, 12_000)
     try {
       const response = await fetch('./__caro/cuda', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(request), signal,
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(request),
+        signal: controller.signal,
       })
       if (response.status === 422) throw new CudaSearchError('Bàn cờ vượt giới hạn của chế độ CUDA.')
       if (!response.ok) throw new Error('CUDA request failed')
@@ -41,6 +47,9 @@ async function runSearch(game: GameState, difficulty: MatchSetup['difficulty'], 
     } catch (error) {
       if (signal.aborted || error instanceof CudaSearchError) throw error
       throw new CudaSearchError('CUDA chưa phản hồi. Kiểm tra máy chủ cục bộ rồi thử lại.')
+    } finally {
+      window.clearTimeout(timer)
+      signal.removeEventListener('abort', cancel)
     }
   }
   const worker = new Worker(new URL('./caro-ai.worker.ts', import.meta.url), { type: 'module' })

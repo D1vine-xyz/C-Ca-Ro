@@ -19,6 +19,6 @@
   "dependencies": {
     "@caro/game-core": "workspace:*",
     "@caro/shared-types": "workspace:*",
-    "zod": "4.1.12"
+    "zod": "4.6.7"
   }
 }

@@ -6,7 +6,7 @@ import type { SearchResult } from './search.js'
 export class AiWorkerError extends Error {
   override readonly name = 'AiWorkerError'
 
-  constructor(readonly code: AiErrorCode | 'worker-failed' | 'invalid-response') {
+  constructor(readonly code: AiErrorCode | 'worker-failed' | 'invalid-response' | 'worker-timeout') {
     super(code)
   }
 }
@@ -14,7 +14,9 @@ export class AiWorkerError extends Error {
 // A fresh dedicated worker belongs to this job and is terminated on every exit path.
 export function runAiInWorker(worker: Worker, request: AiRequest, signal?: AbortSignal): Promise<SearchResult> {
   return new Promise((resolve, reject) => {
+    let timer: ReturnType<typeof setTimeout> | undefined
     const close = (): void => {
+      clearTimeout(timer)
       worker.terminate()
       signal?.removeEventListener('abort', onAbort)
       worker.removeEventListener('message', onMessage)
@@ -54,6 +56,10 @@ export function runAiInWorker(worker: Worker, request: AiRequest, signal?: Abort
     worker.addEventListener('message', onMessage)
     worker.addEventListener('messageerror', onInvalidMessage)
     worker.addEventListener('error', onError)
+    timer = setTimeout(() => {
+      close()
+      reject(new AiWorkerError('worker-timeout'))
+    }, 12_000)
     try {
       worker.postMessage(request)
     } catch (error) {

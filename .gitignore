@@ -1,6 +1,7 @@
 node_modules/
 .cuda-runtime/
 .cuda-venv/
+backend/apps/game-server/generated/
 .turbo/
 dist/
 coverage/

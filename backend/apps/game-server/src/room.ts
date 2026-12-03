@@ -1,6 +1,6 @@
 import { createHash, randomBytes, randomInt, randomUUID, timingSafeEqual } from 'node:crypto'
 import { Timeline, clockAt } from '@caro/game-core'
-import type { GameConfig, Seat } from '@caro/shared-types'
+import type { GameConfig, GameRecord, Seat } from '@caro/shared-types'
 import type { ChatInput, ChatMessage, Guest, MoveIntent, OnlineAck, OnlineConfig, RoomResult, RoomRole, RoomSnapshot } from '@caro/shared-types/online'
 import type { FinishedMatch } from './repository.js'
 
@@ -12,6 +12,10 @@ const seats = ['first', 'second'] as const
 const opposite = (seat: Seat): Seat => seat === 'first' ? 'second' : 'first'
 const member = (profile: Guest): Member => ({ profile, offlineAt: null, seq: 0 })
 const chatFilter = /(?<![\p{L}\p{N}])(?:địt|đụ|lồn|cặc|buồi|fuck|shit|bitch)(?![\p{L}\p{N}])/giu
+const sanitizeChat = (text: string): string => {
+  const filtered = text.normalize('NFKC').replace(chatFilter, '***')
+  return filtered.slice(0, 200).replace(/[\uD800-\uDBFF]$/, '').trim()
+}
 
 export const now = (): number => Math.floor(performance.timeOrigin + performance.now())
 
@@ -27,6 +31,7 @@ export class OnlineRoom {
   readonly #lastChat = new Map<string, number>()
   #second: Member | null = null
   #timeline: Timeline
+  #record: GameRecord | undefined
   #pausedAt: number | null = null
   #pausedTotal = 0
   #revision = 0
@@ -90,6 +95,7 @@ export class OnlineRoom {
       if (this.first.offlineAt !== null) return rejected('host-offline')
       this.#second = member(guest)
       this.#timeline = new Timeline(this.config, at)
+      this.#record = undefined
     }
     this.#revision += 1
     return ok
@@ -148,18 +154,20 @@ export class OnlineRoom {
     if (game.turn && clockAt(game, game.turn.seat, logicalAt) === 0) {
       const tick = this.#timeline.dispatch({ type: 'tick', at: logicalAt })
       if (tick.ok) {
+        this.#record = undefined
         this.#revision += 1
         this.collectGameOutcome(at)
       }
     }
   }
 
-  move(id: string, seq: number, intent: MoveIntent, at: number): OnlineAck {
+  move(id: string, seq: number, intent: MoveIntent, at: number, position?: number): OnlineAck {
     const role = this.role(id)
     if (role !== 'first' && role !== 'second') return rejected('spectator')
     const player = this.participant(role)!
     if (seq <= player.seq) return ok
     if (seq !== player.seq + 1) return rejected('sequence-gap')
+    const expected = position ?? this.#timeline.index
     this.advance(at)
     if (intent.type === 'resign') {
       if (this.status !== 'playing' && this.status !== 'paused') return rejected(this.status)
@@ -168,8 +176,10 @@ export class OnlineRoom {
       return ok
     }
     if (this.status !== 'playing') return rejected(this.status)
+    if (expected !== this.#timeline.index) return rejected('stale-position')
     const verdict = this.#timeline.dispatch({ ...intent, actor: role, at: this.logicalTime(at) })
     if (!verdict.ok) return rejected(verdict.error)
+    this.#record = undefined
     player.seq = seq
     this.#revision += 1
     this.collectGameOutcome(at)
@@ -192,9 +202,10 @@ export class OnlineRoom {
     if (!this.role(guest.id)) return rejected('not-in-room')
     const previous = this.#lastChat.get(guest.id)
     if (previous !== undefined && at - previous < 1000) return rejected('chat-rate')
-    this.#lastChat.set(guest.id, at)
     const message = input.kind === 'text'
-      ? { kind: 'text' as const, text: input.text.normalize('NFKC').slice(0, 200).replace(chatFilter, '***') } : input
+      ? { kind: 'text' as const, text: sanitizeChat(input.text) } : input
+    if (message.kind === 'text' && !message.text) return rejected('invalid-input')
+    this.#lastChat.set(guest.id, at)
     this.#chat.push({ id: randomUUID(), sender: guest.username, at, message })
     if (this.#chat.length > 40) this.#chat.shift()
     this.#revision += 1
@@ -212,7 +223,7 @@ export class OnlineRoom {
   snapshot(role: RoomRole, at: number): RoomSnapshot {
     const first = this.first
     const second = this.#second
-    const record = this.#timeline.record()
+    const record = this.#record ??= this.#timeline.record()
     const game = this.#timeline.state
     const upcoming = seats.flatMap((seat) => {
       const gap = this.participant(seat)?.offlineAt
@@ -237,7 +248,7 @@ export class OnlineRoom {
     if (!this.#second || !this.#result || this.#endedAt === null) return null
     return {
       id: this.id, code: this.code, mode: this.mode, first: this.first.profile.id, second: this.#second.profile.id,
-      record: this.#timeline.record(), result: this.#result, endedAt: this.#endedAt,
+      record: this.#record ??= this.#timeline.record(), result: this.#result, endedAt: this.#endedAt,
     }
   }
 }
