@@ -1,5 +1,16 @@
 # Caro Omni
 
+## Chạy thử nhanh
+
+Mở PowerShell ở thư mục dự án và chạy:
+
+```powershell
+pnpm install --frozen-lockfile
+pnpm dev:online
+```
+
+Giữ cửa sổ PowerShell mở và vào [Caro Omni trên máy này](http://127.0.0.1:4190). Bạn có thể đấu máy hoặc chơi hai người cùng máy ở màn hình đầu. Để thử chơi mạng, tạo phòng ở cửa sổ thường và nhập mã phòng trong một cửa sổ ẩn danh để có hai phiên khách riêng. Nhấn Ctrl+C trong PowerShell để dừng máy chủ.
+
 ## Monorepo TypeScript · Giai đoạn 1
 
 Yêu cầu Node.js 22.13+ và pnpm 11.25.0. Từ thư mục gốc, chạy các lệnh sau.
