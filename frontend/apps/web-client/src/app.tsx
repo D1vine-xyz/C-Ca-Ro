@@ -279,7 +279,7 @@ export function App({ openOnline }: { openOnline?: (() => void) | undefined }) {
       <aside className="match-panel">
         <div className="panel-main">
           <span className="mode-label">{mode === 'ai' ? (useCuda ? 'Đấu máy · CUDA' : 'Đấu máy') : 'Hai người cùng máy'}</span>
-          <h2 role="status">{ready ? matchText(game, mode) : 'Đang tải ván cờ'}</h2>
+          <div role="status"><h2>{ready ? matchText(game, mode) : 'Đang tải ván cờ'}</h2></div>
           <div className="desktop-players">
             <Player game={game} seat="first" label={labelFirst} className="" />
             <Player game={game} seat="second" label={labelSecond} className="" />

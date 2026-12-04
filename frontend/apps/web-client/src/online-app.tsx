@@ -272,7 +272,7 @@ function MatchView({ room, game, received, connected, busy, send, tell }: {
     <aside className="match-panel">
       <div className="panel-main">
         <Invite code={room.code} tell={tell} />
-        <h2 role="status">{statusText(room, game)}</h2>
+        <div role="status"><h2>{statusText(room, game)}</h2></div>
         {room.reconnectUntil !== null && <p className="resume-info">Còn {Math.ceil(Math.max(0, room.reconnectUntil - room.serverAt - elapsed) / 1000)} giây</p>}
         {outcome && (outcome.reason === 'disconnect' || outcome.reason === 'resign' || outcome.reason === 'timeout') &&
           <p className="resume-info">{outcome.reason === 'disconnect' ? 'Hết thời gian kết nối lại' : outcome.reason === 'resign' ? 'Một bên rời trận' : 'Hết giờ'}</p>}
