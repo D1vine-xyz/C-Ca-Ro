@@ -90,7 +90,11 @@ export function dispatch(command: GameCommand, expected: GameState): boolean {
 export function historyMove(direction: 'undo' | 'redo'): void {
   const { timeline, mode } = useMatch.getState()
   if (!timeline[direction]().ok) return
-  if (mode === 'ai' && timeline.state.turn?.seat === 'second') timeline[direction]()
+  if (mode === 'ai') {
+    while (timeline.state.turn?.seat === 'second' && timeline[direction]().ok) {
+      // A Swap2 opening can give the computer several decisions in a row.
+    }
+  }
   useMatch.setState({ game: timeline.state, notice: '' })
   persist()
 }
