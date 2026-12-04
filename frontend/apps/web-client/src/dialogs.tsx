@@ -31,15 +31,17 @@ export function SetupDialog({ current, close, accept }: {
   const [size, setSize] = useState<BoardSize | 'expanding'>(current.config.board.kind === 'expanding' ? 'expanding' : current.config.board.size)
   const [clock, setClock] = useState(current.config.clock.kind)
   const [difficulty, setDifficulty] = useState(current.difficulty)
+  const [overline, setOverline] = useState(current.config.rules.kind === 'caro-vietnamese' && current.config.rules.overline)
+  const [edgeBlocks, setEdgeBlocks] = useState(current.config.rules.kind === 'caro-vietnamese' && current.config.rules.edgeBlocks)
+  const [randomMove, setRandomMove] = useState(current.config.clock.kind === 'per-turn' && current.config.clock.onTimeout === 'random-move')
   function submit(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault()
-    const data = new FormData(event.currentTarget)
     const config: GameConfig = {
       board: size === 'expanding' ? { kind: 'expanding', size: 15 } : { kind: 'fixed', size },
       rules: rules === 'caro-vietnamese'
-        ? { kind: rules, edgeBlocks: data.has('edge'), overline: data.has('overline') } : { kind: rules },
+        ? { kind: rules, edgeBlocks, overline } : { kind: rules },
       clock: clock === 'fischer' ? { kind: clock, initialMs: 300_000, incrementMs: 5000 }
-        : clock === 'per-turn' ? { kind: clock, durationMs: 30_000, onTimeout: data.has('random') ? 'random-move' : 'lose' }
+        : clock === 'per-turn' ? { kind: clock, durationMs: 30_000, onTimeout: randomMove ? 'random-move' : 'lose' }
           : { kind: 'unlimited' },
       randomSeed: crypto.getRandomValues(new Uint32Array(1))[0]!,
     }
@@ -63,14 +65,14 @@ export function SetupDialog({ current, close, accept }: {
         </select></label>
       </div>
       {rules === 'caro-vietnamese' && <div className="check-list">
-        <label><input type="checkbox" name="overline" defaultChecked={current.config.rules.kind === rules && current.config.rules.overline} /> Chuỗi dài hơn 5 được tính</label>
-        <label><input type="checkbox" name="edge" defaultChecked={current.config.rules.kind === rules && current.config.rules.edgeBlocks} /> Mép bàn tính là đầu bị chặn</label>
+        <label><input type="checkbox" checked={overline} onChange={(event) => setOverline(event.target.checked)} /> Chuỗi dài hơn 5 được tính</label>
+        <label><input type="checkbox" checked={edgeBlocks} onChange={(event) => setEdgeBlocks(event.target.checked)} /> Mép bàn tính là đầu bị chặn</label>
       </div>}
       <label>Đồng hồ<select value={clock} onChange={(event) => setClock(event.target.value as GameConfig['clock']['kind'])}>
         <option value="unlimited">Không giới hạn</option><option value="fischer">5 phút + 5 giây mỗi nước</option>
         <option value="per-turn">30 giây mỗi lượt</option>
       </select></label>
-      {clock === 'per-turn' && <div className="check-list"><label><input type="checkbox" name="random" defaultChecked={current.config.clock.kind === clock && current.config.clock.onTimeout === 'random-move'} /> Tự đánh khi hết giờ</label></div>}
+      {clock === 'per-turn' && <div className="check-list"><label><input type="checkbox" checked={randomMove} onChange={(event) => setRandomMove(event.target.checked)} /> Tự đánh khi hết giờ</label></div>}
       <button type="submit" className="primary">Bắt đầu ván</button>
     </form>
   </Dialog>
