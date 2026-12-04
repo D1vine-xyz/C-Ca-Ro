@@ -73,11 +73,19 @@ export function useOnline() {
       try {
         let token = loadToken()
         if (!token) {
-          const response = await fetch('/api/caro/guest', {
-            method: 'POST', signal: AbortSignal.any([controller.signal, AbortSignal.timeout(5000)]),
-          })
-          if (!response.ok) throw new Error('Guest endpoint unavailable')
-          token = guestTicketSchema.parse(await response.json() as unknown).token
+          const request = new AbortController()
+          const cancel = () => request.abort()
+          controller.signal.addEventListener('abort', cancel, { once: true })
+          const deadline = window.setTimeout(cancel, 5000)
+          try {
+            const response = await fetch('/api/caro/guest', { method: 'POST', signal: request.signal })
+            if (!response.ok) throw new Error('Guest endpoint unavailable')
+            token = guestTicketSchema.parse(await response.json() as unknown).token
+          } finally {
+            window.clearTimeout(deadline)
+            controller.signal.removeEventListener('abort', cancel)
+          }
+          if (controller.signal.aborted) return
           saveToken(token)
         }
         if (controller.signal.aborted) return
