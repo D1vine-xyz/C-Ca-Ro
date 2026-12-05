@@ -1,3 +1,3 @@
 # Quy trình đưa thay đổi lên GitHub
 
-Khi thực hiện yêu cầu có sửa file trong repo Caro, đọc và áp dụng [skill caro-push-each-change](.agents/skills/caro-push-each-change/SKILL.md). Hoàn thành từng phần có thể kiểm tra được, kể cả sửa nhỏ, rồi commit và push phần đó trước khi làm phần tiếp theo của cùng yêu cầu. Yêu cầu mới của chủ repo về nhánh hoặc việc push được ưu tiên.
+Áp dụng [skill caro-push-each-change](.agents/skills/caro-push-each-change/SKILL.md) khi làm mới hoặc sửa bất kỳ phần nào trong repo Caro. Nếu một yêu cầu có nhiều mục, kiểm tra, commit và push từng mục ngay khi xong, kể cả sửa một dòng hoặc khi nhiều mục đụng cùng một file. Làm xong mục nào thì push mục đó trước khi bắt đầu mục tiếp theo. Yêu cầu mới của bạn về nhánh hoặc việc push được ưu tiên.
