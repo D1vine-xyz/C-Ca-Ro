@@ -1,5 +1,4 @@
-import { PrismaClient } from '../generated/client/index.js'
-import type { Prisma } from '../generated/client/index.js'
+import type { Database } from './database.js'
 import { eloDelta } from '@caro/shared-types'
 import type { GameRecord, Seat } from '@caro/shared-types'
 import type { Guest, RoomResult } from '@caro/shared-types/online'
@@ -16,17 +15,13 @@ export interface FinishedMatch {
 }
 
 export interface Repository {
+  readonly database?: Database
   create(guest: Guest, tokenHash: string): Promise<void>
   verify(tokenHash: string): Promise<Guest | null>
   get(id: string): Promise<Guest | null>
   leaderboard(): Promise<readonly Guest[]>
   finish(match: FinishedMatch): Promise<readonly Guest[]>
   close(): Promise<void>
-}
-
-function profile(user: Guest): Guest {
-  const { id, username, eloRating, wins, losses, draws } = user
-  return { id, username, eloRating, wins, losses, draws }
 }
 
 function updated(guest: Guest, opponent: Guest, seat: Seat, match: FinishedMatch): Guest {
@@ -71,61 +66,48 @@ export function memoryRepository(): Repository {
   }
 }
 
+
+const columns = 'LOWER(CONVERT(char(36),id)) AS id, username, eloRating, wins, losses, draws'
+
 export async function openRepository(databaseUrl: string | undefined): Promise<Repository> {
   if (!databaseUrl) return memoryRepository()
-  const prisma = new PrismaClient({ datasourceUrl: databaseUrl })
-  await prisma.$connect()
-  try {
-    await prisma.user.count()
-  } catch (error) {
-    await prisma.$disconnect()
-    throw error
-  }
+  const { Database } = await import('./database.js')
+  const db = new Database(databaseUrl)
+  await db.query('SELECT TOP (0) id FROM dbo.users')
   return {
-    async create(guest, tokenHash) { await prisma.user.create({ data: { ...guest, tokenHash } }) },
-    async verify(tokenHash) {
-      const user = await prisma.user.findUnique({ where: { tokenHash } })
-      return user && profile(user)
+    database: db,
+    async create(guest, tokenHash) {
+      await db.query('INSERT INTO dbo.users (id,username,tokenHash,eloRating,wins,losses,draws) VALUES (?,?,?,?,?,?,?)',
+        guest.id, guest.username, tokenHash, guest.eloRating, guest.wins, guest.losses, guest.draws)
     },
-    async get(id) {
-      const user = await prisma.user.findUnique({ where: { id } })
-      return user && profile(user)
-    },
+    async verify(hash) { return (await db.query<Guest>('SELECT ' + columns + ' FROM dbo.users WHERE tokenHash=? AND isGuest=1', hash))[0] ?? null },
+    async get(id) { return (await db.query<Guest>('SELECT ' + columns + ' FROM dbo.users WHERE id=?', id))[0] ?? null },
     async leaderboard() {
-      const users = await prisma.user.findMany({
-        where: { OR: [{ wins: { gt: 0 } }, { losses: { gt: 0 } }, { draws: { gt: 0 } }] },
-        orderBy: [{ eloRating: 'desc' }, { username: 'asc' }], take: 20,
-      })
-      return users.map(profile)
+      return db.query<Guest>('SELECT TOP (20) ' + columns + ' FROM dbo.users WHERE wins+losses+draws>0 ORDER BY eloRating DESC,username')
     },
-    finish(match) {
-      return prisma.$transaction(async (tx) => {
-        const first = profile(await tx.user.findUniqueOrThrow({ where: { id: match.first } }))
-        const second = profile(await tx.user.findUniqueOrThrow({ where: { id: match.second } }))
-        if (await tx.match.findUnique({ where: { id: match.id } })) return [first, second]
-        const updatedFirst = updated(first, second, 'first', match)
-        const updatedSecond = updated(second, first, 'second', match)
-        await tx.match.create({
-          data: {
-            id: match.id, roomCode: match.code, mode: match.mode,
-            ruleSet: match.record.config.rules.kind, boardSize: match.record.config.board.size,
-            firstPlayerId: first.id, secondPlayerId: second.id,
-            winnerId: match.result.winner === 'first' ? first.id : match.result.winner === 'second' ? second.id : null,
-            endReason: match.result.reason,
-            record: JSON.parse(JSON.stringify(match.record)) as Prisma.InputJsonValue,
-            firstEloDelta: updatedFirst.eloRating - first.eloRating,
-            secondEloDelta: updatedSecond.eloRating - second.eloRating,
-            startedAt: new Date(match.record.startedAt), endedAt: new Date(match.endedAt),
-          },
-        })
+    async finish(match) {
+      return db.transaction(async query => {
+        const saved = await query('SELECT id FROM dbo.matches WITH (UPDLOCK,HOLDLOCK) WHERE id=?', match.id)
+        const users = await query<Guest>('SELECT ' + columns + ' FROM dbo.users WITH (UPDLOCK) WHERE id IN (?,?)', match.first, match.second)
+        const first = users.find(user => user.id === match.first.toLowerCase())
+        const second = users.find(user => user.id === match.second.toLowerCase())
+        if (!first || !second) throw new Error('Unknown participant')
+        if (saved.length) return [first, second]
+        const a = updated(first, second, 'first', match)
+        const b = updated(second, first, 'second', match)
+        const winner = match.result.winner === 'first' ? first.id : match.result.winner === 'second' ? second.id : ''
+        await query(`INSERT INTO dbo.matches (id,roomCode,mode,ruleSet,boardSize,firstPlayerId,secondPlayerId,winnerId,
+          endReason,record,firstEloDelta,secondEloDelta,startedAt,endedAt) VALUES (?,?,?,?,?,?,?,NULLIF(?,''),?,?,?,?,?,?)`,
+          match.id, match.code, match.mode, match.record.config.rules.kind, match.record.config.board.size, first.id,
+          second.id, winner, match.result.reason, JSON.stringify(match.record), a.eloRating-first.eloRating,
+          b.eloRating-second.eloRating, new Date(match.record.startedAt), new Date(match.endedAt))
         if (match.mode === 'ranked' && match.result.reason !== 'abandoned') {
-          for (const { id, eloRating, wins, losses, draws } of [updatedFirst, updatedSecond]) {
-            await tx.user.update({ where: { id }, data: { eloRating, wins, losses, draws } })
-          }
+          for (const player of [a,b]) await query('UPDATE dbo.users SET eloRating=?,wins=?,losses=?,draws=? WHERE id=?',
+            player.eloRating, player.wins, player.losses, player.draws, player.id)
         }
-        return [updatedFirst, updatedSecond]
+        return [a,b]
       })
     },
-    async close() { await prisma.$disconnect() },
+    async close() {},
   }
 }

@@ -1,17 +1,5 @@
 services:
-  postgres:
-    image: postgres:16-alpine
-    ports:
-      - "127.0.0.1:5432:5432"
-    environment:
-      POSTGRES_DB: caro
-      POSTGRES_USER: caro
-      POSTGRES_PASSWORD: "${CARO_POSTGRES_PASSWORD:?Set CARO_POSTGRES_PASSWORD}"
-    volumes:
-      - postgres-data:/var/lib/postgresql/data
   redis:
     image: redis:7-alpine
     ports:
       - "127.0.0.1:6379:6379"
-volumes:
-  postgres-data:

@@ -2,6 +2,7 @@ import type { GameState } from '@caro/game-core'
 import type { Rules } from '@caro/shared-types'
 import { levels } from './levels.js'
 import type { Difficulty } from './levels.js'
+import type { Ordered } from './order.js'
 import { orderMoves } from './order.js'
 import { SearchPosition } from './position.js'
 import { search } from './search.js'
@@ -29,7 +30,14 @@ function options(rules: Rules, expanding: boolean, inspectReplies: boolean): num
     | (inspectReplies ? 8 : 0) | (expanding ? 16 : 0)
 }
 
-export async function searchCuda(state: GameState, difficulty: Difficulty, rank: CudaRanker, now: () => number): Promise<SearchResult> {
+export interface CudaRefinement {
+  difficulty: Difficulty
+  timeBudgetMs: number
+  root: Ordered
+}
+
+export async function searchCuda(state: GameState, difficulty: Difficulty, rank: CudaRanker, now: () => number,
+  refine?: (request: CudaRefinement) => Promise<SearchResult>): Promise<SearchResult> {
   const started = now()
   const stone = state.turn?.stone
   // A terminal match or Swap2 color choice has no placement to evaluate.
@@ -39,6 +47,7 @@ export async function searchCuda(state: GameState, difficulty: Difficulty, rank:
   }
   const { moves, forcedLoss } = orderMoves(
     new SearchPosition(state), stone, difficulty !== 'novice' && state.phase === 'playing', () => {},
+    difficulty === 'novice' ? state.config.randomSeed : undefined,
   )
   if (moves.length === 0) {
     return {
@@ -71,7 +80,9 @@ export async function searchCuda(state: GameState, difficulty: Difficulty, rank:
   const choices = candidates.map((candidate, index) => {
     const nativeScore = result.scores[index]!
     const forced = candidate.attack.win || forcedLoss
-    const score = forced ? (candidate.attack.win ? gpuMate : -gpuMate) : nativeScore * 4 + candidate.priority * .12
+    const ordinary = difficulty === 'novice' ? candidate.priority + Math.max(-300, Math.min(300, nativeScore))
+      : nativeScore * 4 + candidate.priority * .12
+    const score = forced ? (candidate.attack.win ? gpuMate : -gpuMate) : ordinary
     const hint: Hint = {
       row: candidate.point.row, col: candidate.point.col, score,
       estimatedWinChance: forced ? Number(candidate.attack.win) : 1 / (1 + Math.exp(-score / 4000)),
@@ -79,6 +90,16 @@ export async function searchCuda(state: GameState, difficulty: Difficulty, rank:
     return { candidate, hint }
   }).sort((left, right) => right.hint.score - left.hint.score || right.candidate.priority - left.candidate.priority)
 
+  if (levels[difficulty].threatDepth > 0 && state.phase === 'playing') {
+    const timeBudgetMs = Math.max(1, levels[difficulty].timeBudgetMs - (now() - started))
+    const root = { moves: choices.map(choice => choice.candidate), forcedLoss }
+    const deep = refine ? await refine({ difficulty, timeBudgetMs, root })
+      : search(state, { difficulty, timeBudgetMs, now }, root)
+    if (deep.source !== 'fallback') return {
+      ...deep, source: 'cuda', nodes: jobs.length + deep.nodes, gpuMs: result.gpuMs,
+      elapsedMs: Math.max(0, now() - started),
+    }
+  }
   const best = choices[0]!
   const heatmap = choices.map(({ hint }) => hint)
   return {

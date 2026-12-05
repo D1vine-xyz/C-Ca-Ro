@@ -4,7 +4,7 @@ import { levels } from './levels.js'
 import type { Difficulty } from './levels.js'
 import { bookMove } from './opening.js'
 import { orderMoves } from './order.js'
-import type { Rated } from './order.js'
+import type { Ordered, Rated } from './order.js'
 import { MATE } from './patterns.js'
 import { other, samePoint, SearchPosition } from './position.js'
 import type { Candidate } from './position.js'
@@ -83,7 +83,7 @@ function forecast(rated: readonly Rated[]): number {
   return Math.max(-MATE / 4, Math.min(MATE / 4, attack - 1.1 * defense))
 }
 
-export function search(state: GameState, options: SearchOptions): SearchResult {
+export function search(state: GameState, options: SearchOptions, rankedRoot?: Ordered): SearchResult {
   const level = levels[options.difficulty]
   const requested = options.timeBudgetMs ?? level.timeBudgetMs
   if (!Number.isFinite(requested) || requested <= 0) throw new RangeError('timeBudgetMs must be positive and finite')
@@ -179,15 +179,9 @@ export function search(state: GameState, options: SearchOptions): SearchResult {
     if (first) action = placement(first)
     guard()
     const stone = active.stone
-    const noise = options.difficulty === 'novice'
-      ? ({ row, col }: Candidate) => {
-          const seed = options.randomSeed ?? state.config.randomSeed
-          const mixed = Math.imul(row ^ seed, 73_856_093) ^ Math.imul(col + 37, 19_349_663)
-          return (mixed >>> 0) % 5000 - 2500
-        }
-      : undefined
-    const { moves, forcedLoss } = orderMoves(
-      position, stone, options.difficulty !== 'novice' && state.phase === 'playing', guard, noise,
+    const seed = options.difficulty === 'novice' ? options.randomSeed ?? state.config.randomSeed : undefined
+    const { moves, forcedLoss } = rankedRoot ?? orderMoves(
+      position, stone, options.difficulty !== 'novice' && state.phase === 'playing', guard, seed,
     )
     const best = moves[0]
     if (!best) return result()

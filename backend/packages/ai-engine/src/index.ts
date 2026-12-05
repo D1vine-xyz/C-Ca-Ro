@@ -1,4 +1,5 @@
 export { difficulties, levels } from './levels.js'
 export type { Difficulty } from './levels.js'
+export { playBotTurn } from './play-turn.js'
 export { search } from './search.js'
 export type { AiAction, Hint, SearchOptions, SearchResult } from './search.js'

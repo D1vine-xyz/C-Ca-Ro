@@ -11,6 +11,12 @@ pnpm dev:online
 
 Giữ cửa sổ PowerShell mở và vào [Caro Omni trên máy này](http://127.0.0.1:4190). Bạn có thể đấu máy hoặc chơi hai người cùng máy ở màn hình đầu. Để thử chơi mạng, tạo phòng ở cửa sổ thường và nhập mã phòng trong một cửa sổ ẩn danh để có hai phiên khách riêng. Nhấn Ctrl+C trong PowerShell để dừng máy chủ.
 
+### Tài khoản người chơi
+
+Chọn **Tài khoản** trên thanh đầu trang để đăng ký bằng email, tên người chơi và mật khẩu từ 8 ký tự, hoặc đăng nhập và đăng xuất. Khi khách đăng ký ngay trong tab đang dùng, máy chủ giữ ID, điểm Elo và các ván của khách đó.
+
+Trên Windows với SQL Server, ODBC Driver 17 và `sqlcmd`, chạy `pnpm dev:online` hoặc `pnpm dev:web`. Máy chủ dùng Windows Authentication và tự tạo database **CaroOmni** trên instance mặc định cục bộ. Trong SQL Server Management Studio (SSMS), mở `backend/apps/game-server/sql/CaroOmni.sql` rồi nhấn F5 để khởi tạo hoặc kiểm tra lại ba bảng. Tài khoản Windows cần quyền tạo database ở lần đầu. Mật khẩu người chơi được băm bằng scrypt với salt riêng. Phiên đăng nhập dùng cookie HttpOnly bảy ngày và cần HTTPS khi triển khai với NODE_ENV=production.
+
 ## Monorepo TypeScript · Giai đoạn 1
 
 Yêu cầu Node.js 22.13+ và pnpm 11.25.0. Từ thư mục gốc, chạy các lệnh sau.
@@ -47,12 +53,12 @@ Frontend và máy chủ thời gian thực dùng các package TypeScript dùng c
 
 ## AI · Giai đoạn 2
 
-`backend/packages/ai-engine` dùng luật thắng và giới hạn mở rộng từ `game-core`. Engine tìm các ô trống trong bán kính 2 quanh quân đã đánh, ưu tiên nước thắng và chặn đe dọa ngay, rồi tìm theo Minimax với Alpha–Beta và Iterative Deepening. Bảng chuyển vị dùng Zobrist hash. Đại kiện tướng có sách cho 4 nước đầu. Hai cấp cao thử chứng minh các chuỗi bốn ép buộc. Đại kiện tướng còn thử nhánh ba mở trong ngân sách tìm kiếm.
+`backend/packages/ai-engine` dùng luật thắng và giới hạn mở rộng từ `game-core`. Engine tìm các ô trống trong bán kính 2 quanh quân đã đánh, ưu tiên nước thắng và chặn đe dọa ngay, rồi tìm theo Minimax với Alpha–Beta và Iterative Deepening. Bảng chuyển vị dùng Zobrist hash. Đại kiện tướng có sách cho 4 nước đầu. Từ mức Chiến thuật, bot cục bộ thử chứng minh các chuỗi bốn ép buộc. Đại kiện tướng còn thử nhánh ba mở trong ngân sách tìm kiếm.
 
 | Cấp | Độ sâu tối đa | Ngân sách tìm kiếm |
 | --- | ---: | ---: |
 | Tập sự | 1 | 300 ms |
-| Nghiệp dư | 2 | 600 ms |
+| Nghiệp dư | 2 | 450 ms |
 | Chiến thuật | 4 | 950 ms |
 | Cao thủ | 6 | 1.500 ms |
 | Đại kiện tướng | 10 | 3.000 ms |
@@ -79,9 +85,9 @@ Chạy `pnpm dev:online`, mở [Caro Online](http://127.0.0.1:4190) từ hai tr�
 - Máy chủ xác thực lượt, luật và đồng hồ. Lệnh đặt quân có số thứ tự theo người chơi để một lệnh gửi lại chỉ được áp dụng một lần.
 - Khi máy chủ phát hiện một bên rớt mạng, ván tạm dừng tối đa 60 giây. Trình duyệt giữ phiên khách trong tab và tự kết nối lại. Máy chủ gửi lại toàn bộ biên bản, lượt và đồng hồ. Người còn kết nối thắng khi đối thủ hết thời gian quay lại. Ván bị hủy nếu cả hai đều vắng mặt khi hết hạn.
 - Phòng riêng có mật khẩu tùy chọn, khán giả, chat giới hạn một tin mỗi giây và biểu cảm nhanh. Elo thay đổi sau ván xếp hạng. Biên độ ghép trận tăng sau mỗi 5 giây đợi.
-- Mặc định chạy trong bộ nhớ để thử trên máy không có dịch vụ ngoài. Đặt `DATABASE_URL` để lưu khách, biên bản ván hoàn tất và Elo vào PostgreSQL. Đặt `REDIS_URL` để dùng Redis Sorted Set cho hàng đợi. Ván đang chơi thuộc một tiến trình máy chủ và phục hồi được sau khi mất mạng phía người chơi, miễn là tiến trình máy chủ còn chạy.
+- Máy chủ lưu tài khoản, ván đã kết thúc và Elo trong SQL Server. Lệnh `pnpm --filter @caro/game-server start` khi thiếu `DATABASE_URL` chạy chế độ thử chỉ dành cho khách trong bộ nhớ. Đặt `REDIS_URL` để dùng Redis Sorted Set cho hàng đợi. Ván đang chơi thuộc một tiến trình máy chủ và phục hồi được sau khi mất mạng phía người chơi, miễn là tiến trình máy chủ còn chạy.
 
-Nếu có Docker, đặt `CARO_POSTGRES_PASSWORD`, rồi chạy `docker compose -f backend/apps/game-server/compose.yaml up -d` để mở dịch vụ cục bộ. Đặt `DATABASE_URL` theo dạng `postgresql://caro:<mật-khẩu-đã-mã-hóa-URL>@127.0.0.1:5432/caro`, đặt `REDIS_URL=redis://127.0.0.1:6379`, rồi chạy `pnpm --filter @caro/game-server db:push` trước khi khởi động server.
+Với instance khác, chạy cùng script trong SSMS trên instance đó, rồi đặt `DATABASE_URL` thành chuỗi kết nối ODBC trỏ tới CaroOmni (ví dụ `Driver={ODBC Driver 17 for SQL Server};Server=localhost;Database=CaroOmni;Trusted_Connection=Yes;`). Để chạy kiểm thử tích hợp, đặt `CARO_AUTH_TEST_DATABASE_URL` thành chuỗi kết nối của database kiểm thử đã có các bảng rồi chạy `pnpm --filter @caro/game-server test`. Có thể bật hàng đợi Redis bằng `docker compose -f backend/apps/game-server/compose.yaml up -d` và `REDIS_URL=redis://127.0.0.1:6379`.
 
 Để chơi trên hai máy trong cùng mạng LAN, đặt `CARO_ONLINE_HOST=0.0.0.0` trước khi chạy server. Hai người mở địa chỉ IPv4 của máy chủ cùng cổng 4190. Dùng HTTPS nếu đưa dịch vụ ra Internet.
 
@@ -90,8 +96,8 @@ Nếu có Docker, đặt `CARO_POSTGRES_PASSWORD`, rồi chạy `docker compose 
 Chế độ CUDA chạy trên máy có GPU NVIDIA, driver tương thích CUDA 12.8 và Python 3 với pip. Từ thư mục gốc, chạy một lần `pnpm setup:cuda`, sau đó chạy `pnpm dev:cuda` và mở [localhost cổng 4180](http://127.0.0.1:4180). Chọn **Ván mới → Đấu máy**. Nếu máy có nhiều bản Python hoặc lệnh `python` mở Microsoft Store, đặt biến `CARO_CUDA_PYTHON` thành đường dẫn tuyệt đối tới Python thật trước khi chạy setup.
 
 - Setup cài NVRTC vào `.cuda-runtime` với phiên bản và SHA-256 đã khóa. Máy chủ chỉ lắng nghe trên `127.0.0.1` và chỉ khởi động sau khi kernel CUDA chạy qua phép thử trên GPU. [NVIDIA NVRTC](https://docs.nvidia.com/cuda/archive/12.8.0/nvrtc/index.html)
-- GPU chấm song song các nước ứng viên và phản hồi của đối thủ. Lõi TypeScript chọn nước hợp lệ, giữ các nước chặn bắt buộc và xử lý luật. API trả `source: "cuda"` và `gpuMs` cho các lượt đặt quân. Khi GPU hoặc máy chủ gặp lỗi, giao diện CUDA báo lỗi để người chơi thử lại.
-- Chế độ CUDA dùng tìm kiếm một hoặc hai ply theo cấp độ và hỗ trợ tối đa 65.536 ô trên một bàn ứng viên. Bản web offline vẫn dùng Minimax trong Web Worker. Nền tảng trình duyệt dùng các API GPU của web, còn chế độ CUDA sử dụng driver NVIDIA qua máy chủ cục bộ. [WebGPU](https://developer.mozilla.org/en-US/docs/Web/API/WebGPU_API)
+- Với bot CUDA cục bộ dự phòng, GPU chấm song song các nước ứng viên và phản hồi của đối thủ. Lõi TypeScript chọn nước hợp lệ, giữ các nước chặn bắt buộc và xử lý luật. API trả `source: "cuda"` và `gpuMs` cho các lượt đặt quân. Khi GPU hoặc máy chủ gặp lỗi, giao diện CUDA báo lỗi để người chơi thử lại.
+- Bot CUDA cục bộ dự phòng chấm nước ứng viên trên GPU. Từ mức Chiến thuật, engine còn tìm chuỗi ép và duyệt Minimax trên các nước GPU đã xếp hạng. Engine hỗ trợ tối đa 65.536 ô trên một bàn ứng viên. Bản web offline vẫn dùng Minimax trong Web Worker. Nền tảng trình duyệt dùng các API GPU của web, còn chế độ CUDA sử dụng driver NVIDIA qua máy chủ cục bộ. [WebGPU](https://developer.mozilla.org/en-US/docs/Web/API/WebGPU_API)
 
 ## Bản demo Python
 
@@ -129,3 +135,21 @@ X đi trước. Hai người luân phiên đánh vào ô trống trên bàn 15×
 | GET | `/api/rooms/{code}/state` | Lấy trạng thái hiện tại |
 | POST | `/api/rooms/{code}/move` | Gửi `row`, `column` từ 0 đến 14 |
 | POST | `/api/rooms/{code}/rematch` | Đồng ý chơi lại |
+
+Sau bốn quân khai cuộc, trong mỗi nhóm mười lượt của từng màu, bot có một lượt đánh nhẹ tay. Ở Tập sự và Nghiệp dư, bot thử phương án thứ hai nếu danh sách còn nước an toàn. Ba mức cao dùng mức liền dưới trong lượt đó. Vị trí lượt được chọn theo seed của ván nên đi lại cùng thế cờ cho cùng lịch. Nút Gợi ý vẫn phân tích theo cấu hình riêng.
+
+## Thử thách, khán giả và chơi qua Wi-Fi
+
+Trong một ván đang đánh, chọn **Tạo thử thách QR** để chia sẻ chính thế cờ hiện tại. Người nhận mở liên kết, chọn một ô và nhận kết quả ngay. Nếu có nước thắng hoặc cần chặn nước thắng, đáp án theo luật của ván. Các thế khác dùng gợi ý của bot. Sau trận, chọn **Bản tin sau trận → Tải ảnh PNG**. Trong phòng online, khán giả có thể chọn một ô để dự đoán mỗi lượt. Các ô đoán và số người đoán trúng hiện sau khi có nước đi.
+
+Chạy `pnpm dev:lan` trên máy chủ. Mở URL Wi-Fi in ra, tạo phòng riêng và dùng **Chia sẻ** để hiện mã QR. Điện thoại và máy chủ cần ở cùng mạng nội bộ. Máy chủ LAN dùng phiên khách và lưu phòng trong bộ nhớ nên chơi được khi Wi-Fi mất Internet. Nếu cần chọn IPv4 hoặc cổng khác, đặt `CARO_LAN_IP` và `CARO_LAN_PORT` (mặc định 4193). Đặt `CARO_LAN_URL` trên máy chủ web chính để sảnh hiện đường dẫn Wi-Fi và để QR thử thách dùng địa chỉ đó mặc định.
+
+## Chiến thuật, Cao thủ và Đại kiện tướng trên GPU
+
+Trên Windows x64 với GPU NVIDIA hỗ trợ CUDA 13 và Python 3.11+, chạy `pnpm setup:neural` một lần, sau đó `pnpm dev:online` hoặc `pnpm dev:cuda`. Lần cài tải engine và thư viện CUDA vào `.cuda-runtime` (khoảng 455 MB tải về). Dùng `CARO_CUDA_PYTHON` để chỉ định Python nếu cần. Server khởi chạy engine khi có lượt đấu và giải phóng GPU sau một phút rảnh.
+
+Chọn **Đấu máy** trên bàn 15×15. Sau nước đi của máy, nhãn **AlphaGomoku · CUDA** cho biết mô hình đã trả nước. Chiến thuật có 0,3 giây và độ sâu mục tiêu 2 lượt. Cao thủ có 0,75 giây và độ sâu mục tiêu tối đa 6 lượt (engine có thể vượt nhẹ theo lô GPU). Đại kiện tướng có 3 giây và được mở rộng cây tìm kiếm suốt thời gian đó. Chạy lại `pnpm setup:neural` khi nâng cấp từ cấu hình gomocup cũ để bật giới hạn độ sâu. Ba mức dùng tìm kiếm cây Monte Carlo và mạng tích chập của [AlphaGomoku 5.9.3](https://github.com/MaciejKozarzewski/AlphaGomoku/releases/tag/v5.9.3). Engine hỗ trợ Caro 15×15 với biên mở, Standard, Freestyle, phần sau khai cuộc Swap2 và Freestyle 20×20. Các cấu hình khác, trình duyệt chơi ngoại tuyến thiếu máy chủ hoặc máy chưa cài mô hình dùng bot cục bộ.
+
+Với Caro đúng năm quân, bộ cài áp dụng phần chênh lệch trọng số do đồ án huấn luyện lên lớp chọn nước cuối của mạng CARO5. Để huấn luyện lại với NumPy, chạy `python backend/packages/ai-engine/training/fit_policy.py .cuda-runtime/alphagomoku/networks/caro5_conv_8x128.bin backend/packages/ai-engine/training/policy-delta.json`. Bộ huấn luyện dùng 192 thế tạo/chặn nước đôi và giữ riêng 96 thế để đánh giá. Kho mã chỉ lưu phần chênh lệch và công thức huấn luyện. [Mã nguồn và giấy phép AlphaGomoku](https://github.com/MaciejKozarzewski/AlphaGomoku/tree/v5.9.3)
+
+Để đấu đối chứng, chạy `pnpm build` rồi `pnpm --filter @caro/ai-engine exec node --experimental-strip-types bench/neural-match.ts`. Mặc định, hai mức cao đấu với bot TypeScript cũ. Thêm `--ladder` cuối lệnh để mỗi cặp mức liền kề đấu hai ván đổi màu từ cùng một khai cuộc. Đặt `CARO_TEST_NEURAL=1` rồi chạy `pnpm --filter @caro/ai-engine test` để kiểm tra hai thế bắt buộc với GPU thật.

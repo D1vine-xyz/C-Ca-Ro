@@ -1,22 +1,26 @@
 import { fileURLToPath } from 'node:url'
 import { gameServer } from './app.js'
 import { openQueue } from './queue.js'
+import { lanInterface } from './lan.js'
 import { openRepository } from './repository.js'
 
 const port = Number(process.env.CARO_ONLINE_PORT ?? 4190)
 if (!Number.isInteger(port) || port < 0 || port > 65_535) throw new RangeError('Invalid CARO_ONLINE_PORT')
-const host = process.env.CARO_ONLINE_HOST ?? '127.0.0.1'
+const lan = process.env.CARO_LAN === '1' ? lanInterface(process.env.CARO_LAN_IP) : undefined
+const host = lan?.address ?? process.env.CARO_ONLINE_HOST ?? '127.0.0.1'
+const databaseUrl = lan ? undefined : process.env.DATABASE_URL
+const redisUrl = lan ? undefined : process.env.REDIS_URL
 const assetRoot = fileURLToPath(new URL('../../../../frontend/apps/web-client/dist/', import.meta.url))
-const repository = await openRepository(process.env.DATABASE_URL)
+const repository = await openRepository(databaseUrl)
 try {
-  const queue = await openQueue(process.env.REDIS_URL)
+  const queue = await openQueue(redisUrl)
   try {
-    const app = await gameServer({ repository, queue, assetRoot, logger: process.env.CARO_ONLINE_LOG === '1' })
+    const app = await gameServer({ repository, queue, assetRoot, lan, lanUrl: lan ? undefined : process.env.CARO_LAN_URL, logger: process.env.CARO_ONLINE_LOG === '1' })
     try {
       const address = await app.listen({ port, host })
-      console.log('Caro Online · ' + address)
-      console.log('Ratings: ' + (process.env.DATABASE_URL ? 'PostgreSQL' : 'in-memory')
-        + ' · Queue: ' + (process.env.REDIS_URL ? 'Redis' : 'in-memory'))
+      console.log(lan ? 'Caro Wi-Fi · ' + address + '/?lan=1' : 'Caro Online · ' + address)
+      console.log('Ratings: ' + (databaseUrl ? 'SQL Server' : 'in-memory')
+        + ' · Queue: ' + (redisUrl ? 'Redis' : 'in-memory'))
       const stop = () => void app.close().catch((error: unknown) => { console.error(error); process.exitCode = 1 })
       process.once('SIGINT', stop)
       process.once('SIGTERM', stop)

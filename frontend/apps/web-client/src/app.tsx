@@ -2,11 +2,15 @@ import { useEffect, useRef, useState } from 'react'
 import { clockAt } from '@caro/game-core'
 import type { GameState, Point } from '@caro/game-core'
 import type { GameCommand, Seat, Stone } from '@caro/shared-types'
+import { playBotTurn } from '@caro/ai-engine'
 import type { AiAction, SearchResult } from '@caro/ai-engine'
-import { aiResponseSchema } from '@caro/ai-engine/protocol'
-import type { AiRequest } from '@caro/ai-engine/protocol'
-import { runAiInWorker } from '@caro/ai-engine/worker-client'
+import { CudaSearchError, neuralAction, runSearch, useCuda } from './bot'
+import { PostgameReview, suggestedMove } from './postgame-review'
+import type { ReviewStart } from './postgame-review'
 import { positionName } from '@caro/ui-kit'
+import { ChallengeShare } from './challenge'
+import { MatchRecap } from './match-recap'
+import type { GameRecord } from '@caro/shared-types'
 import { BoardCanvas } from './board-canvas'
 import { SettingsDialog, SetupDialog, difficultyLabels, ruleLabels } from './dialogs'
 import { playStone, unlockAudio } from './audio'
@@ -17,45 +21,6 @@ type PlayerCommand = Exclude<GameCommand, { type: 'tick' }>
 type Action = AiAction | { type: 'extend-opening' }
 const opposite = (seat: Seat): Seat => seat === 'first' ? 'second' : 'first'
 const timeFor = (game: GameState): number => Math.max(Date.now(), game.lastEventAt)
-const useCuda = document.documentElement.dataset.caroCompute === 'cuda'
-
-class CudaSearchError extends Error {}
-
-async function runSearch(game: GameState, difficulty: MatchSetup['difficulty'], signal: AbortSignal): Promise<SearchResult> {
-  const current = useMatch.getState()
-  if (current.game !== game) throw new DOMException('Stale position', 'AbortError')
-  const request: AiRequest = { requestId: String(performance.now()), record: current.timeline.record(), difficulty }
-  if (useCuda) {
-    const controller = new AbortController()
-    const cancel = () => controller.abort()
-    if (signal.aborted) cancel()
-    else signal.addEventListener('abort', cancel, { once: true })
-    const timer = window.setTimeout(cancel, 12_000)
-    try {
-      const response = await fetch('./__caro/cuda', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(request),
-        signal: controller.signal,
-      })
-      if (response.status === 422) throw new CudaSearchError('Bàn cờ vượt giới hạn của chế độ CUDA.')
-      if (!response.ok) throw new Error('CUDA request failed')
-      const parsed = aiResponseSchema.parse(await response.json() as unknown)
-      if (parsed.type !== 'result' || parsed.requestId !== request.requestId
-          || (parsed.result.action?.type === 'place' && (parsed.result.source !== 'cuda' || parsed.result.gpuMs === undefined))) {
-        throw new Error('CUDA result was not confirmed')
-      }
-      return parsed.result
-    } catch (error) {
-      if (signal.aborted || error instanceof CudaSearchError) throw error
-      throw new CudaSearchError('CUDA chưa phản hồi. Kiểm tra máy chủ cục bộ rồi thử lại.')
-    } finally {
-      window.clearTimeout(timer)
-      signal.removeEventListener('abort', cancel)
-    }
-  }
-  const worker = new Worker(new URL('./caro-ai.worker.ts', import.meta.url), { type: 'module' })
-  return runAiInWorker(worker, request, signal)
-}
-
 function stoneOf(game: GameState, seat: Seat): Stone | null {
   return game.firstStone === null ? null : seat === 'first' ? game.firstStone : game.firstStone === 1 ? 2 : 1
 }
@@ -97,11 +62,16 @@ function Player({ game, seat, label, className }: { game: GameState; seat: Seat;
 
 export function App({ openOnline }: { openOnline?: (() => void) | undefined }) {
   const { game, timeline, mode, difficulty, ready, theme, sound, confirmTouch, hintsUsed, storageError, notice } = useMatch()
+  const [share, setShare] = useState<GameRecord | null>(null)
+  const [recap, setRecap] = useState(false)
+  const [review, setReview] = useState<ReviewStart | null>(null)
+  function openReview(initialMove: number) { setReview({ record: timeline.record(), initialMove }) }
   const [dialog, setDialog] = useState<'setup' | 'settings' | null>(null)
   const [aim, setAim] = useState<Point | null>(null)
   const [coaching, setCoaching] = useState<{ game: GameState; result: SearchResult } | null>(null)
   const [requestingHint, setRequestingHint] = useState(false)
   const [round, setRound] = useState(0)
+  const [engineLabel, setEngineLabel] = useState('')
   const [retry, setRetry] = useState(0)
   const [expandedView, setExpandedView] = useState(false)
   const [failedGame, setFailedGame] = useState<GameState | null>(null)
@@ -142,9 +112,19 @@ export function App({ openOnline }: { openOnline?: (() => void) | undefined }) {
     const controller = new AbortController()
     async function play(): Promise<void> {
       try {
-        const suggestion = await runSearch(game, difficulty, controller.signal)
-        if (!suggestion.action) throw new Error('No AI action')
-        dispatch({ ...suggestion.action, actor: 'second', at: timeFor(game) }, game)
+        let engine = 'Bot cục bộ'
+        const action = await playBotTurn(game, difficulty, async level => {
+          const record = timeline.record()
+          const neural = await neuralAction(game, record, level, controller.signal)
+          if (!neural) return runSearch(record, level, controller.signal)
+          engine = 'AlphaGomoku · CUDA'
+          return { action: neural }
+        })
+        if (controller.signal.aborted) return
+        if (!action) throw new Error('No AI action')
+        if (dispatch({ ...action, actor: 'second', at: timeFor(game) }, game)) {
+          setEngineLabel(engine)
+        }
       } catch (error) {
         if (!controller.signal.aborted) {
           setFailedGame(game)
@@ -188,7 +168,7 @@ export function App({ openOnline }: { openOnline?: (() => void) | undefined }) {
 
   useEffect(() => {
     const hotkey = (event: KeyboardEvent) => {
-      if (!ready || dialog || event.repeat || (event.target instanceof HTMLElement && /^(INPUT|SELECT|TEXTAREA)$/.test(event.target.tagName))) return
+      if (!ready || dialog || review || share || recap || event.repeat || (event.target instanceof HTMLElement && /^(INPUT|SELECT|TEXTAREA)$/.test(event.target.tagName))) return
       if (event.key === 'Escape' && expandedView) {
         setExpandedView(false)
       } else if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') {
@@ -202,7 +182,7 @@ export function App({ openOnline }: { openOnline?: (() => void) | undefined }) {
     }
     window.addEventListener('keydown', hotkey)
     return () => window.removeEventListener('keydown', hotkey)
-  }, [dialog, expandedView, ready, sound])
+  }, [dialog, review, share, recap, expandedView, ready, sound])
 
   useEffect(() => {
     if (!expandedView) return
@@ -223,7 +203,7 @@ export function App({ openOnline }: { openOnline?: (() => void) | undefined }) {
     guide.current = controller
     setRequestingHint(true)
     try {
-      const suggestion = await runSearch(game, 'tactical', controller.signal)
+      const suggestion = await runSearch(timeline.record(), 'tactical', controller.signal)
       if (!suggestion.hints.length) { tell('Không tìm được ô gợi ý.'); return }
       if (useMatch.getState().game === game) {
         setCoaching({ game, result: suggestion })
@@ -250,13 +230,14 @@ export function App({ openOnline }: { openOnline?: (() => void) | undefined }) {
   const moveRows = game.moves.slice().reverse()
   const { board } = game.config
   const labelFirst = mode === 'ai' ? 'Bạn' : 'Người chơi 1'
-  const labelSecond = mode === 'ai' ? 'Máy · ' + difficultyLabels[difficulty] : 'Người chơi 2'
+  const labelSecond = mode === 'ai' ? 'Máy · ' + difficultyLabels[difficulty] + (game.moves.length > 1 && engineLabel ? ' · ' + engineLabel : '') : 'Người chơi 2'
 
   return <main className="app" data-theme={theme}>
     <header className="site-bar">
       <a className="brand" href="./" aria-label="Caro Omni"><span aria-hidden="true">⌗</span>Caro <b>Omni</b></a>
       <div className="bar-controls">
         {openOnline && <button type="button" onClick={openOnline}>Chơi online</button>}
+        {openOnline && <a className="account-link" href="?account=1">Tài khoản</a>}
         <button type="button" disabled={!ready} onClick={toggleSound} aria-pressed={sound} aria-label={sound ? 'Tắt tiếng' : 'Bật tiếng'}>{sound ? 'Âm thanh bật' : 'Âm thanh tắt'}</button>
         <button type="button" disabled={!ready} onClick={() => setDialog('settings')}>Cài đặt</button>
       </div>
@@ -290,6 +271,11 @@ export function App({ openOnline }: { openOnline?: (() => void) | undefined }) {
             {game.phase === 'second-choice' && <button type="button" onClick={() => issue({ type: 'extend-opening' })}>Đặt thêm hai quân</button>}
           </div>}
           {failedGame === game && aiTurn && <button type="button" onClick={() => { setFailedGame(null); setRetry((value) => value + 1) }}>Thử lại lượt máy</button>}
+          {ready && game.phase === 'playing' && active?.stone && game.moves.length > 0 &&
+            <button type="button" className="review-entry" onClick={() => setShare(timeline.record())}>Tạo thử thách QR</button>}
+          {game.outcome && <button type="button" className="review-entry" onClick={() => setRecap(true)}>Bản tin sau trận</button>}
+          {game.outcome && game.moves.length > 0 && <button type="button" className="review-entry"
+            onClick={() => openReview(suggestedMove(game, mode === 'ai' ? 'first' : undefined))}>Nếu đi ô khác thì sao?</button>}
           <button type="button" className="primary new-match" disabled={!ready} onClick={() => setDialog('setup')}>Ván mới</button>
           <div className="actions">
             <button type="button" disabled={!ready || !timeline.index} onClick={() => historyMove('undo')}>Đi lại</button>
@@ -305,11 +291,15 @@ export function App({ openOnline }: { openOnline?: (() => void) | undefined }) {
           {moveRows.length === 0 ? <p>Chưa có nước đi</p> : <ol>
             {moveRows.map((entry) => <li key={entry.moveIndex}><span>{entry.moveIndex}</span>
               <span className={entry.player === 1 ? 'x-ink' : 'o-ink'}>{entry.player === 1 ? '×' : '○'}</span>
-              <strong>{positionName(entry)}</strong></li>)}
+              {game.outcome ? <button type="button" className="review-history" aria-label={'Phân tích nước ' + entry.moveIndex + ' tại ' + positionName(entry)}
+                onClick={() => openReview(entry.moveIndex)}>{positionName(entry)}</button> : <strong>{positionName(entry)}</strong>}</li>)}
           </ol>}
         </section>
       </aside>
     </div>
+    {share && <ChallengeShare record={share} close={() => setShare(null)} />}
+    {recap && <MatchRecap game={game} theme={theme} result={matchText(game, mode)} close={() => setRecap(false)} />}
+    {review && <PostgameReview {...review} difficulty={mode === 'ai' ? difficulty : 'tactical'} close={() => setReview(null)} />}
     {dialog === 'setup' && <SetupDialog current={{ config: game.config, mode, difficulty }} close={() => setDialog(null)} accept={newMatch} />}
     {dialog === 'settings' && <SettingsDialog theme={theme} sound={sound} confirmTouch={confirmTouch} close={() => setDialog(null)}
       update={(value) => { if (value.sound) unlockAudio(); preferences(value) }} />}

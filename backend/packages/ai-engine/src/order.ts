@@ -48,12 +48,19 @@ function defensiveReplies(
   return best
 }
 
+// Beginners notice simple lines. Wins and compulsory blocks are still filtered below.
+function beginnerPriority(row: number, col: number, seed: number, attack: ThreatProfile, defense: ThreatProfile): number {
+  const hash = Math.imul(row ^ seed, 73_856_093) ^ Math.imul(col + 37, 19_349_663)
+  const line = Math.min(1, attack.fours) * 1800 + Math.min(1, attack.openThrees) * 550
+  return line + (attack.twos + defense.twos) * 75 + (hash >>> 0) % 1700
+}
+
 export function orderMoves(
   position: SearchPosition,
   stone: Stone,
   protectThrees: boolean,
   guard: () => void,
-  noise: ((point: Candidate) => number) | undefined = undefined,
+  beginnerSeed: number | undefined = undefined,
   preferred: Candidate | undefined = undefined,
 ): Ordered {
   const candidates = position.nearby()
@@ -69,7 +76,9 @@ export function orderMoves(
     const attack = analyze(position, point, stone)
     const defense = analyze(position, point, opponent)
     const distance = Math.abs(point.row - position.center) + Math.abs(point.col - position.center)
-    const priority = attack.score + 0.88 * defense.score - 2 * distance + (noise?.(point) ?? 0)
+    const pattern = beginnerSeed === undefined ? attack.score + 0.88 * defense.score
+      : beginnerPriority(point.row, point.col, beginnerSeed, attack, defense)
+    const priority = pattern - 2 * distance
     scored.push({ point, attack, defense, priority })
   }
   scored.sort((left, right) => right.priority - left.priority

@@ -15,6 +15,7 @@ interface Props {
   readonly enabled: boolean
   readonly confirmTouch: boolean
   readonly aim: Point | null
+  readonly markers?: readonly (Point & { label: string })[] | undefined
   readonly hints: readonly Hint[]
   readonly heatmap: readonly Hint[]
   readonly onAim: (point: Point | null) => void
@@ -25,7 +26,7 @@ const middle = (a: Pixel, b: Pixel): Pixel => ({ x: (a.x + b.x) / 2, y: (a.y + b
 const distance = (a: Pixel, b: Pixel): number => Math.hypot(a.x - b.x, a.y - b.y)
 const emptyHints: readonly Hint[] = []
 
-export function BoardCanvas({ game, theme, round, enabled, confirmTouch, aim, hints, heatmap, onAim, onMove }: Props) {
+export function BoardCanvas({ game, theme, round, enabled, confirmTouch, aim, hints, heatmap, markers, onAim, onMove }: Props) {
   const surface = useRef<HTMLDivElement>(null)
   const grid = useRef<HTMLCanvasElement>(null)
   const pieces = useRef<HTMLCanvasElement>(null)
@@ -99,9 +100,9 @@ export function BoardCanvas({ game, theme, round, enabled, confirmTouch, aim, hi
     const focus = keyboard ? cursor : hover
     if (ctx) drawOverlay(ctx, view, themeData, {
       aim: selectable(aim) ? aim : null, hover: selectable(focus) ? focus : null,
-      ghost, hints: ghost ? hints : emptyHints, heatmap: ghost ? heatmap : emptyHints, line,
+      ghost, hints: ghost ? hints : emptyHints, heatmap: ghost ? heatmap : emptyHints, line, markers,
     })
-  }, [aim, camera, cursor, enabled, game.board, ghost, heatmap, hints, hover, keyboard, line, size, themeData])
+  }, [aim, camera, cursor, enabled, game.board, ghost, heatmap, hints, hover, keyboard, line, markers, size, themeData])
 
   useEffect(() => {
     const node = surface.current

@@ -97,6 +97,34 @@ describe('real-time server', () => {
     expect(filtered).toEqual({ kind: 'text', text: Array.from({ length: 50 }, () => '***').join(' ') })
   })
 
+  it('keeps each guess private until the next placement and rejects stale guesses', async () => {
+    const { client } = await host()
+    const [first, second, watcher, other] = await Promise.all([client(), client(), client(), client()])
+    await first.send({ type: 'create', config, password: '', spectators: true })
+    const { code, roomId } = (await first.wait(state => state.room?.status === 'waiting')).room!
+    await second.send({ type: 'join', code, password: '', role: 'player' })
+    for (const spectator of [watcher, other]) {
+      await spectator.send({ type:'join', code, password:'', role:'spectator' })
+    }
+    const cell = { row: 7, col: 7 }
+    const prediction = { type:'guess', roomId, position:0, cell } as const
+    expect(await first.send(prediction)).toMatchObject({ error:'guess-spectator' })
+    expect(await watcher.send(prediction)).toEqual({ ok:true })
+    expect((await watcher.wait(state => !!state.room?.guess)).room?.guess).toEqual(cell)
+    expect(await watcher.send(prediction)).toMatchObject({ error:'guess-locked' })
+    expect(await other.send({ ...prediction, cell:{ row:6, col:6 } })).toEqual({ ok:true })
+    expect((await other.wait(state => !!state.room?.guess)).room).toMatchObject({ guess:{ row:6, col:6 }, guessResult:null })
+    expect((await first.wait(state => state.room?.spectators === 2)).room).toMatchObject({ guess:null, guessResult:null })
+    await first.send({ type:'move', roomId, seqId:1, position:0, intent:{ type:'place', ...cell } })
+    for (const player of [first, second, watcher, other]) {
+      expect((await player.wait(state => !!state.room?.guessResult)).room).toMatchObject({
+        guess:null, guessResult:{ move:cell, total:2, correct:1, votes:[{ ...cell, count:1 }, { row:6, col:6, count:1 }] },
+      })
+    }
+    expect(await watcher.send(prediction)).toMatchObject({ error:'stale-position' })
+    expect(await watcher.send({ ...prediction, position:1 })).toMatchObject({ error:'occupied' })
+  })
+
   it('freezes server time on disconnect and resumes with the same token, moves and sequence', async () => {
     const { client, elapse } = await host()
     const [first, second] = await Promise.all([client(), client()])

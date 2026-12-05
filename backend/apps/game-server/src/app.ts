@@ -1,3 +1,4 @@
+import { createNeuralEngine } from '@caro/ai-engine/neural-server'
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import rateLimit from '@fastify/rate-limit'
@@ -10,14 +11,17 @@ import { Lobby } from './lobby.js'
 import { now, rejected } from './room.js'
 import type { QueueIndex } from './queue.js'
 import type { Repository } from './repository.js'
+import { accountRoutes, accountSession, cookieHash } from './accounts.js'
 
-interface SocketData { guest: Guest }
+interface SocketData { guest: Guest; session: string; expiresAt?: number }
 interface Options {
   readonly repository: Repository
   readonly queue: QueueIndex
   readonly clock?: () => number
   readonly assetRoot?: string
   readonly logger?: boolean
+  readonly lanUrl?: string | undefined
+  readonly lan?: { allowsPeer: (address: string) => boolean } | undefined
 }
 const digest = (token: string): string => createHash('sha256').update(token).digest('hex')
 
@@ -33,11 +37,20 @@ export async function gameServer(options: Options) {
   await app.register(rateLimit, { max: 120, timeWindow: '1 minute' })
 
   app.addHook('onRequest', async (request, reply) => {
+    if (options.lan && !options.lan.allowsPeer(request.ip)) {
+      return reply.code(403).send({ error: 'lan-only' })
+    }
     if (request.url.startsWith('/api/caro/') && !sameOrigin(request.headers.origin, request.headers.host)) {
       return reply.code(403).send({ error: 'same-origin' })
     }
   })
-  app.get('/api/caro/health', async (_request, reply) => reply.header('Cache-Control', 'no-store').send({ online: true }))
+  const neural = createNeuralEngine()
+  app.addHook('onClose', async () => neural.close())
+  app.post('/api/caro/neural-move', { bodyLimit: 192 * 1024, config: { rateLimit: { max: 35, timeWindow: '1 minute' } } }, async (request, reply) => {
+    const result = await neural.respond(request.body)
+    return reply.code(result.status).send(result.body)
+  })
+  app.get('/api/caro/health', async (_request, reply) => reply.header('Cache-Control', 'no-store').send({ online: true, lan: !!options.lan, lanUrl: options.lanUrl }))
   app.post('/api/caro/guest', { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, async (_request, reply) => {
     const id = randomUUID()
     const token = randomBytes(32).toString('base64url')
@@ -57,18 +70,31 @@ export async function gameServer(options: Options) {
     maxHttpBufferSize: 16 * 1024,
     pingInterval: 5000,
     pingTimeout: 5000,
-    allowRequest: (request, callback) => callback(null, sameOrigin(request.headers.origin, request.headers.host)),
+    allowRequest: (request, callback) => callback(null, (!options.lan || options.lan.allowsPeer(request.socket.remoteAddress ?? ''))
+      && sameOrigin(request.headers.origin, request.headers.host)),
     serveClient: false,
   })
+  accountRoutes(app, options.repository.database, hash => io.in('session:' + hash).disconnectSockets(true))
   io.use(async (socket, next) => {
     const auth: unknown = socket.handshake.auth
     const token = typeof auth === 'object' && auth !== null && 'token' in auth ? auth.token : undefined
     const parsed = tokenSchema.safeParse(token)
-    if (!parsed.success) { next(new Error('invalid-session')); return }
     try {
+      const hash = cookieHash(socket.handshake.headers.cookie)
+      const session = await accountSession(options.repository.database, hash)
+      if (session && hash) {
+        const { email: _email, ...profile } = session.user
+        socket.data.guest = profile
+        socket.data.session = hash
+        socket.data.expiresAt = session.expiresAt.getTime()
+        next()
+        return
+      }
+      if (!parsed.success) { next(new Error('invalid-session')); return }
       const guest = await options.repository.verify(digest(parsed.data))
       if (!guest) { next(new Error('invalid-session')); return }
       socket.data.guest = guest
+      socket.data.session = digest(parsed.data)
       next()
     } catch {
       next(new Error('session-unavailable'))
@@ -76,6 +102,11 @@ export async function gameServer(options: Options) {
   })
 
   io.on('connection', (socket) => {
+    void socket.join('session:' + socket.data.session)
+    if (socket.data.expiresAt) {
+      const timer = setTimeout(() => socket.disconnect(true), Math.max(0, socket.data.expiresAt - Date.now()))
+      socket.once('disconnect', () => clearTimeout(timer))
+    }
     const link = lobby.attach(socket.data.guest, (snapshot) => socket.emit('caro:sync', snapshot))
     let allowed = 20
     let since = clock()

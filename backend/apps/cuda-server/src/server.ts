@@ -1,3 +1,4 @@
+import { createNeuralEngine } from '@caro/ai-engine/neural-server'
 import { readFile, readdir } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import type { IncomingMessage, ServerResponse } from 'node:http'
@@ -6,6 +7,7 @@ import { fileURLToPath } from 'node:url'
 import { replay, RecordError } from '@caro/game-core'
 import { CudaBoardError, searchCuda } from '@caro/ai-engine/cuda'
 import { aiRequestSchema } from '@caro/ai-engine/protocol'
+import { refineInWorker } from './refine.js'
 import { openCuda } from './native.js'
 
 const dist = fileURLToPath(new URL('../../../../frontend/apps/web-client/dist/', import.meta.url))
@@ -56,6 +58,7 @@ async function main(): Promise<void> {
   if (!Number.isInteger(port) || port < 0 || port > 65_535) throw new RangeError('Invalid CARO_CUDA_PORT')
   const files = await assets()
   const cuda = await openCuda()
+  const neural = createNeuralEngine()
   let occupied = false
   let actualPort = port
 
@@ -71,6 +74,19 @@ async function main(): Promise<void> {
       return
     }
     const path = request.url?.split('?')[0]
+    if (path === '/api/caro/neural-move' && request.method === 'POST') {
+      if (!request.headers['content-type']?.startsWith('application/json')) {
+        json(response, 415, { error: 'json-required' })
+        return
+      }
+      try {
+        const result = await neural.respond(await payload(request))
+        json(response, result.status, result.body)
+      } catch (error) {
+        json(response, error instanceof RangeError ? 413 : 400, { error: 'invalid-request' })
+      }
+      return
+    }
     if (path === route && request.method === 'GET') {
       json(response, cuda.available() ? 200 : 503, { backend: 'cuda', device: cuda.device, available: cuda.available() })
       return
@@ -92,7 +108,8 @@ async function main(): Promise<void> {
           return
         }
         const { record, difficulty, requestId } = parsed.data
-        const result = await searchCuda(replay(record), difficulty, cuda.rank, () => performance.now())
+        const result = await searchCuda(replay(record), difficulty, cuda.rank, () => performance.now(),
+          request => refineInWorker(record, request))
         if (!response.destroyed) json(response, 200, { type: 'result', requestId, result })
       } catch (error) {
         const status = error instanceof RangeError ? 413
@@ -124,7 +141,7 @@ async function main(): Promise<void> {
   server.requestTimeout = 8_000
   server.headersTimeout = 5_000
   server.on('error', (error) => { cuda.close(); console.error(error); process.exitCode = 1 })
-  const close = () => { server.close(); cuda.close() }
+  const close = () => { server.close(); neural.close(); cuda.close() }
   process.once('SIGINT', close)
   process.once('SIGTERM', close)
   server.listen(port, '127.0.0.1', () => {

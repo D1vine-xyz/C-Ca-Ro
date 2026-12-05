@@ -11,8 +11,10 @@
     "test:coverage": "turbo run test:coverage",
     "bench:ai": "turbo run bench --filter=@caro/ai-engine",
     "dev:web": "turbo run dev --filter=@caro/web-client --filter=@caro/game-server",
-    "dev:online": "pnpm build:pwa && pnpm exec turbo run build --filter=@caro/game-server && pnpm --filter @caro/game-server start",
+    "dev:lan": "pnpm build:pwa && pnpm exec turbo run build --filter=@caro/game-server && node backend/apps/game-server/scripts/lan.mjs",
+    "dev:online": "pnpm build:pwa && pnpm exec turbo run build --filter=@caro/game-server && pnpm --filter @caro/game-server start:local",
     "build:pwa": "turbo run build --filter=@caro/web-client",
+    "setup:neural": "node backend/packages/ai-engine/training/setup.mjs",
     "setup:cuda": "node backend/apps/cuda-server/native/setup.mjs",
     "dev:cuda": "pnpm build:pwa && pnpm exec turbo run build --filter=@caro/cuda-server && pnpm --filter @caro/cuda-server dev"
   },

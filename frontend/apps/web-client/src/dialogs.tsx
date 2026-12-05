@@ -10,11 +10,18 @@ import type { MatchSetup, Mode } from './model'
 export const difficultyLabels: Record<Difficulty, string> = {
   novice: 'Tập sự', casual: 'Nghiệp dư', tactical: 'Chiến thuật', master: 'Cao thủ', grandmaster: 'Đại kiện tướng',
 }
+const difficultyNotes: Record<Difficulty, string> = {
+  novice: 'Để tập nối quân. Máy ưu tiên các hàng ngắn và dễ bỏ lỡ bẫy.',
+  casual: 'Để luyện phòng thủ. Máy biết chặn ba thông và bốn quân.',
+  tactical: 'Để luyện nước đôi. Máy tìm cách tạo hai đường thắng hoặc ép bạn phải chặn.',
+  master: 'Đối thủ mạnh để luyện đấu giải. Máy đọc thế cờ và tìm chuỗi ép thắng.',
+  grandmaster: 'Thử thách cao nhất. Máy dành nhiều thời gian nhất để xét các biến tấn công và phòng thủ.',
+}
 export const ruleLabels: Record<GameConfig['rules']['kind'], string> = {
   'caro-vietnamese': 'Caro Việt Nam', freestyle: 'Gomoku tự do', standard: 'Gomoku chuẩn', swap2: 'Swap2',
 }
 
-function Dialog({ name, close, children }: { name: string; close: () => void; children: ReactNode }) {
+export function Dialog({ name, close, children }: { name: string; close: () => void; children: ReactNode }) {
   const node = useRef<HTMLDialogElement>(null)
   useEffect(() => { node.current?.showModal() }, [])
   return <dialog ref={node} aria-label={name} onCancel={(event) => { event.preventDefault(); close() }}>
@@ -52,9 +59,10 @@ export function SetupDialog({ current, close, accept }: {
       <label>Chế độ<select value={mode} onChange={(event) => setMode(event.target.value as Mode)}>
         <option value="local">Hai người cùng máy</option><option value="ai">Đấu máy</option>
       </select></label>
-      {mode === 'ai' && <label>Độ khó<select value={difficulty} onChange={(event) => setDifficulty(event.target.value as Difficulty)}>
+      {mode === 'ai' && <label>Độ khó<select aria-describedby="difficulty-note" value={difficulty} onChange={(event) => setDifficulty(event.target.value as Difficulty)}>
         {difficulties.map((level) => <option key={level} value={level}>{difficultyLabels[level]}</option>)}
       </select></label>}
+      {mode === 'ai' && <small id="difficulty-note">{difficultyNotes[difficulty]}</small>}
       <div className="form-pair">
         <label>Luật<select value={rules} onChange={(event) => setRules(event.target.value as GameConfig['rules']['kind'])}>
           {Object.entries(ruleLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}

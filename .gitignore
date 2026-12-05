@@ -1,5 +1,6 @@
 node_modules/
 .cuda-runtime/
+.caro-data/
 .cuda-venv/
 backend/apps/game-server/generated/
 .turbo/

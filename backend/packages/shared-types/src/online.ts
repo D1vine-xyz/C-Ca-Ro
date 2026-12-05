@@ -16,6 +16,9 @@ export const guestSchema = z.strictObject({
   wins: z.int().nonnegative(), losses: z.int().nonnegative(), draws: z.int().nonnegative(),
 })
 export const guestTicketSchema = z.strictObject({ token: tokenSchema, profile: guestSchema })
+export const accountResponseSchema = z.strictObject({
+  account: z.strictObject({ username: z.string(), email: z.email() }).nullable(),
+})
 
 const gameIntent = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('place'), row: z.int(), col: z.int() }),
@@ -25,6 +28,13 @@ const gameIntent = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('accept-draw') }),
   z.strictObject({ type: z.literal('resign') }),
 ])
+const cell = z.strictObject({ row: z.int(), col: z.int() })
+const guessResult = z.strictObject({
+  move: cell,
+  total: z.int().min(0).max(64),
+  correct: z.int().min(0).max(64),
+  votes: z.array(cell.extend({ count: z.int().min(1).max(64) })).max(64),
+})
 const chatPayload = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('text'), text: z.string().trim().min(1).max(200) }),
   z.strictObject({ kind: z.literal('emote'), emote: z.enum(emotes) }),
@@ -38,6 +48,7 @@ export const onlineCommandSchema = z.discriminatedUnion('type', [
     type: z.literal('move'), seqId: z.int().positive(), roomId: z.uuid(),
     position: z.int().nonnegative().optional(), intent: gameIntent,
   }),
+  z.strictObject({ type: z.literal('guess'), roomId: z.uuid(), position: z.int().nonnegative(), cell }),
   z.strictObject({ type: z.literal('chat'), message: chatPayload }),
 ])
 
@@ -57,6 +68,7 @@ export const roomSnapshotSchema = z.strictObject({
   record: gameRecordSchema, seq: z.int().nonnegative(),
   serverAt: millis, reconnectUntil: millis.nullable(),
   remaining: z.strictObject({ first: millis.nullable(), second: millis.nullable() }),
+  guess: cell.nullable().optional(), guessResult: guessResult.nullable().optional(),
   result: resultSchema.nullable(), chat: z.array(chatMessageSchema).max(40),
 })
 export const onlineSyncSchema = z.strictObject({ profile: guestSchema, queued: z.boolean(), room: roomSnapshotSchema.nullable() })

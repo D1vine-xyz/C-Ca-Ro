@@ -47,6 +47,10 @@ export class Lobby {
   attach(profile: Guest, send: Send) {
     const id = profile.id
     const state: Player = this.#clients.get(id) ?? { profile, room: null, links: new Set(), busy: false }
+    if (state.profile.username !== profile.username) {
+      state.profile = profile
+      state.room?.refresh(profile)
+    }
     this.#clients.set(id, state)
     state.links.add(send)
     if (state.room && state.links.size === 1 && state.room.transport(id, true, this.clock())) {
@@ -84,7 +88,7 @@ export class Lobby {
     const snapshot: OnlineSync = {
       profile,
       queued: this.#queue.has(profile.id),
-      room: room && role ? room.snapshot(role, this.clock()) : null,
+      room: room && role ? room.snapshot(role, this.clock(), profile.id) : null,
     }
     if (send) send(snapshot)
     else for (const link of player.links) link(snapshot)
@@ -218,6 +222,14 @@ export class Lobby {
         const result = room.move(profile.id, command.seqId, command.intent, this.clock(), command.position)
         if (room.revision !== revision) this.publish(room)
         else if (result.ok || result.error === 'sequence-gap' || result.error === 'stale-position') this.sync(state)
+        return result
+      }
+      case 'guess': {
+        if (!room || room.id !== command.roomId) return rejected('not-in-room')
+        const revision = room.revision
+        const result = room.guess(profile.id, command.position, command.cell, this.clock())
+        if (room.revision !== revision) this.publish(room)
+        else if (result.ok) this.sync(state)
         return result
       }
       case 'chat': {

@@ -1,10 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import type { GameState, Point } from '@caro/game-core'
-import type { Seat, Stone } from '@caro/shared-types'
+import { useLanLink } from './lan-link'
+import { ChallengeShare } from './challenge'
+import { MatchRecap } from './match-recap'
+import type { GameRecord, Seat, Stone } from '@caro/shared-types'
 import { leaderboardSchema, onlineConfigSchema, roomCodeSchema } from '@caro/shared-types/online'
 import type { ChatInput, Guest, MoveIntent, OnlineCommand, RoomSnapshot } from '@caro/shared-types/online'
 import { positionName } from '@caro/ui-kit'
+import { PostgameReview, suggestedMove } from './postgame-review'
+import type { ReviewStart } from './postgame-review'
 import { BoardCanvas } from './board-canvas'
 import { useMatch } from './model'
 import { ruleLabels } from './dialogs'
@@ -236,6 +241,9 @@ function MatchView({ room, game, received, connected, busy, send, tell }: {
   room: RoomSnapshot; game: GameState; received: number; connected: boolean; busy: boolean; send: Send; tell: (message: string) => void;
 }) {
   const { theme, confirmTouch, sound } = useMatch()
+  const [share, setShare] = useState<GameRecord | null>(null)
+  const [recap, setRecap] = useState(false)
+  const [review, setReview] = useState<ReviewStart | null>(null)
   const [aim, setAim] = useState<Point | null>(null)
   const running = connected && (room.status === 'paused' || (room.status === 'playing' && game.config.clock.kind !== 'unlimited'))
   const elapsed = useElapsed(received, running)
@@ -243,6 +251,14 @@ function MatchView({ room, game, received, connected, busy, send, tell }: {
   const yourTurn = room.status === 'playing' && active?.seat === room.role
   const enabled = connected && !busy && yourTurn
   const canPlace = enabled && active?.stone !== null
+  const canGuess = connected && !busy && room.status === 'playing' && room.role === 'spectator' && !!active?.stone && !room.guess
+  const voteMarkers = room.guessResult?.votes.map(vote => ({...vote, label: String(vote.count)}))
+  function pick(point: Point): void {
+    if (canGuess) {
+      setAim(null)
+      void send({type: 'guess', roomId: room.roomId, position: room.record.commands.length, cell: point})
+    } else if (canPlace) move({type: 'place', ...point})
+  }
   const outcome = room.result
   const newest = game.moves.at(-1)
   useEffect(() => { setAim(null) }, [game, connected])
@@ -264,10 +280,10 @@ function MatchView({ room, game, received, connected, busy, send, tell }: {
     <section className="board-stage" aria-label="Bàn cờ online">
       <div className="board-header"><div><h1>Cờ Caro</h1><p>{ruleLabels[game.config.rules.kind]} · {room.mode === 'ranked' ? 'Xếp hạng' : 'Phòng riêng'}{room.role === 'spectator' ? ' · Đang xem' : ''}</p></div></div>
       <RoomPlayer room={room} game={game} seat={room.role === 'second' ? 'first' : 'second'} elapsed={elapsed} mobile />
-      <BoardCanvas game={game} round={0} theme={theme} enabled={canPlace} confirmTouch={confirmTouch}
-        aim={aim} hints={emptyHints} heatmap={emptyHints} onAim={setAim} onMove={(point) => move({ type: 'place', ...point })} />
+      <BoardCanvas game={game} round={0} theme={theme} enabled={canPlace || canGuess} confirmTouch={confirmTouch}
+        aim={aim} hints={emptyHints} heatmap={emptyHints} markers={voteMarkers} onAim={setAim} onMove={pick} />
       <RoomPlayer room={room} game={game} seat={room.role === 'second' ? 'second' : 'first'} elapsed={elapsed} mobile />
-      {aim && canPlace && <button type="button" className="primary confirm" onClick={() => move({ type: 'place', ...aim })}>Đánh {positionName(aim)}</button>}
+      {aim && (canPlace || canGuess) && <button type="button" className="primary confirm" onClick={() => pick(aim)}>{canGuess ? 'Đoán ' : 'Đánh '}{positionName(aim)}</button>}
     </section>
     <aside className="match-panel">
       <div className="panel-main">
@@ -286,21 +302,33 @@ function MatchView({ room, game, received, connected, busy, send, tell }: {
           <button type="button" onClick={() => move({ type: 'choose-color', stone: 2 })}>Chọn O</button>
           {game.phase === 'second-choice' && <button type="button" onClick={() => move({ type: 'extend-opening' })}>Đặt thêm hai quân</button>}
         </div>}
+        {canGuess && <p>Chọn một ô để đoán nước tiếp theo.</p>}
+        {room.guess && <p role="status">Bạn đã đoán {positionName(room.guess)}.</p>}
+        {room.guessResult && <p role="status">Nước vừa đánh {positionName(room.guessResult.move)} · {room.guessResult.correct}/{room.guessResult.total} khán giả đoán trúng.</p>}
         <div className="actions">
           {room.role !== 'spectator' && connected && room.status === 'playing' && game.phase === 'playing' &&
             <button type="button" disabled={busy || game.drawOffer === room.role}
               onClick={() => move({ type: game.drawOffer ? 'accept-draw' : 'offer-draw' })}>
               {game.drawOffer === room.role ? 'Đã mời hòa' : game.drawOffer ? 'Chấp nhận hòa' : 'Mời hòa'}
             </button>}
+          {room.status === 'playing' && game.phase === 'playing' && active?.stone && game.moves.length > 0 &&
+            <button type="button" onClick={() => setShare(room.record)}>Tạo thử thách QR</button>}
+          {room.result && <button type="button" onClick={() => setRecap(true)}>Bản tin sau trận</button>}
+          {room.result && game.moves.length > 0 && <button type="button" onClick={() => setReview({record:room.record,
+            initialMove:suggestedMove(game, room.role === 'spectator' ? undefined : room.role)})}>Nếu đi ô khác thì sao?</button>}
           <button type="button" onClick={leave} disabled={!connected || busy}>Rời phòng</button>
         </div>
       </div>
+      {share && <ChallengeShare record={share} close={() => setShare(null)} />}
+      {recap && <MatchRecap game={game} theme={theme} result={statusText(room, game)} close={() => setRecap(false)} />}
+      {review && <PostgameReview {...review} difficulty="tactical" close={() => setReview(null)} />}
       <Chat room={room} disabled={!connected || busy} send={send} />
     </aside>
   </div>
 }
 
 export default function OnlineApp({ exit }: { exit: () => void }) {
+  const { lan, lanUrl } = useLanLink()
   const theme = useMatch((model) => model.theme)
   const { state, status, notice, send, tell, busy, retry } = useOnline()
   const online = status === 'connected'
@@ -320,7 +348,10 @@ export default function OnlineApp({ exit }: { exit: () => void }) {
     <header className="site-bar">
       <button type="button" className="online-brand" onClick={goOffline} aria-label="Caro Omni">⌗ Caro Omni</button>
       <div className="bar-controls">
+        {lan && <span className="connection-status">Wi-Fi nội bộ</span>}
+        {!room && lanUrl && <a className="account-link" href={lanUrl}>Chơi qua Wi-Fi</a>}
         <span className="connection-status" data-connected={online} role="status">{name}</span>
+        {!lan && !room && !state?.sync.queued && <a className="account-link" href="?account=1">Tài khoản</a>}
         <button type="button" onClick={goOffline}>Chơi offline</button>
       </div>
     </header>

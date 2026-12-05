@@ -3,7 +3,7 @@ import { io } from 'socket.io-client'
 import type { Socket } from 'socket.io-client'
 import { applyCommand, replay } from '@caro/game-core'
 import type { GameState } from '@caro/game-core'
-import { guestTicketSchema, onlineAckSchema, onlineSyncSchema, tokenSchema } from '@caro/shared-types/online'
+import { accountResponseSchema, guestTicketSchema, onlineAckSchema, onlineSyncSchema, tokenSchema } from '@caro/shared-types/online'
 import type { OnlineCommand, OnlineSync, RoomSnapshot, ToClientEvents, ToServerEvents } from '@caro/shared-types/online'
 
 const ticketKey = 'caro-online-guest'
@@ -22,6 +22,8 @@ const errors: Record<string, string> = {
   'stale-position': 'Bàn cờ vừa thay đổi. Hãy chọn lại nước đi.',
   occupied: 'Ô này đã có quân.', 'out-of-bounds': 'Ô này không thuộc bàn cờ.',
   paused: 'Ván đang chờ kết nối lại.', waiting: 'Chờ người thứ hai vào phòng.', finished: 'Ván đã kết thúc.',
+  'guess-spectator': 'Chỉ khán giả được dự đoán.', 'guess-locked': 'Bạn đã đoán cho lượt này.',
+  'guess-no-placement': 'Hãy chờ lượt đặt quân.',
   'chat-rate': 'Chờ một giây giữa hai tin nhắn.', 'rate-limit': 'Thao tác quá nhanh. Hãy thử lại.',
   busy: 'Máy chủ đang xử lý thao tác trước.',
 }
@@ -78,15 +80,19 @@ export function useOnline() {
           controller.signal.addEventListener('abort', cancel, { once: true })
           const deadline = window.setTimeout(cancel, 5000)
           try {
-            const response = await fetch('/api/caro/guest', { method: 'POST', signal: request.signal })
-            if (!response.ok) throw new Error('Guest endpoint unavailable')
-            token = guestTicketSchema.parse(await response.json() as unknown).token
+            const session = await fetch('/api/caro/auth/session', { signal: request.signal })
+            if (!session.ok) throw new Error('Session endpoint unavailable')
+            if (!accountResponseSchema.parse(await session.json() as unknown).account) {
+              const response = await fetch('/api/caro/guest', { method: 'POST', signal: request.signal })
+              if (!response.ok) throw new Error('Guest endpoint unavailable')
+              token = guestTicketSchema.parse(await response.json() as unknown).token
+            }
           } finally {
             window.clearTimeout(deadline)
             controller.signal.removeEventListener('abort', cancel)
           }
           if (controller.signal.aborted) return
-          saveToken(token)
+          if (token) saveToken(token)
         }
         if (controller.signal.aborted) return
         const socket: Link = io({
@@ -108,7 +114,12 @@ export function useOnline() {
             setStatus('connected')
           } catch { setNotice('Không khôi phục được biên bản ván.'); }
         })
-        socket.on('disconnect', () => setStatus('reconnecting'))
+        socket.on('disconnect', reason => {
+          if (reason === 'io server disconnect') {
+            setNotice('Phiên đã kết thúc. Kết nối lại để tiếp tục.')
+            setStatus('unavailable')
+          } else setStatus('reconnecting')
+        })
         socket.on('connect_error', (error) => {
           if (error.message === 'invalid-session') {
             saveToken(null)

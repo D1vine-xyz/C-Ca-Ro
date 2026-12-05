@@ -150,6 +150,7 @@ export function drawPieces(
 
 export function drawOverlay(ctx: CanvasRenderingContext2D, view: View, theme: BoardTheme, options: {
   readonly aim: Point | null; readonly hover: Point | null; readonly ghost: 1 | 2 | null;
+  readonly markers?: readonly (Point & { label: string })[] | undefined
   readonly heatmap: readonly BoardHint[]; readonly hints: readonly BoardHint[]; readonly line: WinningLine | null;
 }): void {
   const { cell, bounds } = view
@@ -171,6 +172,21 @@ export function drawOverlay(ctx: CanvasRenderingContext2D, view: View, theme: Bo
     ctx.textBaseline = 'middle'
     ctx.fillText(String(index + 1), x, y)
   })
+  for (const marker of options.markers ?? []) {
+    const { x, y } = pixelAt(view, marker)
+    const size = Math.max(7, Math.min(16, cell * .25))
+    ctx.save()
+    ctx.beginPath()
+    ctx.arc(x + cell * .23, y - cell * .25, size, 0, 2 * Math.PI)
+    ctx.fillStyle = theme.accent
+    ctx.fill()
+    ctx.fillStyle = theme.base
+    ctx.font = '700 ' + (size * 1.25) + 'px system-ui'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillText(marker.label, x + cell * .23, y - cell * .25)
+    ctx.restore()
+  }
   const selection = options.aim ?? options.hover
   if (selection && options.ghost) {
     const { x, y } = pixelAt(view, selection)

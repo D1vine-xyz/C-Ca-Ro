@@ -5,13 +5,9 @@ packages:
   - 'backend/packages/*'
 
 allowBuilds:
-  '@prisma/client': true
-  '@prisma/engines': true
   '@tailwindcss/oxide': true
   esbuild: true
-  prisma: true
+  msnodesqlv8: true
 
 overrides:
-  '@prisma/config@6.19.3>deepmerge-ts': 8.0.2
-  '@prisma/config@6.19.3>effect': 3.22.1
   'engine.io-client@6.6.8>ws': 8.23.1

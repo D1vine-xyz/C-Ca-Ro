@@ -1,5 +1,14 @@
 @import "tailwindcss";
 
+.app.account-page { display: grid; place-items: center; padding: 24px; }
+.account-card { width: min(100%, 26rem); padding: clamp(22px, 5vw, 38px); background: var(--paper); border: 1px solid var(--line); border-radius: 18px; }
+.account-card h1 { margin: 1.3rem 0; font-size: 2rem; font-weight: 700; overflow-wrap: anywhere; }
+.account-card input { width: 100%; }
+.account-back, .account-link { color: var(--accent); text-decoration: underline; text-underline-offset: 4px; }
+.account-notice { margin-top: 1rem; }
+.account-switch { margin-top: 1rem; width: 100%; }
+.account-card p { overflow-wrap: anywhere; }
+
 :root {
   font-family: "Segoe UI", system-ui, sans-serif;
   color: #edf4ec;
@@ -205,4 +214,26 @@ dialog::backdrop { background: #0008; }
   .panel-main, .history-box { padding: 13px; border-radius: 13px; }
   .panel-main h2 { margin-bottom: 12px; }
   .actions button, .confirm { min-height: 46px; }
+}
+
+.review-dialog { width: min(920px, calc(100vw - 24px)); max-height: 92dvh; }
+.challenge-qr { display: block; margin-inline: auto; width: min(100%, 280px); height: auto; }
+.challenge-page .panel-main p { margin-bottom: 12px; }
+.challenge-home { display: inline-block; margin-top: 12px; }
+.recap-image { width: 100%; height: auto; border-radius: 9px; }
+.recap-download { display: block; text-align: center; background: var(--accent); color: var(--accent-ink); border-radius: 9px; padding: .65rem; font-weight: 700; }
+.review-picker { display: grid; gap: 5px; font-weight: 650; }
+.review-picker select { color: var(--txt); background: var(--soft); border: 1px solid var(--line); border-radius: 8px; padding: .55rem; }
+.review-switch { display: flex; gap: 6px; margin-block: 12px; }
+.review-switch button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.review-content { display: grid; grid-template-columns: minmax(0, 2fr) minmax(150px, 1fr); gap: 18px; }
+.review-content .board-shell { width: min(100%, 61dvh); }
+.review-notes p { margin: 0 0 10px; }
+.review-moves { padding-left: 2rem; list-style: decimal; max-height: 32dvh; overflow: auto; margin: 8px 0 14px; }
+.app .review-entry { width: 100%; margin-bottom: 8px; }
+.app .review-history { min-height: 32px; text-align: start; text-decoration: underline; }
+@media (max-width: 650px) {
+  .review-content { grid-template-columns: 1fr; gap: 4px; }
+  .review-content .board-shell { width: 100%; }
+  .review-dialog { padding: 12px; }
 }

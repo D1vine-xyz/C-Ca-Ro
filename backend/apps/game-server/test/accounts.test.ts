@@ -1,0 +1,80 @@
+import { randomBytes, randomUUID } from 'node:crypto'
+import { afterAll, beforeAll, expect, it, describe } from 'vitest'
+import { accountResponseSchema, guestTicketSchema } from '@caro/shared-types/online'
+import { Timeline } from '@caro/game-core'
+import { gameServer } from '../src/app.js'
+import { openQueue } from '../src/queue.js'
+import { openRepository } from '../src/repository.js'
+
+const url = process.env.CARO_AUTH_TEST_DATABASE_URL
+describe.skipIf(!url)('accounts in Microsoft SQL Server', () => {
+  let app: Awaited<ReturnType<typeof gameServer>>
+  let repo: Awaited<ReturnType<typeof openRepository>>
+  let guestId: string | undefined
+  beforeAll(async () => {
+    repo = await openRepository(url)
+    app = await gameServer({ repository: repo, queue: await openQueue(undefined) })
+  })
+  afterAll(async () => {
+    try {
+      if (guestId) await repo.database?.query('DELETE FROM dbo.users WHERE id=?', guestId)
+    } finally { await app?.close() }
+  })
+  it('upgrades the same guest, protects credentials, logs in and revokes the session', async () => {
+    const guest = guestTicketSchema.parse((await app.inject({ method: 'POST', url: '/api/caro/guest' })).json())
+    guestId = guest.profile.id
+    await repo.database!.query('UPDATE dbo.users SET eloRating=1250,wins=3 WHERE id=?', guestId)
+    const username = 'QA_' + randomUUID().slice(0, 8)
+    const email = username.toLowerCase() + '@example.test'
+    const password = randomBytes(20).toString('hex')
+    const post = (action: string, payload: Record<string, string>, cookie = '') => app.inject({
+      method: 'POST', url: '/api/caro/auth/' + action, payload, headers: { cookie },
+    })
+    const registered = await post('register', { email, username, password, guestToken: guest.token })
+    expect(registered.statusCode).toBe(201)
+    expect(registered.headers['set-cookie']).toContain('HttpOnly')
+    const [user] = await repo.database!.query<{passwordHash:string}>('SELECT LOWER(CONVERT(char(36),id)) AS id,username,isGuest,wins,eloRating,passwordHash FROM dbo.users WHERE email=?', email)
+    if (!user) throw new Error('Missing account')
+    expect(user).toMatchObject({ id: guestId, username, isGuest: false, wins: 3, eloRating: 1250 })
+    expect(user.passwordHash).toBeTruthy()
+    expect(user.passwordHash).not.toContain(password)
+    expect((await post('register', { email, username, password })).statusCode).toBe(409)
+    expect((await post('login', { email, password: 'wrong-password' })).statusCode).toBe(401)
+    const loggedIn = await post('login', { email: email.toUpperCase(), password })
+    expect(loggedIn.statusCode).toBe(200)
+    const cookie = String(loggedIn.headers['set-cookie']).split(';')[0]!
+    const session = async () => accountResponseSchema.parse((await app.inject({ url: '/api/caro/auth/session', headers: { cookie } })).json()).account
+    expect(await session()).toEqual({ email, username })
+    expect((await post('logout', {}, cookie)).statusCode).toBe(200)
+    expect(await session()).toBeNull()
+  })
+
+  it('records ranked results once and stores a draw without a winner', async () => {
+    const db = repo.database!
+    const makeGuest = () => {
+      const id = randomUUID()
+      return { id, username: 'QA_' + id.slice(0, 12), eloRating: 1200, wins: 0, losses: 0, draws: 0 }
+    }
+    const first = makeGuest()
+    const second = makeGuest()
+    const match = { id: randomUUID(), code: 'ABCDEF', mode: 'ranked', first: first.id,
+      second: second.id, record: new Timeline().record(), endedAt: Date.now(),
+      result: { winner: 'first', reason: 'resign' } } as const
+    const draw = { ...match, id: randomUUID(), result: { winner: null, reason: 'agreement' } } as const
+    try {
+      for (const guest of [first, second]) await repo.create(guest, randomBytes(32).toString('hex'))
+      await repo.finish(match)
+      const [winner] = await repo.finish(match)
+      expect(winner).toMatchObject({ id: first.id, wins: 1, eloRating: 1216 })
+      const players = await repo.finish(draw)
+      expect(players.map(player => player.draws)).toEqual([1, 1])
+      const [row] = await db.query<{winnerId: string | null; record: string}>(
+        'SELECT winnerId,record FROM dbo.matches WHERE id=?', draw.id)
+      expect(row?.winnerId).toBeNull()
+      expect(JSON.parse(row!.record)).toEqual(draw.record)
+    } finally {
+      await db.query('DELETE FROM dbo.matches WHERE id IN (?,?)', match.id, draw.id)
+      await db.query('DELETE FROM dbo.users WHERE id IN (?,?)', first.id, second.id)
+    }
+  })
+})

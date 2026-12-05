@@ -1,5 +1,6 @@
 import { createHash, randomBytes, randomInt, randomUUID, timingSafeEqual } from 'node:crypto'
 import { Timeline, clockAt } from '@caro/game-core'
+import type { Point } from '@caro/game-core'
 import type { GameConfig, GameRecord, Seat } from '@caro/shared-types'
 import type { ChatInput, ChatMessage, Guest, MoveIntent, OnlineAck, OnlineConfig, RoomResult, RoomRole, RoomSnapshot } from '@caro/shared-types/online'
 import type { FinishedMatch } from './repository.js'
@@ -29,6 +30,8 @@ export class OnlineRoom {
   readonly #password: Buffer | null
   readonly #chat: ChatMessage[] = []
   readonly #lastChat = new Map<string, number>()
+  readonly #guesses = new Map<string, Point>()
+  #guessResult: RoomSnapshot['guessResult'] = null
   #second: Member | null = null
   #timeline: Timeline
   #record: GameRecord | undefined
@@ -125,6 +128,7 @@ export class OnlineRoom {
   }
 
   private finish(result: RoomResult, at: number): void {
+    this.#guesses.clear()
     this.#result = result
     this.#endedAt = at
     this.#revision += 1
@@ -133,6 +137,36 @@ export class OnlineRoom {
   private collectGameOutcome(at: number): void {
     const game = this.#timeline.state.outcome
     if (game) this.finish({ winner: game.kind === 'win' ? game.winner : null, reason: game.reason }, at)
+  }
+
+  guess(id: string, position: number, cell: Point, at: number): OnlineAck {
+    if (!this.spectators.has(id)) return rejected('guess-spectator')
+    this.advance(at)
+    if (this.status !== 'playing') return rejected(this.status)
+    if (position !== this.#timeline.index) return rejected('stale-position')
+    if (this.#guesses.has(id)) return rejected('guess-locked')
+    const game = this.#timeline.state
+    if (!game.turn?.stone) return rejected('guess-no-placement')
+    if (!game.board.contains(cell.row, cell.col)) return rejected('out-of-bounds')
+    if (game.board.stoneAt(cell.row, cell.col) !== 0) return rejected('occupied')
+    this.#guesses.set(id, cell)
+    return ok
+  }
+
+  private revealGuess(previousMoves: number): void {
+    const moves = this.#timeline.state.moves
+    if (moves.length === previousMoves) return
+    const { row, col } = moves.at(-1)!
+    const votes = new Map<string, Point & { count: number }>()
+    for (const cell of this.#guesses.values()) {
+      const key = cell.row + ',' + cell.col
+      votes.set(key, { ...cell, count: (votes.get(key)?.count ?? 0) + 1 })
+    }
+    this.#guessResult = votes.size ? {
+      move: { row, col }, total: this.#guesses.size,
+      correct: votes.get(row + ',' + col)?.count ?? 0, votes: [...votes.values()],
+    } : null
+    this.#guesses.clear()
   }
 
   advance(at: number): void {
@@ -154,6 +188,7 @@ export class OnlineRoom {
     if (game.turn && clockAt(game, game.turn.seat, logicalAt) === 0) {
       const tick = this.#timeline.dispatch({ type: 'tick', at: logicalAt })
       if (tick.ok) {
+        this.revealGuess(game.moves.length)
         this.#record = undefined
         this.#revision += 1
         this.collectGameOutcome(at)
@@ -177,8 +212,10 @@ export class OnlineRoom {
     }
     if (this.status !== 'playing') return rejected(this.status)
     if (expected !== this.#timeline.index) return rejected('stale-position')
+    const previousMoves = this.#timeline.state.moves.length
     const verdict = this.#timeline.dispatch({ ...intent, actor: role, at: this.logicalTime(at) })
     if (!verdict.ok) return rejected(verdict.error)
+    this.revealGuess(previousMoves)
     this.#record = undefined
     player.seq = seq
     this.#revision += 1
@@ -190,6 +227,7 @@ export class OnlineRoom {
     const role = this.role(id)
     if (role === 'spectator') {
       this.spectators.delete(id)
+      this.#guesses.delete(id)
       this.#lastChat.delete(id)
       this.#revision += 1
     } else if (role && (this.status === 'playing' || this.status === 'paused')) {
@@ -220,7 +258,7 @@ export class OnlineRoom {
     return true
   }
 
-  snapshot(role: RoomRole, at: number): RoomSnapshot {
+  snapshot(role: RoomRole, at: number, viewerId?: string): RoomSnapshot {
     const first = this.first
     const second = this.#second
     const record = this.#record ??= this.#timeline.record()
@@ -240,6 +278,8 @@ export class OnlineRoom {
       seq: role === 'spectator' ? 0 : this.participant(role)?.seq ?? 0,
       serverAt: at, reconnectUntil: this.status === 'paused' && upcoming.length ? Math.min(...upcoming) : null,
       remaining: { first: clockAt(game, 'first', logicalAt), second: clockAt(game, 'second', logicalAt) },
+      guess: role === 'spectator' && viewerId ? this.#guesses.get(viewerId) ?? null : null,
+      guessResult: this.#guessResult ?? null,
       result: this.#result, chat: [...this.#chat],
     }
   }

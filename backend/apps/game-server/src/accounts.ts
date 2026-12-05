@@ -1,0 +1,112 @@
+import { createHash, randomBytes, randomUUID, scrypt, timingSafeEqual } from 'node:crypto'
+import { promisify } from 'node:util'
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
+import { z } from 'zod'
+import type { Database } from './database.js'
+import type { Guest } from '@caro/shared-types/online'
+import { tokenSchema } from '@caro/shared-types/online'
+
+const week = 7 * 24 * 60 * 60
+const login = z.strictObject({ email: z.email().max(254).transform(s => s.toLowerCase()), password: z.string().min(1).max(128) })
+const register = login.extend({
+  username: z.string().trim().min(3).max(32).regex(/^[\p{L}\p{N}_-]+$/u).refine(s => !/^guest_/i.test(s)),
+  password: z.string().min(8).max(128), guestToken: tokenSchema.optional(),
+})
+const randomToken = () => randomBytes(32).toString('base64url')
+export const tokenDigest = (token: string) => createHash('sha256').update(token).digest('hex')
+export function cookieHash(header: string | undefined): string | undefined {
+  const token = header?.split(';').map(item => item.trim()).find(item => item.startsWith('caro_session='))?.slice(13)
+  return tokenSchema.safeParse(token).success && token ? tokenDigest(token) : undefined
+}
+export async function accountSession(db: Database | undefined, hash: string | undefined) {
+  if (!db || !hash) return null
+
+  const rows = await db.query<Guest & {email: string; expiresAt: Date}>(`SELECT LOWER(CONVERT(char(36),u.id)) AS id,
+    u.username,u.email,u.wins,u.losses,u.draws,u.eloRating,s.expiresAt FROM dbo.account_sessions s
+    JOIN dbo.users u ON u.id=s.userId WHERE s.tokenHash=? AND s.expiresAt>SYSUTCDATETIME()`, hash)
+  const row = rows[0]
+  if (!row) return null
+  const { expiresAt, ...user } = row
+  return { expiresAt, user }
+}
+const derive = promisify(scrypt)
+async function passwordKey(password: string, salt: string) {
+  return await derive(password, salt, 64) as Buffer
+}
+function cookie(request: FastifyRequest, reply: FastifyReply, value: string, age: number) {
+  const secure = request.protocol === 'https' || process.env.NODE_ENV === 'production'
+  reply.header('Set-Cookie', 'caro_session=' + value + '; Path=/; HttpOnly; SameSite=Lax; Max-Age=' + age + (secure ? '; Secure' : ''))
+}
+export function accountRoutes(app: FastifyInstance, db: Database | undefined, revoke: (hash: string) => void) {
+  const limited = { config: { rateLimit: { max: 15, timeWindow: '1 minute' } } }
+  app.addHook('onRequest', async (request, reply) => {
+    if (request.url.startsWith('/api/caro/auth/')) {
+      reply.header('Cache-Control', 'no-store')
+      if (request.method === 'POST' && request.headers['content-type']?.split(';')[0] !== 'application/json') {
+        return reply.code(415).send({ error: 'invalid-input' })
+      }
+    }
+  })
+  app.get('/api/caro/auth/session', async request => {
+    const session = await accountSession(db, cookieHash(request.headers.cookie))
+    return { account: session ? { username: session.user.username, email: session.user.email } : null }
+  })
+  app.post('/api/caro/auth/register', limited, async (request, reply) => {
+    if (!db) return reply.code(503).send({ error: 'database-offline' })
+    const parsed = register.safeParse(request.body)
+    if (!parsed.success) return reply.code(400).send({ error: 'invalid-input' })
+    const { email, username, password, guestToken } = parsed.data
+    const salt = randomBytes(16).toString('hex')
+    const passwordHash = salt + ':' + (await passwordKey(password, salt)).toString('hex')
+
+    const token = randomToken()
+    try {
+      await db.transaction(async query => {
+        const guest = guestToken ? (await query<{id:string}>('SELECT id FROM dbo.users WITH (UPDLOCK,HOLDLOCK) WHERE tokenHash=? AND isGuest=1', tokenDigest(guestToken)))[0] : undefined
+        const id = guest?.id ?? randomUUID()
+        const newHash = tokenDigest(randomToken())
+        if (guest) {
+          await query('UPDATE dbo.users SET email=?,username=?,passwordHash=?,isGuest=0,tokenHash=? WHERE id=?',
+            email, username, passwordHash, newHash, id)
+        } else {
+          await query('INSERT INTO dbo.users (email,username,passwordHash,isGuest,tokenHash,id) VALUES (?,?,?,0,?,?)',
+            email, username, passwordHash, newHash, id)
+        }
+        await query('INSERT INTO dbo.account_sessions (userId,tokenHash,expiresAt) VALUES (?,?,?)',
+          id, tokenDigest(token), new Date(Date.now() + week * 1000))
+      })
+    } catch (error) {
+      if (error && typeof error === 'object' && 'code' in error && [2601,2627].includes(Number(error.code))) {
+        return reply.code(409).send({ error: 'account-conflict' })
+      }
+      throw error
+    }
+    if (guestToken) revoke(tokenDigest(guestToken))
+    cookie(request, reply, token, week)
+    return reply.code(201).send({ account: { username, email } })
+  })
+  app.post('/api/caro/auth/login', limited, async (request, reply) => {
+    if (!db) return reply.code(503).send({ error: 'database-offline' })
+    const parsed = login.safeParse(request.body)
+    if (!parsed.success) return reply.code(400).send({ error: 'invalid-input' })
+    const [user] = await db.query<{id: string; email: string; username: string; passwordHash: string}>('SELECT id,email,username,passwordHash FROM dbo.users WHERE email=? AND isGuest=0', parsed.data.email)
+    const [salt, hash] = user?.passwordHash?.split(':') ?? []
+    const actual = await passwordKey(parsed.data.password, salt ?? 'caro-missing-account')
+    if (!user || !hash || !timingSafeEqual(actual, Buffer.from(hash, 'hex'))) return reply.code(401).send({ error: 'invalid-login' })
+    const token = randomToken()
+
+    await db.transaction(async query => {
+      await query('DELETE FROM dbo.account_sessions WHERE userId=? AND expiresAt<=SYSUTCDATETIME()', user.id)
+      await query('INSERT INTO dbo.account_sessions (userId,tokenHash,expiresAt) VALUES (?,?,?)',
+        user.id, tokenDigest(token), new Date(Date.now() + week * 1000))
+    })
+    cookie(request, reply, token, week)
+    return { account: { username: user.username, email: user.email } }
+  })
+  app.post('/api/caro/auth/logout', async (request, reply) => {
+    const hash = cookieHash(request.headers.cookie)
+    if (hash && db) { await db.query('DELETE FROM dbo.account_sessions WHERE tokenHash=?', hash); revoke(hash) }
+    cookie(request, reply, '', 0)
+    return { account: null }
+  })
+}
