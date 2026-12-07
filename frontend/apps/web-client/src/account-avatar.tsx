@@ -1,3 +1,4 @@
+import { t } from './i18n'
 import { useEffect, useRef, useState } from 'react'
 import { accountAvatarSchema, avatarMaxLength, avatarPrefix } from '@caro/shared-types/online'
 
@@ -7,24 +8,24 @@ const originalSizeLimit = 10 * 1024 * 1024
 const outputSize = 192
 
 async function prepareAvatar(file: File): Promise<string> {
-  if (!imageTypes.split(',').includes(file.type)) throw new Error('Chọn ảnh JPG, PNG hoặc WebP.')
-  if (file.size > originalSizeLimit) throw new Error('Ảnh phải nhỏ hơn hoặc bằng 10 MB.')
+  if (!imageTypes.split(',').includes(file.type)) throw new Error(t("Chọn ảnh JPG, PNG hoặc WebP."))
+  if (file.size > originalSizeLimit) throw new Error(t("Ảnh phải nhỏ hơn hoặc bằng 10 MB."))
   const source = URL.createObjectURL(file)
   try {
     const image = new Image()
     image.src = source
-    try { await image.decode() } catch { throw new Error('Không đọc được ảnh này. Hãy chọn ảnh khác.') }
+    try { await image.decode() } catch { throw new Error(t("Không đọc được ảnh này. Hãy chọn ảnh khác.")) }
     const crop = Math.min(image.naturalWidth, image.naturalHeight)
     const canvas = document.createElement('canvas')
     canvas.width = canvas.height = outputSize
     const context = canvas.getContext('2d')
-    if (!context || !crop) throw new Error('Không xử lý được ảnh này.')
+    if (!context || !crop) throw new Error(t("Không xử lý được ảnh này."))
     context.fillStyle = '#fafafa'
     context.fillRect(0, 0, outputSize, outputSize)
     context.drawImage(image, (image.naturalWidth - crop) / 2, (image.naturalHeight - crop) / 2, crop, crop,
       0, 0, outputSize, outputSize)
     const avatar = canvas.toDataURL('image/jpeg', .85)
-    if (!avatar.startsWith(avatarPrefix) || avatar.length > avatarMaxLength) throw new Error('Không nén được ảnh này. Hãy chọn ảnh khác.')
+    if (!avatar.startsWith(avatarPrefix) || avatar.length > avatarMaxLength) throw new Error(t("Không nén được ảnh này. Hãy chọn ảnh khác."))
     return avatar
   } finally {
     URL.revokeObjectURL(source)
@@ -79,22 +80,22 @@ export function AccountAvatar({ username }: { username: string }) {
     }
   }
 
-  return <section className="auth-avatar" aria-label="Ảnh đại diện" aria-busy={busy}>
+  return <section className="auth-avatar" aria-label={t("Ảnh đại diện")} aria-busy={busy}>
     <div className="auth-avatar-preview">
-      {avatar ? <img src={avatar} width={64} height={64} alt="Ảnh đại diện hiện tại" />
+      {avatar ? <img src={avatar} width={64} height={64} alt={t("Ảnh đại diện hiện tại")} />
         : <span aria-hidden="true">{Array.from(username)[0]?.toLocaleUpperCase('vi')}</span>}
     </div>
     <div className="auth-avatar-actions">
-      <input ref={input} type="file" accept={imageTypes} aria-label="Chọn ảnh đại diện" hidden onChange={event => {
+      <input ref={input} type="file" accept={imageTypes} aria-label={t("Chọn ảnh đại diện")} hidden onChange={event => {
         const file = event.currentTarget.files?.[0]
         event.currentTarget.value = ''
         if (file) void save(file)
       }} />
       <button type="button" className="auth-secondary" disabled={busy} onClick={() => input.current?.click()}>
-        {busy ? 'Đang xử lý…' : avatar ? 'Đổi ảnh' : 'Thêm ảnh'}
+        {busy ? t("Đang xử lý…") : avatar ? t("Đổi ảnh") : t("Thêm ảnh")}
       </button>
-      {avatar && <button type="button" className="auth-link" disabled={busy} onClick={() => void save(null)}>Gỡ ảnh</button>}
+      {avatar && <button type="button" className="auth-link" disabled={busy} onClick={() => void save(null)}>{t("Gỡ ảnh")}</button>}
     </div>
-    {notice && <p role={notice.error ? 'alert' : 'status'} className={'auth-notice' + (notice.error ? ' auth-error' : '')}>{notice.text}</p>}
+    {notice && <p role={notice.error ? 'alert' : 'status'} className={'auth-notice' + (notice.error ? ' auth-error' : '')}>{t(notice.text)}</p>}
   </section>
 }

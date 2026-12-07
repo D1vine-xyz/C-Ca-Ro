@@ -1,7 +1,9 @@
+import { t } from './i18n'
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { z } from 'zod'
 import { accountResponseSchema, playerNameMaxLength, playerNameSchema } from '@caro/shared-types/online'
+import { LanguagePicker } from './language-picker'
 import { AccountAvatar } from './account-avatar'
 import './account.css'
 
@@ -185,7 +187,7 @@ export default function AccountPage({ onRegistered }: { onRegistered: () => void
 
   function fieldMessage(field: Field) {
     return fieldErrors[field] &&
-      <p id={'auth-error-' + field} className="auth-field-error" role="alert">{fieldErrors[field]}</p>
+      <p id={'auth-error-' + field} className="auth-field-error" role="alert">{t(fieldErrors[field])}</p>
   }
 
   function editName(editing: boolean) {
@@ -198,77 +200,78 @@ export default function AccountPage({ onRegistered }: { onRegistered: () => void
   back.searchParams.delete('account')
   const registering = mode === 'register'
   const passwordType = visiblePassword ? 'text' : 'password'
-  const submitLabel = account ? editingName ? 'Lưu tên' : 'Đăng xuất' : registering ? 'Tạo tài khoản' : 'Đăng nhập'
-  const pendingLabel = phase === 'checking' ? 'Đang kiểm tra phiên…' :
-    account ? editingName ? 'Đang lưu tên…' : 'Đang đăng xuất…' : registering ? 'Đang tạo tài khoản…' : 'Đang đăng nhập…'
+  const submitLabel = account ? editingName ? t("Lưu tên") : t("Đăng xuất") : registering ? t("Tạo tài khoản") : t("Đăng nhập")
+  const pendingLabel = phase === 'checking' ? t("Đang kiểm tra phiên…") :
+    account ? editingName ? t("Đang lưu tên…") : t("Đang đăng xuất…") : registering ? t("Đang tạo tài khoản…") : t("Đang đăng nhập…")
   return <div className="auth-page">
     <header className="auth-header">
       <div className="brand auth-brand"><span aria-hidden="true">⌗</span>Caro <b>Omni</b></div>
-      <a className="auth-back" href={back.href}><span aria-hidden="true">←</span> Về bàn cờ</a>
+      <LanguagePicker />
+      <a className="auth-back" href={back.href}><span aria-hidden="true">←</span> {t("Về bàn cờ")}</a>
     </header>
     <main className="auth-layout">
       <section className="auth-panel" aria-labelledby="auth-title">
-        <h1 id="auth-title" ref={title} tabIndex={-1}>{account ? 'Tài khoản' : registering ? 'Đăng ký' : 'Đăng nhập'}</h1>
+        <h1 id="auth-title" ref={title} tabIndex={-1}>{account ? t("Tài khoản") : registering ? t("Đăng ký") : t("Đăng nhập")}</h1>
         {account && <AccountAvatar key={account.email} username={account.username} />}
         <form className="auth-form" key={account ? editingName ? 'edit-name' : 'account' : mode} noValidate aria-busy={busy} onSubmit={event => void submit(event)}>
           {account ? <>
             {editingName ? <div>
-              <label htmlFor="auth-username">Tên người chơi</label>
+              <label htmlFor="auth-username">{t("Tên người chơi")}</label>
               <input id="auth-username" name="username" autoComplete="nickname" maxLength={playerNameMaxLength}
                 defaultValue={account.username} required autoFocus {...fieldProps('username')} />
               {fieldMessage('username')}
             </div> : <>
               <dl className="auth-details">
-                <div><dt>Tên người chơi</dt><dd>{account.username}</dd></div>
-                <div><dt>Email</dt><dd>{account.email}</dd></div>
+                <div><dt>{t("Tên người chơi")}</dt><dd>{account.username}</dd></div>
+                <div><dt>{t("Email")}</dt><dd>{account.email}</dd></div>
               </dl>
-              <button type="button" className="auth-secondary" disabled={busy} onClick={() => editName(true)}>Sửa tên</button>
+              <button type="button" className="auth-secondary" disabled={busy} onClick={() => editName(true)}>{t("Sửa tên")}</button>
             </>}
           </> : <>
             {registering && <div>
-              <label htmlFor="auth-username">Tên người chơi</label>
+              <label htmlFor="auth-username">{t("Tên người chơi")}</label>
               <input id="auth-username" name="username" autoComplete="nickname" maxLength={playerNameMaxLength}
-                placeholder="Ví dụ Mèo Caro!" required {...fieldProps('username')} />
+                placeholder={t("Ví dụ Mèo Caro!")} required {...fieldProps('username')} />
               {fieldMessage('username')}
             </div>}
             <div>
-              <label htmlFor="auth-email">Email</label>
+              <label htmlFor="auth-email">{t("Email")}</label>
               <input id="auth-email" name="email" type="email" autoComplete="email" maxLength={254} required placeholder="ban@example.com" {...fieldProps('email')} />
               {fieldMessage('email')}
             </div>
             <div>
-              <label htmlFor="auth-password">Mật khẩu</label>
+              <label htmlFor="auth-password">{t("Mật khẩu")}</label>
               <div className="auth-password">
                 <input id="auth-password" name="password" type={passwordType} autoComplete={registering ? 'new-password' : 'current-password'}
-                  minLength={registering ? 8 : 1} maxLength={128} required placeholder={registering ? 'Ít nhất 8 ký tự' : undefined} {...fieldProps('password')} />
-                <button type="button" className="auth-link" aria-label={visiblePassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                  minLength={registering ? 8 : 1} maxLength={128} required placeholder={registering ? t("Ít nhất 8 ký tự") : undefined} {...fieldProps('password')} />
+                <button type="button" className="auth-link" aria-label={visiblePassword ? t("Ẩn mật khẩu") : t("Hiện mật khẩu")}
                   aria-controls={registering ? 'auth-password auth-confirm' : 'auth-password'} onClick={() => setVisiblePassword(!visiblePassword)}>
-                  {visiblePassword ? 'Ẩn' : 'Hiện'}
+                  {visiblePassword ? t("Ẩn") : t("Hiện")}
                 </button>
               </div>
               {fieldMessage('password')}
             </div>
             {registering && <div>
-              <label htmlFor="auth-confirm">Nhập lại mật khẩu</label>
+              <label htmlFor="auth-confirm">{t("Nhập lại mật khẩu")}</label>
               <input id="auth-confirm" name="confirm" type={passwordType} autoComplete="new-password" maxLength={128} required {...fieldProps('confirm')} />
               {fieldMessage('confirm')}
             </div>}
           </>}
-          {notice?.kind === 'error' && <p role="alert" className="auth-notice auth-error">{notice.text}</p>}
+          {notice?.kind === 'error' && <p role="alert" className="auth-notice auth-error">{t(notice.text)}</p>}
           <button type="submit" disabled={busy} className={account && !editingName ? 'auth-secondary auth-signout' : 'auth-submit'}>
             {busy ? pendingLabel : submitLabel}
           </button>
-          {editingName && <button type="button" className="auth-secondary" disabled={busy} onClick={() => editName(false)}>Hủy</button>}
+          {editingName && <button type="button" className="auth-secondary" disabled={busy} onClick={() => editName(false)}>{t("Hủy")}</button>}
         </form>
-        {notice?.kind === 'success' && <p role="status" className="auth-notice">{notice.text}</p>}
-        {!account && <p className="auth-switch">{registering ? 'Đã có tài khoản?' : 'Chưa có tài khoản?'}{' '}
+        {notice?.kind === 'success' && <p role="status" className="auth-notice">{t(notice.text)}</p>}
+        {!account && <p className="auth-switch">{registering ? t("Đã có tài khoản?") : t("Chưa có tài khoản?")}{' '}
           <button type="button" className="auth-link" disabled={busy} onClick={() => {
             focusTitle.current = true
             setMode(registering ? 'login' : 'register')
             setNotice(null)
             setFieldErrors({})
             setVisiblePassword(false)
-          }}>{registering ? 'Đăng nhập' : 'Đăng ký'}</button>
+          }}>{registering ? t("Đăng nhập") : t("Đăng ký")}</button>
         </p>}
       </section>
       <div className="auth-art" aria-hidden="true" />
