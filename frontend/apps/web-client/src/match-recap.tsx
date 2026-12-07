@@ -1,3 +1,4 @@
+import { t } from './i18n'
 import { useEffect, useState } from 'react'
 import type { GameState } from '@caro/game-core'
 import { drawGrid, drawOverlay, drawPieces, homeCamera, monochrome, positionName, themes, viewFor } from '@caro/ui-kit'
@@ -18,7 +19,7 @@ function recapImage(game: GameState, themeName: ThemeName, result: string): stri
   context.fillRect(0, 0, canvas.width, canvas.height)
   context.fillStyle = monochrome.labelColor
   context.font = '700 28px system-ui'
-  context.fillText('CARO OMNI  /  SAU TRẬN', 48, 62)
+  context.fillText(t("CARO OMNI  /  SAU TRẬN"), 48, 62)
   context.fillStyle = monochrome.accent
   context.font = '700 44px system-ui'
   context.fillText(result, 48, 123, 864)
@@ -33,9 +34,9 @@ function recapImage(game: GameState, themeName: ThemeName, result: string): stri
   context.font = '600 26px system-ui'
   context.textAlign = 'left'
   context.textBaseline = 'alphabetic'
-  context.fillText(last ? (line ? 'Nước thắng' : 'Nước cuối') + ' · ' + last.moveIndex + ' · ' + marks : 'Ván chưa có nước đi', 48, 1064)
+  context.fillText(last ? (line ? t("Nước thắng") : t("Nước cuối")) + ' · ' + last.moveIndex + ' · ' + marks : t("Ván chưa có nước đi"), 48, 1064)
   context.textAlign = 'right'
-  context.fillText(ruleLabels[game.config.rules.kind], 912, 1064)
+  context.fillText(t(ruleLabels[game.config.rules.kind]), 912, 1064)
   return canvas.toDataURL('image/png')
 }
 
@@ -45,9 +46,9 @@ export function MatchRecap({game, result, theme, close}: {game: GameState; resul
   useEffect(() => {
     try { setImage(recapImage(game, theme, result)) } catch { setFailed(true) }
   }, [game, theme, result])
-  return <Dialog name="Bản tin sau trận" close={close}>
-    {image && <div className="form-stack"><img className="recap-image" src={image} alt={'Bàn cờ kết thúc · ' + result} />
-      <a className="recap-download" download="caro-ban-tin.png" href={image}>Tải ảnh PNG</a></div>}
-    {failed && <p role="alert">Trình duyệt chưa xuất được ảnh bàn cờ.</p>}
+  return <Dialog name={t("Bản tin sau trận")} close={close}>
+    {image && <div className="form-stack"><img className="recap-image" src={image} alt={t("Bàn cờ kết thúc ·") + ' ' + result} />
+      <a className="recap-download" download="caro-ban-tin.png" href={image}>{t("Tải ảnh PNG")}</a></div>}
+    {failed && <p role="alert">{t("Trình duyệt chưa xuất được ảnh bàn cờ.")}</p>}
   </Dialog>
 }
