@@ -1,8 +1,10 @@
 import { snowCrystals, mapleLeaves, oceanWaves, cherryBlossoms, registrationMarks, woodGrain, notebookPaper, nightSky } from './surfaces.js'
+import { eclipsedKeep } from './legend-surfaces.js'
 
 export const classicThemes = ['midnight', 'notebook', 'goban', 'minimal'] as const
 export const seasonalThemes = ['spring', 'summer', 'autumn', 'winter'] as const
-export const themeNames = [...classicThemes, ...seasonalThemes] as const
+export const legendThemes = ['eclipse'] as const
+export const themeNames = [...classicThemes, ...seasonalThemes, ...legendThemes] as const
 export type ThemeName = typeof themeNames[number]
 
 export const monochrome = {
@@ -30,6 +32,11 @@ export interface BoardTheme {
 }
 
 export const themes: Record<ThemeName, BoardTheme> = {
+  eclipse: {
+    base: '#1a1624', border: '#61485c', grid: '#59485f', labelColor: '#cdb9ce', accent: '#f0cf97',
+    surface: { wash: '#3a273e', draw: eclipsedKeep }, label: 'Hắc Nguyệt',
+    first: '#dec0ff', second: '#ffb593', firstShade: '#ac84c7', secondShade: '#d78c71', marks: 'ink',
+  },
   midnight: {
     base: '#101827', border: '#304353', grid: '#38505a', labelColor: '#a9c7cb', accent: '#8dedcf',
     surface: { wash: '#1b3442', draw: nightSky }, label: 'Đêm neon',

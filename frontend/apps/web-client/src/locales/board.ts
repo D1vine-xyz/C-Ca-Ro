@@ -96,6 +96,8 @@ export const board = {
   "Đang mở tài khoản…": ["Opening account…","アカウントを読み込み中…","Ouverture du compte…","Konto wird geöffnet…","正在打开账户…"],
   "Đang mở sảnh online…": ["Opening lobby…","ロビーを読み込み中…","Ouverture du salon…","Lobby wird geöffnet…","正在打开大厅…"],
   "Tài khoản": ["Account","アカウント","Compte","Konto","账户"],
+  "Truyền thuyết": ["Legends","伝説","Légendes","Legenden","传说"],
+  "Hắc Nguyệt": ["Black Moon","黒き月","Lune noire","Schwarzer Mond","黑月"],
   "Đêm neon": ["Neon night","ネオンの夜","Nuit néon","Neonnacht","霓虹夜色"],
   "Giấy vở": ["Notebook","ノート","Cahier","Schulheft","练习本"],
   "Gỗ cổ điển": ["Classic wood","木目","Bois classique","Klassisches Holz","经典木纹"],

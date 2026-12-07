@@ -4,7 +4,7 @@ import type { FormEvent, ReactNode } from 'react'
 import { difficulties } from '@caro/ai-engine'
 import type { Difficulty } from '@caro/ai-engine'
 import type { BoardSize, GameConfig } from '@caro/shared-types'
-import { classicThemes, drawThemePreview, seasonalThemes, themes } from '@caro/ui-kit'
+import { classicThemes, drawThemePreview, legendThemes, seasonalThemes, themes } from '@caro/ui-kit'
 import type { ThemeName } from '@caro/ui-kit'
 import { unlockAudio } from './audio'
 import { preferences, useMatch } from './model'
@@ -114,6 +114,7 @@ export function SettingsDialog({ close }: { close: () => void }) {
   function choose(theme: ThemeName) { preferences({ theme }) }
   return <Dialog className="settings-dialog" name={t("Cài đặt")} close={close}>
     <div className="form-stack">
+      <fieldset><legend>{t("Truyền thuyết")}</legend><ThemeOptions names={legendThemes} active={theme} choose={choose} /></fieldset>
       <fieldset><legend>{t("Chủ đề cổ điển")}</legend><ThemeOptions names={classicThemes} active={theme} choose={choose} /></fieldset>
       <fieldset><legend>{t("Chủ đề theo mùa")}</legend><ThemeOptions names={seasonalThemes} active={theme} choose={choose} /></fieldset>
       <div className="check-list">
