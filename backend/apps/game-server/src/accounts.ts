@@ -4,7 +4,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import { z } from 'zod'
 import type { Database } from './database.js'
 import type { Guest } from '@caro/shared-types/online'
-import { playerNameSchema, tokenSchema } from '@caro/shared-types/online'
+import { accountAvatarSchema, avatarMaxLength, avatarPrefix, playerNameSchema, tokenSchema } from '@caro/shared-types/online'
 
 const week = 7 * 24 * 60 * 60
 const login = z.strictObject({ email: z.email().max(254).transform(s => s.toLowerCase()), password: z.string().min(1).max(128) })
@@ -15,6 +15,14 @@ const register = login.extend({
 const renameProfile = z.strictObject({ username: playerNameSchema })
 const isUniqueConflict = (error: unknown): boolean =>
   !!error && typeof error === 'object' && 'code' in error && [2601, 2627].includes(Number(error.code))
+
+function isJpegAvatar(avatar: string): boolean {
+  const encoded = avatar.slice(avatarPrefix.length)
+  const image = Buffer.from(encoded, 'base64')
+  return image.length >= 4 && image[0] === 0xff && image[1] === 0xd8
+    && image[image.length - 2] === 0xff && image[image.length - 1] === 0xd9
+    && image.toString('base64') === encoded
+}
 const randomToken = () => randomBytes(32).toString('base64url')
 export const tokenDigest = (token: string) => createHash('sha256').update(token).digest('hex')
 export function cookieHash(header: string | undefined): string | undefined {
@@ -53,6 +61,29 @@ export function accountRoutes(app: FastifyInstance, db: Database | undefined, re
   app.get('/api/caro/auth/session', async request => {
     const session = await accountSession(db, cookieHash(request.headers.cookie))
     return { account: session ? { username: session.user.username, email: session.user.email } : null }
+  })
+  app.get('/api/caro/auth/avatar', async (request, reply) => {
+    if (!db) return reply.code(503).send({ error: 'database-offline' })
+    const hash = cookieHash(request.headers.cookie)
+    if (!hash) return reply.code(401).send({ error: 'session-required' })
+    const [profile] = await db.query<{ avatar: string | null }>(
+      `SELECT u.avatar FROM dbo.users AS u JOIN dbo.account_sessions AS s ON s.userId=u.id
+       WHERE s.tokenHash=? AND s.expiresAt>SYSUTCDATETIME()`, hash)
+    return profile ?? reply.code(401).send({ error: 'session-required' })
+  })
+  app.patch('/api/caro/auth/avatar', { ...limited, bodyLimit: avatarMaxLength + 64 }, async (request, reply) => {
+    if (!db) return reply.code(503).send({ error: 'database-offline' })
+    const hash = cookieHash(request.headers.cookie)
+    if (!hash) return reply.code(401).send({ error: 'session-required' })
+    const parsed = accountAvatarSchema.safeParse(request.body)
+    if (!parsed.success || (parsed.data.avatar !== null && !isJpegAvatar(parsed.data.avatar))) {
+      return reply.code(400).send({ error: 'invalid-avatar' })
+    }
+    const [profile] = await db.query<{ avatar: string | null }>(
+      `UPDATE u SET avatar=NULLIF(CONVERT(varchar(max), ?), '') OUTPUT inserted.avatar
+       FROM dbo.users AS u JOIN dbo.account_sessions AS s ON s.userId=u.id
+       WHERE s.tokenHash=? AND s.expiresAt>SYSUTCDATETIME()`, parsed.data.avatar ?? '', hash)
+    return profile ?? reply.code(401).send({ error: 'session-required' })
   })
   app.patch('/api/caro/auth/profile', limited, async (request, reply) => {
     if (!db) return reply.code(503).send({ error: 'database-offline' })

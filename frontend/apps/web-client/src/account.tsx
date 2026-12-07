@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { z } from 'zod'
 import { accountResponseSchema, playerNameMaxLength, playerNameSchema } from '@caro/shared-types/online'
+import { AccountAvatar } from './account-avatar'
 import './account.css'
 
 type Account = z.infer<typeof accountResponseSchema>['account']
@@ -208,6 +209,7 @@ export default function AccountPage({ onRegistered }: { onRegistered: () => void
     <main className="auth-layout">
       <section className="auth-panel" aria-labelledby="auth-title">
         <h1 id="auth-title" ref={title} tabIndex={-1}>{account ? 'Tài khoản' : registering ? 'Đăng ký' : 'Đăng nhập'}</h1>
+        {account && <AccountAvatar key={account.email} username={account.username} />}
         <form className="auth-form" key={account ? editingName ? 'edit-name' : 'account' : mode} noValidate aria-busy={busy} onSubmit={event => void submit(event)}>
           {account ? <>
             {editingName ? <div>

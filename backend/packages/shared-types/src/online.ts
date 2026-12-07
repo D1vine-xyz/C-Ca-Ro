@@ -23,6 +23,11 @@ export const guestTicketSchema = z.strictObject({ token: tokenSchema, profile: g
 export const accountResponseSchema = z.strictObject({
   account: z.strictObject({ username: z.string(), email: z.email() }).nullable(),
 })
+export const avatarPrefix = 'data:image/jpeg;base64,'
+export const avatarMaxLength = 96 * 1024
+export const accountAvatarSchema = z.strictObject({
+  avatar: z.string().max(avatarMaxLength).regex(/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/).nullable(),
+})
 
 const gameIntent = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('place'), row: z.int(), col: z.int() }),

@@ -29,6 +29,9 @@ BEGIN
     CREATE INDEX IX_users_rating ON dbo.users(eloRating DESC, username);
 END;
 
+IF COL_LENGTH(N'dbo.users', N'avatar') IS NULL
+    ALTER TABLE dbo.users ADD avatar varchar(max) NULL;
+
 IF EXISTS (
     SELECT 1 FROM sys.columns
     WHERE object_id = OBJECT_ID(N'dbo.users') AND name = N'username'
