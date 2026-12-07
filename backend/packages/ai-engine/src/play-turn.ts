@@ -6,14 +6,17 @@ type Decision = { action: AiAction | null; hints?: readonly Hint[]; forcedWin?: 
 
 function isPracticeTurn(state: GameState): boolean {
   if (state.phase !== 'playing' || !state.turn?.stone || state.moves.length < 4) return false
-  // One seeded slot per ten turns per colour, after the first four opening placements.
+  // Two seeded slots per ten turns per colour, after the first four opening placements.
   const turn = Math.floor((state.moves.length - 4) / 2)
   const block = Math.floor(turn / 10)
   let key = state.config.randomSeed ^ Math.imul(block + 1, 0x9e3779b1) ^ Math.imul(state.turn.stone, 0x85ebca6b)
   key = Math.imul(key ^ (key >>> 16), 0x7feb352d)
   key = Math.imul(key ^ (key >>> 15), 0x846ca68b)
-  const slot = ((key ^ (key >>> 16)) >>> 0) % 10
-  return turn % 10 === slot
+  const roll = (key ^ (key >>> 16)) >>> 0
+  const first = roll % 10
+  const second = (first + 4 + ((roll >>> 16) % 3)) % 10
+  const index = turn % 10
+  return index === first || index === second
 }
 
 const easierLevel = { novice: 'novice', casual: 'casual', tactical: 'casual', master: 'tactical', grandmaster: 'master' } as const

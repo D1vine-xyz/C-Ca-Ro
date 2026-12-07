@@ -11,7 +11,7 @@ const second = { type: 'place', row: 14, col: 13 } as const
 const hints = [first, second].map(point => ({ ...point, score: 1, estimatedWinChance: 0.5 }))
 
 describe('opponent difficulty adjustment', () => {
-  it('gives each colour exactly one easier turn per ten after the opening, at every level', async () => {
+  it('gives each colour exactly two easier turns per ten after the opening, at every level', async () => {
     const expected = { novice:'novice', casual:'casual', tactical:'casual', master:'tactical', grandmaster:'master' } as const
     for (const level of difficulties) {
       const counts = [[0,0,0], [0,0,0]]
@@ -34,7 +34,7 @@ describe('opponent difficulty adjustment', () => {
           row:2*Math.floor(i/7)+side, col:2*(i%7)+side, at:ply+1})
         expect(placed.ok).toBe(true)
       }
-      expect(counts).toEqual([[1,1,1],[1,1,1]])
+      expect(counts).toEqual([[2,2,2],[2,2,2]])
     }
   })
 

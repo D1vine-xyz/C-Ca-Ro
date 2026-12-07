@@ -136,7 +136,7 @@ X đi trước. Hai người luân phiên đánh vào ô trống trên bàn 15×
 | POST | `/api/rooms/{code}/move` | Gửi `row`, `column` từ 0 đến 14 |
 | POST | `/api/rooms/{code}/rematch` | Đồng ý chơi lại |
 
-Sau bốn quân khai cuộc, trong mỗi nhóm mười lượt của từng màu, bot có một lượt đánh nhẹ tay. Ở Tập sự và Nghiệp dư, bot thử phương án thứ hai nếu danh sách còn nước an toàn. Ba mức cao dùng mức liền dưới trong lượt đó. Vị trí lượt được chọn theo seed của ván nên đi lại cùng thế cờ cho cùng lịch. Nút Gợi ý vẫn phân tích theo cấu hình riêng.
+Sau bốn quân khai cuộc, trong mỗi nhóm mười lượt của từng màu, bot có hai lượt đánh nhẹ tay. Ở Tập sự và Nghiệp dư, bot thử phương án thứ hai nếu danh sách còn nước an toàn. Ba mức cao dùng mức liền dưới trong hai lượt đó. Vị trí lượt được chọn theo seed của ván nên đi lại cùng thế cờ cho cùng lịch. Nút Gợi ý vẫn phân tích theo cấu hình riêng.
 
 ## Thử thách, khán giả và chơi qua Wi-Fi
 
