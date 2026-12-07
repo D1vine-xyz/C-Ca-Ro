@@ -373,9 +373,9 @@ export default function OnlineApp({ exit }: { exit: () => void }) {
       <button type="button" className="online-brand" onClick={goOffline} aria-label="Caro Omni">⌗ Caro Omni</button>
       <div className="bar-controls">
         {lan && <span className="connection-status">Wi-Fi nội bộ</span>}
-        {!room && lanUrl && <a className="account-link" href={lanUrl}>Chơi qua Wi-Fi</a>}
+        {!room && lanUrl && <a className="bar-link" href={lanUrl}>Chơi qua Wi-Fi</a>}
         <span className="connection-status" data-connected={online} role="status">{name}</span>
-        {!lan && !room && !state?.sync.queued && <a className="account-link" href="?account=1">Tài khoản</a>}
+        {!lan && !room && !state?.sync.queued && <a className="bar-link" href="?account=1">Tài khoản</a>}
         <button type="button" onClick={goOffline}>Chơi offline</button>
       </div>
     </header>

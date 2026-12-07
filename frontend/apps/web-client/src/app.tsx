@@ -239,8 +239,8 @@ export function App({ openOnline }: { openOnline?: (() => void) | undefined }) {
       <a className="brand" href="./" aria-label="Caro Omni"><span aria-hidden="true">⌗</span>Caro <b>Omni</b></a>
       <div className="bar-controls">
         {openOnline && <button type="button" onClick={openOnline}>Chơi online</button>}
-        {openOnline && (lan || lanUrl) && <a className="account-link" href={lan ? '?lan=1' : lanUrl}>Chơi qua Wi-Fi</a>}
-        {openOnline && <a className="account-link" href="?account=1">Tài khoản</a>}
+        {openOnline && (lan || lanUrl) && <a className="bar-link" href={lan ? '?lan=1' : lanUrl}>Chơi qua Wi-Fi</a>}
+        {openOnline && <a className="bar-link" href="?account=1">Tài khoản</a>}
         <button type="button" disabled={!ready} onClick={toggleSound} aria-pressed={sound} aria-label={sound ? 'Tắt tiếng' : 'Bật tiếng'}>{sound ? 'Âm thanh bật' : 'Âm thanh tắt'}</button>
         <button type="button" disabled={!ready} onClick={() => setDialog('settings')}>Cài đặt</button>
       </div>

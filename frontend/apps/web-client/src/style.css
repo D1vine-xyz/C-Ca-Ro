@@ -63,13 +63,19 @@ button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible
 
 .site-bar {
   width: min(1140px, 100%); margin: 0 auto; min-height: 69px; padding-top: env(safe-area-inset-top);
-  display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--line);
+  display: flex; justify-content: space-between; align-items: center; gap: 8px 16px; border-bottom: 1px solid var(--line);
 }
+.site-bar > :first-child { flex-shrink: 0; }
 .brand { display: flex; align-items: center; gap: .38rem; text-decoration: none; color: var(--txt); font-size: 1.12rem; font-weight: 750; }
 .brand span { display: grid; place-items: center; margin-right: .25rem; width: 33px; height: 33px; border-radius: 10px; font-size: 1.4rem; background: var(--accent); color: var(--accent-ink); }
 .brand b { font-weight: 650; color: var(--dim); }
-.bar-controls { display: flex; gap: 8px; }
-.app button { background: var(--soft); color: var(--txt); border: 1px solid var(--line); border-radius: 9px; min-height: 40px; padding: .45rem .70rem; font-weight: 650; }
+.bar-controls { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; }
+.app button, .bar-link { background: var(--soft); color: var(--txt); border: 1px solid var(--line); border-radius: 9px; min-height: 40px; padding: .45rem .70rem; font-weight: 650; }
+.bar-link {
+  display: inline-flex; align-items: center; justify-content: center;
+  background: transparent; color: var(--dim); text-decoration: none; white-space: nowrap;
+}
+.bar-link:hover, .bar-link:focus-visible { background: var(--soft); color: var(--txt); }
 .app button:hover:enabled { border-color: var(--dim); }
 .app .primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 .app .primary:hover:enabled { filter: brightness(1.07); }
@@ -189,9 +195,10 @@ dialog::backdrop { background: #0008; }
 
 @media (max-width: 720px) {
   .app { padding-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right)); }
-  .site-bar { min-height: 58px; }
+  .site-bar { flex-wrap: wrap; min-height: 58px; padding-block: max(8px, env(safe-area-inset-top)) 8px; }
   .brand { font-size: 1rem; }
-  .bar-controls button { font-size: .84rem; min-height: 36px; }
+  .bar-controls { justify-content: flex-start; gap: 6px; }
+  .bar-controls button, .bar-link { font-size: .84rem; min-height: 36px; }
   .online-lobby { max-width: 490px; margin-top: 22px; }
   .online-heading { align-items: flex-start; flex-direction: column; margin-bottom: 16px; }
   .online-cards { grid-template-columns: 1fr; gap: 10px; }
