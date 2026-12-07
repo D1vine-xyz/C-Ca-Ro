@@ -1,3 +1,4 @@
+import { t } from './i18n'
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import type { GameState, Point } from '@caro/game-core'
@@ -86,48 +87,48 @@ function LobbyView({ profile, queued, busy, connected, send, tell }: {
 
   return <div className="online-lobby">
     <section className="online-heading">
-      <div><h1>Chơi online</h1><p>Chơi với bạn bằng mã phòng hoặc tìm đối thủ theo Elo.</p></div>
-      {profile && <div className="online-profile"><span>{profile.username}</span><strong>{profile.eloRating} Elo · {title}</strong></div>}
+      <div><h1>{t("Chơi online")}</h1><p>{t("Chơi với bạn bằng mã phòng hoặc tìm đối thủ theo Elo.")}</p></div>
+      {profile && <div className="online-profile"><span>{profile.username}</span><strong>{profile.eloRating} {t("Elo ·")} {title && t(title)}</strong></div>}
     </section>
     <div className="online-cards">
       <section className="online-card" aria-labelledby="create-room-label">
-        <h2 id="create-room-label">Tạo phòng riêng</h2>
+        <h2 id="create-room-label">{t("Tạo phòng riêng")}</h2>
         <form className="form-stack" onSubmit={create}>
           <div className="form-pair">
-            <label>Luật<select name="rule" defaultValue="caro-vietnamese">
-              {Object.entries(ruleLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+            <label>{t("Luật")}<select name="rule" defaultValue="caro-vietnamese">
+              {Object.entries(ruleLabels).map(([key, label]) => <option key={key} value={key}>{t(label)}</option>)}
             </select></label>
-            <label>Bàn cờ<select name="size" defaultValue="15">{[15, 19, 20].map((value) => <option key={value} value={value}>{value} × {value}</option>)}</select></label>
+            <label>{t("Bàn cờ")}<select name="size" defaultValue="15">{[15, 19, 20].map((value) => <option key={value} value={value}>{value} × {value}</option>)}</select></label>
           </div>
-          <label>Đồng hồ<select name="timer" defaultValue="fischer">
-            <option value="fischer">5 phút + 3 giây</option><option value="turn">30 giây mỗi lượt</option><option value="none">Không giới hạn</option>
+          <label>{t("Đồng hồ")}<select name="timer" defaultValue="fischer">
+            <option value="fischer">{t("5 phút + 3 giây")}</option><option value="turn">{t("30 giây mỗi lượt")}</option><option value="none">{t("Không giới hạn")}</option>
           </select></label>
-          <label>Mật khẩu phòng<input name="password" type="password" maxLength={64} placeholder="Không bắt buộc" autoComplete="off" /></label>
-          <div className="check-list"><label><input type="checkbox" name="spectators" defaultChecked /> Cho khán giả xem</label></div>
-          <button className="primary" type="submit" disabled={disabled}>Tạo phòng</button>
+          <label>{t("Mật khẩu phòng")}<input name="password" type="password" maxLength={64} placeholder={t("Không bắt buộc")} autoComplete="off" /></label>
+          <div className="check-list"><label><input type="checkbox" name="spectators" defaultChecked /> {t("Cho khán giả xem")}</label></div>
+          <button className="primary" type="submit" disabled={disabled}>{t("Tạo phòng")}</button>
         </form>
       </section>
       <section className="online-card" aria-labelledby="join-room-label">
-        <h2 id="join-room-label">Vào phòng</h2>
+        <h2 id="join-room-label">{t("Vào phòng")}</h2>
         <form className="form-stack" onSubmit={join}>
-          <label>Mã phòng hoặc liên kết<input value={code} maxLength={512} onChange={(event) => setCode(event.target.value)}
-            placeholder="VD A7K2M9" autoCapitalize="characters" spellCheck={false} required /></label>
-          <label>Mật khẩu phòng<input name="password" type="password" maxLength={64} placeholder="Nếu có" autoComplete="off" /></label>
-          <button className="primary" type="submit" disabled={disabled}>Vào chơi</button>
-          <button type="submit" value="spectator" disabled={disabled}>Xem với tư cách khán giả</button>
+          <label>{t("Mã phòng hoặc liên kết")}<input value={code} maxLength={512} onChange={(event) => setCode(event.target.value)}
+            placeholder={t("VD A7K2M9")} autoCapitalize="characters" spellCheck={false} required /></label>
+          <label>{t("Mật khẩu phòng")}<input name="password" type="password" maxLength={64} placeholder={t("Nếu có")} autoComplete="off" /></label>
+          <button className="primary" type="submit" disabled={disabled}>{t("Vào chơi")}</button>
+          <button type="submit" value="spectator" disabled={disabled}>{t("Xem với tư cách khán giả")}</button>
         </form>
       </section>
       <section className="online-card ranked" aria-labelledby="ranked-label">
-        <h2 id="ranked-label">Ghép trận xếp hạng</h2>
-        <p>Caro Việt Nam · 15 × 15 · 5 phút + 3 giây</p>
+        <h2 id="ranked-label">{t("Ghép trận xếp hạng")}</h2>
+        <p>{t("Caro Việt Nam · 15 × 15 · 5 phút + 3 giây")}</p>
         <button className="primary" type="button" disabled={disabled} onClick={() => void send({ type: 'queue', enabled: !queued })}>
-          {queued ? 'Hủy tìm trận' : 'Tìm trận'}
+          {queued ? t("Hủy tìm trận") : t("Tìm trận")}
         </button>
-        {queued && <p role="status">Đang tìm đối thủ…</p>}
-        <h3>Bảng xếp hạng Elo</h3>
+        {queued && <p role="status">{t("Đang tìm đối thủ…")}</p>}
+        <h3>{t("Bảng xếp hạng Elo")}</h3>
         {leaders?.length ? <ol className="leaderboard">{leaders.map((guest, index) =>
           <li key={guest.id}><span>{index + 1}</span><strong>{guest.username}</strong><span>{guest.eloRating}</span></li>)}</ol>
-          : <p>{leaders ? 'Chưa có ván xếp hạng hoàn tất.' : 'Đang tải bảng xếp hạng…'}</p>}
+          : <p>{leaders ? t("Chưa có ván xếp hạng hoàn tất.") : t("Đang tải bảng xếp hạng…")}</p>}
       </section>
     </div>
   </div>
@@ -159,25 +160,25 @@ function RoomPlayer({ room, game, seat, elapsed, mobile = false }: {
   return <div className={`player${mobile ? ' mobile-player' : ''}${current ? ' active' : ''}`}>
     <span className={`stone-token ${stone === 2 ? 'o' : 'x'}`} aria-hidden="true">{stone === 2 ? '○' : stone === 1 ? '×' : '·'}</span>
     <div className="online-seat">
-      <strong>{player?.profile.username ?? 'Chờ người chơi'}</strong>
-      {player && <span>{player.profile.eloRating} Elo{room.role === seat ? ' · Bạn' : ''}{!player.connected ? ' · Mất kết nối' : ''}</span>}
+      <strong>{player?.profile.username ?? t("Chờ người chơi")}</strong>
+      {player && <span>{player.profile.eloRating} {t("Elo")}{room.role === seat ? ' ' + t("· Bạn") : ''}{!player.connected ? ' ' + t("· Mất kết nối") : ''}</span>}
     </div>
-    {ms !== null && <strong className="clock" aria-label="Thời gian còn lại">{timeText(Math.max(0, ms - (current ? elapsed : 0)))}</strong>}
+    {ms !== null && <strong className="clock" aria-label={t("Thời gian còn lại")}>{timeText(Math.max(0, ms - (current ? elapsed : 0)))}</strong>}
   </div>
 }
 
 function statusText(room: RoomSnapshot, game: GameState): string {
-  if (room.status === 'waiting') return 'Chờ người thứ hai'
-  if (room.status === 'paused') return 'Chờ kết nối lại'
+  if (room.status === 'waiting') return t("Chờ người thứ hai")
+  if (room.status === 'paused') return t("Chờ kết nối lại")
   if (room.result) {
     const { winner, reason } = room.result
-    if (reason === 'abandoned') return 'Ván đã hủy'
-    if (winner === null) return 'Ván hòa'
-    if (room.role !== 'spectator') return winner === room.role ? 'Bạn thắng' : 'Đối thủ thắng'
-    return (room.players[winner]?.profile.username ?? 'Người chơi') + ' thắng'
+    if (reason === 'abandoned') return t("Ván đã hủy")
+    if (winner === null) return t("Ván hòa")
+    if (room.role !== 'spectator') return winner === room.role ? t("Bạn thắng") : t("Đối thủ thắng")
+    return t('{name} thắng', { name: room.players[winner]?.profile.username ?? t('Người chơi') })
   }
-  if (game.turn?.stone === null) return game.turn.seat === room.role ? 'Đến lượt bạn chọn màu' : 'Đang chọn màu'
-  return game.turn?.seat === room.role ? 'Đến lượt bạn' : 'Đến lượt ' + (game.turn?.stone === 2 ? 'O' : 'X')
+  if (game.turn?.stone === null) return game.turn.seat === room.role ? t("Đến lượt bạn chọn màu") : t("Đang chọn màu")
+  return game.turn?.seat === room.role ? t("Đến lượt bạn") : game.turn?.stone === 2 ? t("Đến lượt quân O") : t("Đến lượt quân X")
 }
 
 function Invite({ code, waiting, lan, tell }: { code: string; waiting: boolean; lan: boolean; tell: (message: string) => void }) {
@@ -196,7 +197,7 @@ function Invite({ code, waiting, lan, tell }: { code: string; waiting: boolean; 
       .catch(() => { if (current) setFailed(true) })
     return () => { current = false }
   }, [show, url])
-  async function copy(input: HTMLInputElement | null, label: string): Promise<void> {
+  async function copy(input: HTMLInputElement | null): Promise<void> {
     if (!input) return
     try {
       if (navigator.clipboard) await navigator.clipboard.writeText(input.value)
@@ -205,25 +206,25 @@ function Invite({ code, waiting, lan, tell }: { code: string; waiting: boolean; 
         input.select()
         if (!document.execCommand('copy')) throw new Error('Manual copy required')
       }
-      tell('Đã sao chép ' + label + '.')
+      tell(input === codeInput.current ? 'Đã sao chép mã phòng.' : 'Đã sao chép liên kết.')
     } catch {
       input.focus()
       input.select()
-      tell('Đã chọn ' + label + '. Hãy dùng lệnh Sao chép trên thiết bị.')
+      tell('Dùng lệnh Sao chép trên thiết bị.')
     }
   }
   return <div className="online-invite">
-    {show ? <h3>Mời bạn vào phòng</h3> : <span>Mã phòng <strong aria-label="Mã phòng">{code}</strong></span>}
-    <button type="button" onClick={() => setExpanded(!show)} aria-expanded={show}>{show ? 'Thu gọn lời mời' : 'Mời bạn vào phòng'}</button>
+    {show ? <h3>{t("Mời bạn vào phòng")}</h3> : <span>{t("Mã phòng")} <strong aria-label={t("Mã phòng")}>{code}</strong></span>}
+    <button type="button" onClick={() => setExpanded(!show)} aria-expanded={show}>{show ? t("Thu gọn lời mời") : t("Mời bạn vào phòng")}</button>
     {show && <div className="invite-detail">
-      {lan && <p>Kết nối hai thiết bị vào cùng Wi-Fi. Bạn có thể gửi link hoặc cho bạn chơi quét mã QR.</p>}
-      <label>Liên kết mời<input ref={linkInput} value={url} readOnly onFocus={(event) => event.currentTarget.select()} /></label>
-      <button type="button" onClick={() => void copy(linkInput.current, 'liên kết')}>Sao chép liên kết</button>
-      {lan && <p>Để vào bằng mã, mở <a href="?lan=1">{new URL('?lan=1', url).href}</a> trên thiết bị thứ hai rồi nhập mã phòng.</p>}
-      <label>Mã phòng<input ref={codeInput} value={code} readOnly onFocus={(event) => event.currentTarget.select()} /></label>
-      <button type="button" onClick={() => void copy(codeInput.current, 'mã phòng')}>Sao chép mã phòng</button>
-      {qr && <img src={qr} width={192} height={192} alt="Mã QR mời vào phòng" />}
-      {failed && <p>Không tạo được mã QR.</p>}
+      {lan && <p>{t("Kết nối hai thiết bị vào cùng Wi-Fi. Bạn có thể gửi link hoặc cho bạn chơi quét mã QR.")}</p>}
+      <label>{t("Liên kết mời")}<input ref={linkInput} value={url} readOnly onFocus={(event) => event.currentTarget.select()} /></label>
+      <button type="button" onClick={() => void copy(linkInput.current)}>{t("Sao chép liên kết")}</button>
+      {lan && <p>{t("Để vào bằng mã, mở")} <a href="?lan=1">{new URL('?lan=1', url).href}</a> {t("trên thiết bị thứ hai rồi nhập mã phòng.")}</p>}
+      <label>{t("Mã phòng")}<input ref={codeInput} value={code} readOnly onFocus={(event) => event.currentTarget.select()} /></label>
+      <button type="button" onClick={() => void copy(codeInput.current)}>{t("Sao chép mã phòng")}</button>
+      {qr && <img src={qr} width={192} height={192} alt={t("Mã QR mời vào phòng")} />}
+      {failed && <p>{t("Không tạo được mã QR.")}</p>}
     </div>}
   </div>
 }
@@ -239,23 +240,23 @@ function Chat({ room, opponent, disabled, send }: { room: RoomSnapshot; opponent
     const message: ChatInput = { kind: 'text', text: text.trim() }
     void send({ type: 'chat', message }).then((ok) => { if (ok) setText(draft => draft === text ? '' : draft) })
   }
-  return <section className="history-box online-chat" aria-label="Chat riêng">
-    <h2>Chat với {opponent.username}</h2>
-    <div role="log" className="chat-log" aria-label="Tin nhắn trong phòng" ref={log}>
+  return <section className="history-box online-chat" aria-label={t("Chat riêng")}>
+    <h2>{t('Chat với {name}', { name: opponent.username })}</h2>
+    <div role="log" className="chat-log" aria-label={t("Tin nhắn trong phòng")} ref={log}>
       {room.chat.length ? room.chat.map(({ id, sender, message }) =>
         <p className="chat-message" data-own={sender !== opponent.username} key={id}>
-          <strong>{sender === opponent.username ? sender : 'Bạn'}</strong>
-          {message.kind === 'text' ? message.text : emotes[message.emote]}
+          <strong>{sender === opponent.username ? sender : t("Bạn")}</strong>
+          {message.kind === 'text' ? message.text : t(emotes[message.emote])}
         </p>)
-        : <p>Chưa có tin nhắn.</p>}
+        : <p>{t("Chưa có tin nhắn.")}</p>}
     </div>
     <div className="chat-emotes">{Object.entries(emotes).map(([key, label]) =>
       <button type="button" key={key} disabled={disabled} onClick={() => void send({
         type: 'chat', message: { kind: 'emote', emote: key as keyof typeof emotes },
-      })}>{label}</button>)}</div>
+      })}>{t(label)}</button>)}</div>
     <form onSubmit={submit} className="chat-form">
-      <input aria-label="Tin nhắn" placeholder="Nhắn cho đối thủ…" maxLength={200} value={text} onChange={(event) => setText(event.target.value)} />
-      <button type="submit" disabled={disabled || !text.trim()}>Gửi</button>
+      <input aria-label={t("Tin nhắn")} placeholder={t("Nhắn cho đối thủ…")} maxLength={200} value={text} onChange={(event) => setText(event.target.value)} />
+      <button type="submit" disabled={disabled || !text.trim()}>{t("Gửi")}</button>
     </form>
   </section>
 }
@@ -297,51 +298,51 @@ function MatchView({ room, game, received, connected, busy, send, tell, lan }: {
   }
   function leave(): void {
     if (room.role !== 'spectator' && (room.status === 'playing' || room.status === 'paused')
-        && !window.confirm('Rời phòng lúc này sẽ xử thua. Rời phòng?')) return
+        && !window.confirm(t("Rời phòng lúc này sẽ xử thua. Rời phòng?"))) return
     void send({ type: 'leave' })
   }
 
   return <div className="game-layout online-match">
-    <section className="board-stage" aria-label="Bàn cờ online">
-      <div className="board-header"><div><h1>Cờ Caro</h1><p>{ruleLabels[game.config.rules.kind]} · {room.mode === 'ranked' ? 'Xếp hạng' : 'Phòng riêng'}{room.role === 'spectator' ? ' · Đang xem' : ''}</p></div></div>
+    <section className="board-stage" aria-label={t("Bàn cờ online")}>
+      <div className="board-header"><div><h1>{t("Cờ Caro")}</h1><p>{t(ruleLabels[game.config.rules.kind])} · {room.mode === 'ranked' ? t("Xếp hạng") : t("Phòng riêng")}{room.role === 'spectator' ? ' ' + t("· Đang xem") : ''}</p></div></div>
       <RoomPlayer room={room} game={game} seat={room.role === 'second' ? 'first' : 'second'} elapsed={elapsed} mobile />
       <BoardCanvas game={game} round={0} theme={theme} enabled={canPlace || canGuess} confirmTouch={confirmTouch}
         aim={aim} hints={emptyHints} heatmap={emptyHints} markers={voteMarkers} onAim={setAim} onMove={pick} />
       <RoomPlayer room={room} game={game} seat={room.role === 'second' ? 'second' : 'first'} elapsed={elapsed} mobile />
-      {aim && (canPlace || canGuess) && <button type="button" className="primary confirm" onClick={() => pick(aim)}>{canGuess ? 'Đoán ' : 'Đánh '}{positionName(aim)}</button>}
+      {aim && (canPlace || canGuess) && <button type="button" className="primary confirm" onClick={() => pick(aim)}>{canGuess ? t("Đoán") + ' ' : t("Đánh") + ' '}{positionName(aim)}</button>}
     </section>
     <aside className="match-panel">
       <div className="panel-main">
         <Invite code={room.code} waiting={room.status === 'waiting'} lan={lan} tell={tell} />
         <div role="status"><h2>{statusText(room, game)}</h2></div>
-        {room.reconnectUntil !== null && <p className="resume-info">Còn {Math.ceil(Math.max(0, room.reconnectUntil - room.serverAt - elapsed) / 1000)} giây</p>}
+        {room.reconnectUntil !== null && <p className="resume-info">{t('Còn {n} giây', { n: Math.ceil(Math.max(0, room.reconnectUntil - room.serverAt - elapsed) / 1000) })}</p>}
         {outcome && (outcome.reason === 'disconnect' || outcome.reason === 'resign' || outcome.reason === 'timeout') &&
-          <p className="resume-info">{outcome.reason === 'disconnect' ? 'Hết thời gian kết nối lại' : outcome.reason === 'resign' ? 'Một bên rời trận' : 'Hết giờ'}</p>}
+          <p className="resume-info">{outcome.reason === 'disconnect' ? t("Hết thời gian kết nối lại") : outcome.reason === 'resign' ? t("Một bên rời trận") : t("Hết giờ")}</p>}
         <div className="desktop-players">
           <RoomPlayer room={room} game={game} seat="first" elapsed={elapsed} />
           <RoomPlayer room={room} game={game} seat="second" elapsed={elapsed} />
         </div>
-        <p className="spectator-count">{room.spectators} đang xem{newest ? ' · Nước cuối ' + positionName(newest) : ''}</p>
+        <p className="spectator-count">{room.spectators} {t("đang xem")}{newest ? ' ' + t("· Nước cuối") + ' ' + positionName(newest) : ''}</p>
         {enabled && active?.stone === null && <div className="opening-actions">
-          <button type="button" onClick={() => move({ type: 'choose-color', stone: 1 })}>Chọn X</button>
-          <button type="button" onClick={() => move({ type: 'choose-color', stone: 2 })}>Chọn O</button>
-          {game.phase === 'second-choice' && <button type="button" onClick={() => move({ type: 'extend-opening' })}>Đặt thêm hai quân</button>}
+          <button type="button" onClick={() => move({ type: 'choose-color', stone: 1 })}>{t("Chọn X")}</button>
+          <button type="button" onClick={() => move({ type: 'choose-color', stone: 2 })}>{t("Chọn O")}</button>
+          {game.phase === 'second-choice' && <button type="button" onClick={() => move({ type: 'extend-opening' })}>{t("Đặt thêm hai quân")}</button>}
         </div>}
-        {canGuess && <p>Chọn một ô để đoán nước tiếp theo.</p>}
-        {room.guess && <p role="status">Bạn đã đoán {positionName(room.guess)}.</p>}
-        {room.guessResult && <p role="status">Nước vừa đánh {positionName(room.guessResult.move)} · {room.guessResult.correct}/{room.guessResult.total} khán giả đoán trúng.</p>}
+        {canGuess && <p>{t("Chọn một ô để đoán nước tiếp theo.")}</p>}
+        {room.guess && <p role="status">{t("Bạn đã đoán")} {positionName(room.guess)}.</p>}
+        {room.guessResult && <p role="status">{t("Nước vừa đánh")} {positionName(room.guessResult.move)} · {room.guessResult.correct}/{room.guessResult.total} {t("khán giả đoán trúng.")}</p>}
         <div className="actions">
           {room.role !== 'spectator' && connected && room.status === 'playing' && game.phase === 'playing' &&
             <button type="button" disabled={busy || game.drawOffer === room.role}
               onClick={() => move({ type: game.drawOffer ? 'accept-draw' : 'offer-draw' })}>
-              {game.drawOffer === room.role ? 'Đã mời hòa' : game.drawOffer ? 'Chấp nhận hòa' : 'Mời hòa'}
+              {game.drawOffer === room.role ? t("Đã mời hòa") : game.drawOffer ? t("Chấp nhận hòa") : t("Mời hòa")}
             </button>}
           {room.status === 'playing' && game.phase === 'playing' && active?.stone && game.moves.length > 0 &&
-            <button type="button" onClick={() => setShare(room.record)}>Tạo thử thách QR</button>}
-          {room.result && <button type="button" onClick={() => setRecap(true)}>Bản tin sau trận</button>}
+            <button type="button" onClick={() => setShare(room.record)}>{t("Tạo thử thách QR")}</button>}
+          {room.result && <button type="button" onClick={() => setRecap(true)}>{t("Bản tin sau trận")}</button>}
           {room.result && game.moves.length > 0 && <button type="button" onClick={() => setReview({record:room.record,
-            initialMove:suggestedMove(game, room.role === 'spectator' ? undefined : room.role)})}>Nếu đi ô khác thì sao?</button>}
-          <button type="button" onClick={leave} disabled={!connected || busy}>Rời phòng</button>
+            initialMove:suggestedMove(game, room.role === 'spectator' ? undefined : room.role)})}>{t("Nếu đi ô khác thì sao?")}</button>}
+          <button type="button" onClick={leave} disabled={!connected || busy}>{t("Rời phòng")}</button>
         </div>
       </div>
       {share && <ChallengeShare record={share} close={() => setShare(null)} />}
@@ -360,22 +361,22 @@ export default function OnlineApp({ exit }: { exit: () => void }) {
   const room = state?.sync.room ?? null
   const game = state?.game ?? null
   const name = ({
-    connecting: 'Đang kết nối…', connected: 'Đã kết nối', reconnecting: 'Đang kết nối lại…', unavailable: 'Mất kết nối',
+    connecting: t("Đang kết nối…"), connected: t("Đã kết nối"), reconnecting: t("Đang kết nối lại…"), unavailable: t("Mất kết nối"),
   })[status]
 
   function goOffline(): void {
     if (room?.role !== 'spectator' && room?.status === 'playing'
-        && !window.confirm('Chuyển sang offline sẽ tạm ngắt kết nối phòng đang chơi. Tiếp tục?')) return
+        && !window.confirm(t("Chuyển sang offline sẽ tạm ngắt kết nối phòng đang chơi. Tiếp tục?"))) return
     exit()
   }
 
   return <main className="app online-app play-shell" data-theme={theme}>
     <PlayNav online switchScreen={goOffline} account={!lan && !room && !state?.sync.queued}>
-      {lan && <span className="connection-status">Wi-Fi nội bộ</span>}
+      {lan && <span className="connection-status">{t("Wi-Fi nội bộ")}</span>}
       <span className="connection-status" data-connected={online} role="status">{name}</span>
     </PlayNav>
-    {notice && <p className="notice online-notice" role="alert">{notice}</p>}
-    {status === 'unavailable' && <div className="online-notice"><button type="button" onClick={retry}>Kết nối lại</button></div>}
+    {notice && <p className="notice online-notice" role="alert">{t(notice)}</p>}
+    {status === 'unavailable' && <div className="online-notice"><button type="button" onClick={retry}>{t("Kết nối lại")}</button></div>}
     {room && game && state
       ? <MatchView key={room.roomId} room={room} game={game} received={state.received} connected={online} busy={busy} send={send} tell={tell} lan={lan === true} />
       : <LobbyView profile={state?.sync.profile} queued={state?.sync.queued ?? false} busy={busy} connected={online} send={send} tell={tell} />}
