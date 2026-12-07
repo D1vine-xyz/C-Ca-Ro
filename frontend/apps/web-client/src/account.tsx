@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { z } from 'zod'
 import { accountResponseSchema, playerNameMaxLength, playerNameSchema } from '@caro/shared-types/online'
+import { useMatch } from './model'
 import './account.css'
 
 type Account = z.infer<typeof accountResponseSchema>['account']
@@ -37,6 +38,7 @@ function validateFields(email: string, password: string, registration?: { userna
 }
 
 export default function AccountPage() {
+  const theme = useMatch(state => state.theme)
   const [account, setAccount] = useState<Account>(null)
   const [mode, setMode] = useState<'login' | 'register'>('login')
   const [phase, setPhase] = useState<'checking' | 'ready' | 'submitting'>('checking')
@@ -156,7 +158,7 @@ export default function AccountPage() {
   const submitLabel = account ? 'Đăng xuất' : registering ? 'Tạo tài khoản' : 'Đăng nhập'
   const pendingLabel = phase === 'checking' ? 'Đang kiểm tra phiên…' :
     account ? 'Đang đăng xuất…' : registering ? 'Đang tạo tài khoản…' : 'Đang đăng nhập…'
-  return <div className="auth-page">
+  return <div className="auth-page" data-theme={theme}>
     <header className="auth-header">
       <div className="brand auth-brand"><span aria-hidden="true">⌗</span>Caro <b>Omni</b></div>
       <a className="auth-back" href={back.href}><span aria-hidden="true">←</span> Về bàn cờ</a>
