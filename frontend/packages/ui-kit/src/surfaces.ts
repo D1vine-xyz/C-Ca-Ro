@@ -204,3 +204,35 @@ export function mapleLeaves(ctx: CanvasRenderingContext2D): void {
   mapleLeaf(ctx, 55, 583, 1.15, .26)
   mapleLeaf(ctx, 90, 590, .52, 1.02)
 }
+
+function snowflake(ctx: CanvasRenderingContext2D, x: number, y: number, radius: number, angle: number): void {
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.rotate(angle)
+  ctx.scale(radius, radius)
+  ctx.lineWidth = .055
+  ctx.lineCap = 'round'
+  ctx.strokeStyle = '#769bb3b0'
+  ctx.beginPath()
+  for (let arm = 0; arm < 6; arm++) {
+    ctx.moveTo(0, 0)
+    ctx.lineTo(0, -1)
+    for (const level of [.38, .65]) {
+      ctx.moveTo(-.18, -level - .18)
+      ctx.lineTo(0, -level)
+      ctx.lineTo(.18, -level - .18)
+    }
+    ctx.rotate(Math.PI / 3)
+  }
+  ctx.stroke()
+  ctx.restore()
+}
+
+export function snowCrystals(ctx: CanvasRenderingContext2D): void {
+  snowflake(ctx, 572, 30, 26, .13)
+  snowflake(ctx, 528, 12, 10, .48)
+  snowflake(ctx, 591, 74, 8, .18)
+  snowflake(ctx, 25, 568, 20, -.25)
+  snowflake(ctx, 60, 585, 13, .3)
+  snowflake(ctx, 96, 592, 6, .6)
+}
