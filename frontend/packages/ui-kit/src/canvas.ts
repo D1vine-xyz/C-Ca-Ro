@@ -129,6 +129,17 @@ function mark(
   ctx.restore()
 }
 
+export function drawThemePreview(canvas: HTMLCanvasElement, theme: BoardTheme): void {
+  const view: View = { width: 120, height: 60, x: 0, y: 0, cell: 20,
+    bounds: { minCol: 0, minRow: 0, width: 7, height: 4 } }
+  const ctx = canvasContext(canvas, view, 2)
+  if (!ctx) return
+  drawGrid(ctx, view, theme)
+  mark(ctx, theme, 1, 40, 40, view.cell)
+  mark(ctx, theme, 2, 60, 40, view.cell)
+  mark(ctx, theme, 1, 60, 20, view.cell)
+}
+
 export function drawPieces(
   ctx: CanvasRenderingContext2D, view: View, theme: BoardTheme, moves: readonly MoveRecord[], progress: number,
 ): void {

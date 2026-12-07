@@ -4,7 +4,7 @@ import type { FormEvent, ReactNode } from 'react'
 import { difficulties } from '@caro/ai-engine'
 import type { Difficulty } from '@caro/ai-engine'
 import type { BoardSize, GameConfig } from '@caro/shared-types'
-import { classicThemes, seasonalThemes, themes } from '@caro/ui-kit'
+import { classicThemes, drawThemePreview, seasonalThemes, themes } from '@caro/ui-kit'
 import type { ThemeName } from '@caro/ui-kit'
 import type { MatchSetup, Mode } from './model'
 
@@ -22,10 +22,10 @@ export const ruleLabels: Record<GameConfig['rules']['kind'], string> = {
   'caro-vietnamese': 'Caro Việt Nam', freestyle: 'Gomoku tự do', standard: 'Gomoku chuẩn', swap2: 'Swap2',
 }
 
-export function Dialog({ name, close, children }: { name: string; close: () => void; children: ReactNode }) {
+export function Dialog({ name, close, children, className }: { name: string; close: () => void; children: ReactNode; className?: string }) {
   const node = useRef<HTMLDialogElement>(null)
   useEffect(() => { node.current?.showModal() }, [])
-  return <dialog ref={node} aria-label={name} onCancel={(event) => { event.preventDefault(); close() }}>
+  return <dialog className={className} ref={node} aria-label={name} onCancel={(event) => { event.preventDefault(); close() }}>
     <header className="dialog-head"><h2>{name}</h2><button type="button" onClick={close} aria-label={t("Đóng")}>×</button></header>
     {children}
   </dialog>
@@ -87,6 +87,12 @@ export function SetupDialog({ current, close, accept }: {
   </Dialog>
 }
 
+function ThemePreview({ name }: { name: ThemeName }) {
+  const canvas = useRef<HTMLCanvasElement>(null)
+  useEffect(() => { if (canvas.current) drawThemePreview(canvas.current, themes[name]) }, [name])
+  return <canvas ref={canvas} width={240} height={120} aria-hidden="true" />
+}
+
 function ThemeOptions({ names, active, choose }: {
   names: readonly ThemeName[]; active: ThemeName; choose: (theme: ThemeName) => void;
 }) {
@@ -94,11 +100,8 @@ function ThemeOptions({ names, active, choose }: {
     {names.map((name) => {
       const palette = themes[name]
       return <button type="button" key={name} aria-pressed={name === active} onClick={() => choose(name)}>
-        <span aria-hidden="true" className="swatch"
-          style={{ background: palette.base, borderColor: palette.border }}>
-          <span style={{ color: palette.first }}>{palette.marks === 'stones' ? '●' : '×'}</span>
-          <span style={{ color: palette.second }}>{palette.marks === 'stones' ? '●' : '○'}</span>
-        </span>{t(palette.label)}
+        <ThemePreview name={name} />
+        <span className="theme-caption">{t(palette.label)}{active === name && <i aria-hidden="true">✓</i>}</span>
       </button>
     })}
   </div>
@@ -108,10 +111,10 @@ export function SettingsDialog({ theme, sound, confirmTouch, update, close }: {
   theme: ThemeName; sound: boolean; confirmTouch: boolean; close: () => void;
   update: (value: { theme?: ThemeName; sound?: boolean; confirmTouch?: boolean }) => void;
 }) {
-  return <Dialog name={t("Cài đặt")} close={close}>
+  return <Dialog className="settings-dialog" name={t("Cài đặt")} close={close}>
     <div className="form-stack">
-      <fieldset><legend>{t("Kiểu quân cờ")}</legend><ThemeOptions names={classicThemes} active={theme} choose={(theme) => update({ theme })} /></fieldset>
-      <fieldset><legend>{t("Màu quân theo mùa")}</legend><ThemeOptions names={seasonalThemes} active={theme} choose={(theme) => update({ theme })} /></fieldset>
+      <fieldset><legend>{t("Chủ đề cổ điển")}</legend><ThemeOptions names={classicThemes} active={theme} choose={(theme) => update({ theme })} /></fieldset>
+      <fieldset><legend>{t("Chủ đề theo mùa")}</legend><ThemeOptions names={seasonalThemes} active={theme} choose={(theme) => update({ theme })} /></fieldset>
       <div className="check-list">
         <label><input type="checkbox" checked={sound} onChange={(event) => update({ sound: event.target.checked })} /> {t("Âm thanh đặt quân")}</label>
         <label><input type="checkbox" checked={confirmTouch} onChange={(event) => update({ confirmTouch: event.target.checked })} /> {t("Chạm hai bước trên màn hình cảm ứng")}</label>
