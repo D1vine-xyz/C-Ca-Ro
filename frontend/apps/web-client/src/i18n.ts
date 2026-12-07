@@ -1,13 +1,14 @@
 import { create } from 'zustand'
 import { account } from './locales/account'
 import { online } from './locales/online'
+import { challenge } from './locales/challenge'
 import { board } from './locales/board'
 import type { Translations } from './locales/types'
 
 export const languages = { vi: 'Tiếng Việt', en: 'English', ja: '日本語', fr: 'Français', de: 'Deutsch', 'zh-CN': '简体中文' } as const
 type Locale = keyof typeof languages
 const columns = { en: 0, ja: 1, fr: 2, de: 3, 'zh-CN': 4 } as const
-const messages: Readonly<Record<string, Translations>> = { ...board, ...online, ...account }
+const messages: Readonly<Record<string, Translations>> = { ...board, ...challenge, ...online, ...account }
 const storageKey = 'caro-language'
 const valid = (value: string | null): value is Locale => value !== null && Object.hasOwn(languages, value)
 function initialLocale(): Locale {

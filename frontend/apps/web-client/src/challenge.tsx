@@ -1,3 +1,4 @@
+import { t } from './i18n'
 import { useEffect, useState } from 'react'
 import type { GameState, Point } from '@caro/game-core'
 import type { GameRecord, Stone } from '@caro/shared-types'
@@ -6,6 +7,7 @@ import { BoardCanvas } from './board-canvas'
 import { runSearch } from './bot'
 import { challengeUrl, decodeChallenge, encodeChallenge } from './challenge-link'
 import { Dialog, ruleLabels } from './dialogs'
+import { LanguagePicker } from './language-picker'
 import { useLanLink } from './lan-link'
 import { useMatch } from './model'
 
@@ -39,17 +41,17 @@ export function ChallengeShare({ record, close }: { record: GameRecord; close: (
     try { await navigator.clipboard.writeText(link); setNotice('Đã sao chép liên kết thử thách.') }
     catch { setNotice('Chạm vào ô liên kết để chọn và sao chép.') }
   }
-  return <Dialog name="Thách bạn cứu thế cờ" close={close}>
+  return <Dialog name={t("Thách bạn cứu thế cờ")} close={close}>
     <div className="form-stack">
-      <label>Địa chỉ trang Caro cho người nhận<input type="url" value={base} onChange={event => setAddress(event.target.value)} /></label>
-      {loopback && <p className="notice">Bạn bè trên máy khác cần địa chỉ Wi-Fi của máy chủ hoặc địa chỉ web đã triển khai.</p>}
-      {qr && <><img className="challenge-qr" src={qr} alt="Mã QR thử thách thế cờ" width={280} height={280} />
-        <a className="recap-download" download="caro-thu-thach.png" href={qr}>Tải mã QR</a></>}
-      {link.length > 2100 && <p>Thế cờ này cần gửi bằng liên kết.</p>}
-      {link && <><label>Liên kết thử thách<input value={link} readOnly onFocus={event => event.currentTarget.select()} /></label>
-        <button type="button" className="primary" onClick={() => void copy()}>Sao chép liên kết</button></>}
-      {token && !url && <p>Nhập địa chỉ HTTP hoặc HTTPS của trang Caro.</p>}
-      {notice && <p role="status">{notice}</p>}
+      <label>{t("Địa chỉ trang Caro cho người nhận")}<input type="url" value={base} onChange={event => setAddress(event.target.value)} /></label>
+      {loopback && <p className="notice">{t("Bạn bè trên máy khác cần địa chỉ Wi-Fi của máy chủ hoặc địa chỉ web đã triển khai.")}</p>}
+      {qr && <><img className="challenge-qr" src={qr} alt={t("Mã QR thử thách thế cờ")} width={280} height={280} />
+        <a className="recap-download" download="caro-thu-thach.png" href={qr}>{t("Tải mã QR")}</a></>}
+      {link.length > 2100 && <p>{t("Thế cờ này cần gửi bằng liên kết.")}</p>}
+      {link && <><label>{t("Liên kết thử thách")}<input value={link} readOnly onFocus={event => event.currentTarget.select()} /></label>
+        <button type="button" className="primary" onClick={() => void copy()}>{t("Sao chép liên kết")}</button></>}
+      {token && !url && <p>{t("Nhập địa chỉ HTTP hoặc HTTPS của trang Caro.")}</p>}
+      {notice && <p role="status">{t(notice)}</p>}
     </div>
   </Dialog>
 }
@@ -131,18 +133,18 @@ function Puzzle({game, record}: Awaited<ReturnType<typeof decodeChallenge>>) {
   return <main className="app" data-theme={theme}>
     <div className="game-layout challenge-page">
       <section className="board-stage">
-        <div className="board-header"><div><h1>Thách bạn cứu thế cờ</h1><p>{ruleLabels[game.config.rules.kind]} · Lượt {stone === 1 ? 'X' : 'O'}</p></div></div>
+        <div className="board-header"><div><h1>{t("Thách bạn cứu thế cờ")}</h1><p>{t(ruleLabels[game.config.rules.kind])} {t("· Lượt")} {stone === 1 ? 'X' : 'O'}</p></div></div>
         <BoardCanvas game={game} theme={theme} round={0} enabled={!solution && !pending} confirmTouch={confirmTouch}
           aim={aim} hints={[]} markers={solution ? [{...solution, label: '✓'}] : []}
           heatmap={[]} onAim={setAim} onMove={answer} />
-        {aim && !solution && !pending && <button type="button" className="primary confirm" onClick={() => answer(aim)}>Thử {positionName(aim)}</button>}
+        {aim && !solution && !pending && <button type="button" className="primary confirm" onClick={() => answer(aim)}>{t("Thử")} {positionName(aim)}</button>}
       </section>
       <aside className="panel-main">
-        <h2>{wins.length ? 'Thắng trong một nước' : defenses.length ? 'Chặn nước thắng ngay' : 'Tìm một nước hay'}</h2>
-        <p>{wins.length || defenses.length ? 'Chọn ô trống để kiểm tra đáp án.' : 'Chọn một trong ba nước máy ưu tiên ở thế cờ này.'}</p>
-        <p role="status">{pending ? 'Đang kiểm tra…' : feedback}</p>
-        {solution && <button type="button" onClick={() => { setSolution(null); setFeedback('') }}>Giải lại</button>}
-        <a className="account-link challenge-home" href={location.pathname}>Về bàn cờ</a>
+        <h2>{wins.length ? t("Thắng trong một nước") : defenses.length ? t("Chặn nước thắng ngay") : t("Tìm một nước hay")}</h2>
+        <p>{wins.length || defenses.length ? t("Chọn ô trống để kiểm tra đáp án.") : t("Chọn một trong ba nước máy ưu tiên ở thế cờ này.")}</p>
+        <p role="status">{pending ? t("Đang kiểm tra…") : t(feedback)}</p>
+        {solution && <button type="button" onClick={() => { setSolution(null); setFeedback('') }}>{t("Giải lại")}</button>}
+        <a className="account-link challenge-home" href={location.pathname}>{t("Về bàn cờ")}</a>
       </aside>
     </div>
   </main>
@@ -156,7 +158,7 @@ export default function ChallengePage({ token }: { token: string }) {
     void decodeChallenge(token).then(value => { if (active) setData(value) }).catch(() => { if (active) setFailed(true) })
     return () => { active = false }
   }, [token])
-  if (data) return <Puzzle {...data} />
-  return <main className="app"><p role="status">{failed ? 'Liên kết thử thách bị thiếu hoặc không hợp lệ.' : 'Đang mở thử thách…'}</p>
-    <a href={location.pathname}>Về bàn cờ</a></main>
+  return <><div className="challenge-language"><LanguagePicker /></div>
+    {data ? <Puzzle {...data} /> : <main className="app"><p role="status">{failed ? t("Liên kết thử thách bị thiếu hoặc không hợp lệ.") : t("Đang mở thử thách…")}</p>
+    <a href={location.pathname}>{t("Về bàn cờ")}</a></main>}</>
 }
