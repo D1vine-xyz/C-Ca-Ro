@@ -1,4 +1,4 @@
-import { notebookPaper, nightSky } from './surfaces.js'
+import { woodGrain, notebookPaper, nightSky } from './surfaces.js'
 
 export const classicThemes = ['midnight', 'notebook', 'goban', 'minimal'] as const
 export const seasonalThemes = ['spring', 'summer', 'autumn', 'winter'] as const
@@ -42,7 +42,8 @@ export const themes: Record<ThemeName, BoardTheme> = {
     first: '#2158b7', second: '#bc2d48', firstShade: '#668ad4', secondShade: '#db7991', marks: 'ink',
   },
   goban: {
-    ...monochrome,
+    base: '#cf965e', border: '#845830', grid: '#976b42', labelColor: '#513620', accent: '#63331d',
+    surface: { wash: '#efd09b', draw: woodGrain },
     label: 'Gỗ cổ điển',
     first: '#171d1d', second: '#f7f0df', firstShade: '#66706f', secondShade: '#bbb09b', marks: 'stones',
   },

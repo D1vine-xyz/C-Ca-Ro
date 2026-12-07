@@ -58,3 +58,27 @@ export function notebookPaper(ctx: CanvasRenderingContext2D): void {
   ctx.quadraticCurveTo(583, 12, 600, 34)
   ctx.stroke()
 }
+
+export function woodGrain(ctx: CanvasRenderingContext2D): void {
+  const knotX = 465
+  const knotY = 118
+  for (let strand = 0; strand < 64; strand++) {
+    const y = strand * 10 + 3 * Math.sin(strand * 4.7)
+    ctx.lineWidth = .6 + .75 * (1 + Math.sin(strand * 2.1))
+    ctx.strokeStyle = strand % 3 === 0 ? '#fff1c92e' : '#804a2924'
+    ctx.beginPath()
+    for (let x = -10; x <= 610; x += 10) {
+      const wave = 3.6 * Math.sin(x / 74 + strand * .19) + 1.5 * Math.sin(x / 28 + strand * .3)
+      const bend = 16 * Math.exp(-((x - knotX) ** 2 / 4800 + (y - knotY) ** 2 / 800)) * Math.sign(y - knotY)
+      ctx.lineTo(x, y + wave + bend)
+    }
+    ctx.stroke()
+  }
+  ctx.lineWidth = 1
+  ctx.strokeStyle = '#82452343'
+  for (const radius of [6, 13, 22]) {
+    ctx.beginPath()
+    ctx.ellipse(knotX, knotY, radius, radius * .27, -.06, 0, 2 * Math.PI)
+    ctx.stroke()
+  }
+}
