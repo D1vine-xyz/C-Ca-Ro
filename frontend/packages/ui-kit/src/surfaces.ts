@@ -170,3 +170,37 @@ export function oceanWaves(ctx: CanvasRenderingContext2D): void {
     ctx.stroke()
   }
 }
+
+function mapleLeaf(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, angle: number): void {
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.rotate(angle)
+  ctx.scale(size, size)
+  const edge = [[0,-21],[3,-13],[6,-15],[5,-5],[12,-10],[13,-6],[20,-7],
+    [17,-1],[20,0],[9,7],[11,10],[1,9],[0,16],[-1,16],[-1,9],[-11,10],
+    [-9,7],[-20,0],[-17,-1],[-20,-7],[-13,-6],[-12,-10],[-5,-5],[-6,-15],[-3,-13]] as const
+  ctx.fillStyle = '#be69397d'
+  ctx.beginPath()
+  for (const [px, py] of edge) ctx.lineTo(px, py)
+  ctx.closePath()
+  ctx.fill()
+  ctx.strokeStyle = '#94533099'
+  ctx.lineWidth = .8
+  ctx.beginPath()
+  ctx.moveTo(0, 12)
+  ctx.lineTo(0, -16)
+  ctx.moveTo(-12, -3)
+  ctx.lineTo(0, 6)
+  ctx.lineTo(13, -4)
+  ctx.stroke()
+  ctx.restore()
+}
+
+export function mapleLeaves(ctx: CanvasRenderingContext2D): void {
+  mapleLeaf(ctx, 566, 24, 1.35, .56)
+  mapleLeaf(ctx, 526, 14, .65, -.72)
+  mapleLeaf(ctx, 589, 64, .55, .93)
+  mapleLeaf(ctx, 21, 564, .97, -.62)
+  mapleLeaf(ctx, 55, 583, 1.15, .26)
+  mapleLeaf(ctx, 90, 590, .52, 1.02)
+}
