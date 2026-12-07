@@ -8,4 +8,6 @@ Trước khi báo hoàn thành một task có thay đổi trong repo, push commi
 
 Với mỗi thay đổi ảnh hưởng đến bản Caro đang dùng, tự build phần liên quan và đưa bản mới lên dịch vụ cục bộ tương ứng trong cùng lượt. Khởi động dịch vụ nếu đang tắt. Nạp lại tiến trình khi đổi mã máy chủ hoặc khi dịch vụ nạp tài nguyên web một lần lúc khởi động, như bản CUDA. Dùng cổng và cấu hình Caro đang sử dụng. Khi có thay đổi cấu trúc dữ liệu, chạy cập nhật SQL Server phù hợp trước khi kiểm tra.
 
-Mở đúng địa chỉ bản đang chạy và thử thao tác vừa sửa. Nếu trình duyệt còn tải bản cũ, xử lý việc cập nhật đó trong cùng lượt khi có thể. Báo kết quả và gửi đường dẫn đang phục vụ bản mới khi hoàn thành.
+Mở đúng địa chỉ bản đang chạy và thử thao tác vừa sửa. Nếu trình duyệt còn tải bản cũ, xử lý việc cập nhật đó trong cùng lượt khi có thể.
+
+Khi hoàn thành thay đổi Caro, mở Web Preview trong Codex và để hiện màn hình liên quan đang chạy cho người dùng xem. Dùng lại tab Caro nếu tab đó đang mở. Gửi kèm đường dẫn bản mới khi báo kết quả.
