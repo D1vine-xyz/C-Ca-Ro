@@ -179,10 +179,12 @@ dialog::backdrop { background: #0008; }
 .resume-info { margin: -8px 0 10px; }
 .online-seat { display: grid; min-width: 0; }
 .online-seat span { color: var(--dim); font-size: .76rem; }
-.online-chat h2 { font-weight: 730; }
-.online-chat .chat-log { max-height: 175px; overflow: auto; overflow-wrap: anywhere; }
+.online-chat h2 { font-weight: 730; overflow-wrap: anywhere; }
+.online-chat .chat-log { display: grid; gap: 5px; max-height: 175px; overflow: auto; overflow-wrap: anywhere; }
 .online-chat .chat-log p { color: var(--txt); padding: 2px 0; margin: 2px 0; }
-.online-chat .chat-log strong { color: var(--dim); font-size: .78rem; }
+.online-chat .chat-log .chat-message { justify-self: start; max-width: 88%; background: var(--soft); padding: 6px 10px; border-radius: 10px; }
+.online-chat .chat-message[data-own="true"] { justify-self: end; background: var(--accent); color: var(--accent-ink); }
+.online-chat .chat-log strong { display: block; font-size: .78rem; }
 .chat-form { display: flex; gap: 6px; margin-top: 7px; }
 .chat-form input { margin: 0; }
 .chat-emotes { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }

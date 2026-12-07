@@ -227,22 +227,25 @@ function Invite({ code, waiting, lan, tell }: { code: string; waiting: boolean; 
   </div>
 }
 
-function Chat({ room, disabled, send }: { room: RoomSnapshot; disabled: boolean; send: Send }) {
+function Chat({ room, opponent, disabled, send }: { room: RoomSnapshot; opponent: Guest; disabled: boolean; send: Send }) {
   const [text, setText] = useState('')
   const log = useRef<HTMLDivElement>(null)
   const last = room.chat.at(-1)?.id
   useEffect(() => { if (log.current) log.current.scrollTop = log.current.scrollHeight }, [last])
   function submit(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault()
-    if (!text.trim()) return
+    if (disabled || !text.trim()) return
     const message: ChatInput = { kind: 'text', text: text.trim() }
-    void send({ type: 'chat', message }).then((ok) => { if (ok) setText('') })
+    void send({ type: 'chat', message }).then((ok) => { if (ok) setText(draft => draft === text ? '' : draft) })
   }
-  return <section className="history-box online-chat" aria-label="Trò chuyện">
-    <h2>Trò chuyện</h2>
+  return <section className="history-box online-chat" aria-label="Chat riêng">
+    <h2>Chat với {opponent.username}</h2>
     <div role="log" className="chat-log" aria-label="Tin nhắn trong phòng" ref={log}>
       {room.chat.length ? room.chat.map(({ id, sender, message }) =>
-        <p key={id}><strong>{sender}</strong> {message.kind === 'text' ? message.text : emotes[message.emote]}</p>)
+        <p className="chat-message" data-own={sender !== opponent.username} key={id}>
+          <strong>{sender === opponent.username ? sender : 'Bạn'}</strong>
+          {message.kind === 'text' ? message.text : emotes[message.emote]}
+        </p>)
         : <p>Chưa có tin nhắn.</p>}
     </div>
     <div className="chat-emotes">{Object.entries(emotes).map(([key, label]) =>
@@ -250,7 +253,7 @@ function Chat({ room, disabled, send }: { room: RoomSnapshot; disabled: boolean;
         type: 'chat', message: { kind: 'emote', emote: key as keyof typeof emotes },
       })}>{label}</button>)}</div>
     <form onSubmit={submit} className="chat-form">
-      <input aria-label="Tin nhắn" maxLength={200} value={text} onChange={(event) => setText(event.target.value)} />
+      <input aria-label="Tin nhắn" placeholder="Nhắn cho đối thủ…" maxLength={200} value={text} onChange={(event) => setText(event.target.value)} />
       <button type="submit" disabled={disabled || !text.trim()}>Gửi</button>
     </form>
   </section>
@@ -261,6 +264,7 @@ function MatchView({ room, game, received, connected, busy, send, tell, lan }: {
   room: RoomSnapshot; game: GameState; received: number; connected: boolean; busy: boolean; send: Send; tell: (message: string) => void;
 }) {
   const { theme, confirmTouch, sound } = useMatch()
+  const opponent = room.role === 'first' ? room.players.second : room.role === 'second' ? room.players.first : null
   const [share, setShare] = useState<GameRecord | null>(null)
   const [recap, setRecap] = useState(false)
   const [review, setReview] = useState<ReviewStart | null>(null)
@@ -342,7 +346,7 @@ function MatchView({ room, game, received, connected, busy, send, tell, lan }: {
       {share && <ChallengeShare record={share} close={() => setShare(null)} />}
       {recap && <MatchRecap game={game} theme={theme} result={statusText(room, game)} close={() => setRecap(false)} />}
       {review && <PostgameReview {...review} difficulty="tactical" close={() => setReview(null)} />}
-      <Chat room={room} disabled={!connected || busy} send={send} />
+      {opponent && <Chat room={room} opponent={opponent.profile} disabled={!connected || busy} send={send} />}
     </aside>
   </div>
 }
