@@ -12,8 +12,7 @@ import { ChallengeShare } from './challenge'
 import { MatchRecap } from './match-recap'
 import type { GameRecord } from '@caro/shared-types'
 import { BoardCanvas } from './board-canvas'
-import { useLanLink } from './lan-link'
-import { AccountLink, WifiLink } from './site-links'
+import { AccountLink } from './site-links'
 import { SettingsDialog, SetupDialog, difficultyLabels, ruleLabels } from './dialogs'
 import { playStone, unlockAudio } from './audio'
 import { dispatch, historyMove, preferences, start, tell, useHint, useMatch } from './model'
@@ -63,8 +62,6 @@ function Player({ game, seat, label, className }: { game: GameState; seat: Seat;
 }
 
 export function App({ openOnline }: { openOnline?: (() => void) | undefined }) {
-  const { lan, lanUrl } = useLanLink()
-  const wifiHref = lan ? '?lan=1' : lanUrl
   const { game, timeline, mode, difficulty, ready, theme, sound, confirmTouch, hintsUsed, storageError, notice } = useMatch()
   const [share, setShare] = useState<GameRecord | null>(null)
   const [recap, setRecap] = useState(false)
@@ -241,7 +238,6 @@ export function App({ openOnline }: { openOnline?: (() => void) | undefined }) {
       <a className="brand" href="./" aria-label="Caro Omni"><span aria-hidden="true">⌗</span>Caro <b>Omni</b></a>
       <div className="bar-controls">
         {openOnline && <button type="button" onClick={openOnline}>Chơi online</button>}
-        {openOnline && wifiHref && <WifiLink href={wifiHref} />}
         {openOnline && <AccountLink />}
         <button type="button" disabled={!ready} onClick={toggleSound} aria-pressed={sound} aria-label={sound ? 'Tắt tiếng' : 'Bật tiếng'}>{sound ? 'Âm thanh bật' : 'Âm thanh tắt'}</button>
         <button type="button" disabled={!ready} onClick={() => setDialog('settings')}>Cài đặt</button>

@@ -76,18 +76,6 @@ button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible
   background: transparent; color: var(--dim); text-decoration: none; white-space: nowrap;
 }
 .bar-link:hover, .bar-link:focus-visible { background: var(--soft); color: var(--txt); }
-.bar-link.bar-wifi { gap: 6px; background: var(--paper); color: var(--txt); }
-.bar-link.bar-wifi:hover, .bar-link.bar-wifi:focus-visible { background: var(--soft); border-color: var(--dim); }
-.wifi-icon {
-  position: relative; flex: 0 0 16px; height: 16px;
-  background: radial-gradient(circle at 50% 78%, currentColor 0 1px, transparent 1.5px);
-}
-.wifi-icon::before, .wifi-icon::after {
-  content: ''; position: absolute; left: 50%; transform: translateX(-50%);
-  border: solid 1.5px transparent; border-top-color: currentColor; border-radius: 50%;
-}
-.wifi-icon::before { width: 16px; height: 16px; top: 2px; }
-.wifi-icon::after { width: 9px; height: 9px; top: 6px; }
 .bar-link.bar-account {
   width: 40px; height: 40px; padding: 3px; border-radius: 50%;
   background: var(--paper); color: var(--accent);

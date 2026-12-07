@@ -150,7 +150,7 @@ Kết nối hai thiết bị vào cùng Wi-Fi. Chạy `pnpm dev:lan` trên máy 
 
 Người được mời nhập mật khẩu nếu chủ phòng đã đặt, rồi chọn **Vào chơi**. Giữ máy chủ chạy trong suốt ván.
 
-Máy chủ LAN dùng phiên khách và lưu phòng trong bộ nhớ nên chơi được khi Wi-Fi mất Internet. Nếu cần chọn IPv4 hoặc cổng khác, đặt `CARO_LAN_IP` và `CARO_LAN_PORT` (mặc định 4193). Đặt `CARO_LAN_URL` trên máy chủ web chính để hiện nút **Chơi qua Wi-Fi** và để QR thử thách dùng địa chỉ đó mặc định.
+Máy chủ LAN dùng phiên khách và lưu phòng trong bộ nhớ nên chơi được khi Wi-Fi mất Internet. Nếu cần chọn IPv4 hoặc cổng khác, đặt `CARO_LAN_IP` và `CARO_LAN_PORT` (mặc định 4193). Đặt `CARO_LAN_URL` trên máy chủ web chính để QR thử thách dùng địa chỉ đó mặc định.
 
 ## Chiến thuật, Cao thủ và Đại kiện tướng trên GPU
 

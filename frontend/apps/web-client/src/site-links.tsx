@@ -1,13 +1,6 @@
 import { useEffect, useState } from 'react'
 import { accountAvatarSchema, accountResponseSchema } from '@caro/shared-types/online'
 
-export function WifiLink({ href }: { href: string }) {
-  return <a className="bar-link bar-wifi" href={href}>
-    <span className="wifi-icon" aria-hidden="true" />
-    Chơi qua Wi-Fi
-  </a>
-}
-
 export function AccountLink() {
   const [initial, setInitial] = useState('')
   const [avatar, setAvatar] = useState<string | null>(null)

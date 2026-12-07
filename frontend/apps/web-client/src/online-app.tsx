@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import type { GameState, Point } from '@caro/game-core'
 import { useLanLink } from './lan-link'
-import { AccountLink, WifiLink } from './site-links'
+import { AccountLink } from './site-links'
 import { ChallengeShare } from './challenge'
 import { MatchRecap } from './match-recap'
 import type { GameRecord, Seat, Stone } from '@caro/shared-types'
@@ -353,7 +353,7 @@ function MatchView({ room, game, received, connected, busy, send, tell, lan }: {
 }
 
 export default function OnlineApp({ exit }: { exit: () => void }) {
-  const { lan, lanUrl } = useLanLink()
+  const { lan } = useLanLink()
   const theme = useMatch((model) => model.theme)
   const { state, status, notice, send, tell, busy, retry } = useOnline()
   const online = status === 'connected'
@@ -374,7 +374,6 @@ export default function OnlineApp({ exit }: { exit: () => void }) {
       <button type="button" className="online-brand" onClick={goOffline} aria-label="Caro Omni">⌗ Caro Omni</button>
       <div className="bar-controls">
         {lan && <span className="connection-status">Wi-Fi nội bộ</span>}
-        {!room && lanUrl && <WifiLink href={lanUrl} />}
         <span className="connection-status" data-connected={online} role="status">{name}</span>
         {!lan && !room && !state?.sync.queued && <AccountLink />}
         <button type="button" onClick={goOffline}>Chơi offline</button>
