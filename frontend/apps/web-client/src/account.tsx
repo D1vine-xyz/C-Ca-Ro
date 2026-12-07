@@ -67,43 +67,46 @@ export default function AccountPage() {
   back.searchParams.delete('account')
   const registering = mode === 'register'
   const passwordType = visiblePassword ? 'text' : 'password'
-  return <main className="auth-page">
-    <div className="auth-card">
-      <div className="auth-art">
-        <div className="auth-wordmark">Caro <i>Omni</i></div>
-      </div>
-      <div className="auth-content">
-        <a className="auth-back" href={back.href}><span aria-hidden="true">←</span> Về bàn cờ</a>
-        <section className="auth-panel" aria-labelledby="auth-title">
-          <h1 id="auth-title">{account ? account.username : registering ? 'Đăng ký' : 'Đăng nhập'}</h1>
-          <form className="auth-form" key={account ? 'account' : mode} onSubmit={event => void submit(event)}>
-            {account ? <p>{account.email}</p> : <>
-              {registering && <label>Tên người chơi<input name="username" autoComplete="nickname" minLength={3} maxLength={32} required placeholder="3–32 chữ, số hoặc dấu gạch" /></label>}
-              <label>Email<input name="email" type="email" autoComplete="email" maxLength={254} required placeholder="ban@example.com" /></label>
-              <div>
-                <div className="auth-password-label">
-                  <label htmlFor="auth-password">Mật khẩu</label>
-                  <button type="button" className="auth-link" aria-pressed={visiblePassword} onClick={() => setVisiblePassword(!visiblePassword)}>
-                    {visiblePassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
-                  </button>
-                </div>
+  return <div className="auth-page">
+    <header className="auth-header">
+      <div className="brand auth-brand"><span aria-hidden="true">⌗</span>Caro <b>Omni</b></div>
+      <a className="auth-back" href={back.href}><span aria-hidden="true">←</span> Về bàn cờ</a>
+    </header>
+    <main className="auth-layout">
+      <section className="auth-panel" aria-labelledby="auth-title">
+        <h1 id="auth-title">{account ? 'Tài khoản' : registering ? 'Đăng ký' : 'Đăng nhập'}</h1>
+        <form className="auth-form" key={account ? 'account' : mode} onSubmit={event => void submit(event)}>
+          {account ? <dl className="auth-details">
+            <div><dt>Tên người chơi</dt><dd>{account.username}</dd></div>
+            <div><dt>Email</dt><dd>{account.email}</dd></div>
+          </dl> : <>
+            {registering && <label>Tên người chơi<input name="username" autoComplete="nickname" minLength={3} maxLength={32} required /></label>}
+            <label>Email<input name="email" type="email" autoComplete="email" maxLength={254} required placeholder="ban@example.com" /></label>
+            <div>
+              <label htmlFor="auth-password">Mật khẩu</label>
+              <div className="auth-password">
                 <input id="auth-password" name="password" type={passwordType} autoComplete={registering ? 'new-password' : 'current-password'}
-                  minLength={registering ? 8 : 1} maxLength={128} required placeholder={registering ? 'Ít nhất 8 ký tự' : 'Nhập mật khẩu'} />
+                  minLength={registering ? 8 : 1} maxLength={128} required placeholder={registering ? 'Ít nhất 8 ký tự' : undefined} />
+                <button type="button" className="auth-link" aria-label={visiblePassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                  aria-controls="auth-password" onClick={() => setVisiblePassword(!visiblePassword)}>
+                  {visiblePassword ? 'Ẩn' : 'Hiện'}
+                </button>
               </div>
-              {registering && <label>Nhập lại mật khẩu<input name="confirm" type={passwordType} autoComplete="new-password" required placeholder="Nhập lại mật khẩu vừa chọn" /></label>}
-            </>}
-            <button type="submit" disabled={busy} className="auth-submit">{account ? 'Đăng xuất' : registering ? 'Tạo tài khoản' : 'Đăng nhập'} <span aria-hidden="true">→</span></button>
-          </form>
-          {notice && <p role="status" className="auth-notice">{notice}</p>}
-          {!account && <p className="auth-switch">{registering ? 'Đã có tài khoản?' : 'Chưa có tài khoản?'}{' '}
-            <button type="button" className="auth-link" disabled={busy} onClick={() => {
-              setMode(registering ? 'login' : 'register')
-              setNotice('')
-              setVisiblePassword(false)
-            }}>{registering ? 'Đăng nhập' : 'Đăng ký'}</button>
-          </p>}
-        </section>
-      </div>
-    </div>
-  </main>
+            </div>
+            {registering && <label>Nhập lại mật khẩu<input name="confirm" type={passwordType} autoComplete="new-password" maxLength={128} required /></label>}
+          </>}
+          <button type="submit" disabled={busy} className="auth-submit">{account ? 'Đăng xuất' : registering ? 'Tạo tài khoản' : 'Đăng nhập'}</button>
+        </form>
+        {notice && <p role="status" className="auth-notice">{notice}</p>}
+        {!account && <p className="auth-switch">{registering ? 'Đã có tài khoản?' : 'Chưa có tài khoản?'}{' '}
+          <button type="button" className="auth-link" disabled={busy} onClick={() => {
+            setMode(registering ? 'login' : 'register')
+            setNotice('')
+            setVisiblePassword(false)
+          }}>{registering ? 'Đăng nhập' : 'Đăng ký'}</button>
+        </p>}
+      </section>
+      <div className="auth-art" aria-hidden="true" />
+    </main>
+  </div>
 }
