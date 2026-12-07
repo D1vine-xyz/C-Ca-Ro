@@ -38,7 +38,15 @@ describe.skipIf(!url)('accounts in Microsoft SQL Server', () => {
     expect(user).toMatchObject({ id: guestId, username, isGuest: false, wins: 3, eloRating: 1250 })
     expect(user.passwordHash).toBeTruthy()
     expect(user.passwordHash).not.toContain(password)
-    expect((await post('register', { email, username, password })).statusCode).toBe(409)
+    for (const [candidate, fields] of [
+      [{ email, username, password }, ['username', 'email']],
+      [{ email, username: username + '_alt', password }, ['email']],
+      [{ email: 'alt_' + email, username, password }, ['username']],
+    ] as const) {
+      const conflict = await post('register', candidate)
+      expect(conflict.statusCode).toBe(409)
+      expect(conflict.json()).toEqual({ error: 'account-conflict', fields })
+    }
     expect((await post('login', { email, password: 'wrong-password' })).statusCode).toBe(401)
     const loggedIn = await post('login', { email: email.toUpperCase(), password })
     expect(loggedIn.statusCode).toBe(200)

@@ -77,7 +77,15 @@ export function accountRoutes(app: FastifyInstance, db: Database | undefined, re
       })
     } catch (error) {
       if (error && typeof error === 'object' && 'code' in error && [2601,2627].includes(Number(error.code))) {
-        return reply.code(409).send({ error: 'account-conflict' })
+        const [conflict] = await db.query<{ usernameMatch: number; emailMatch: number }>(
+          `SELECT
+            CASE WHEN EXISTS (SELECT 1 FROM dbo.users WHERE username=?) THEN 1 ELSE 0 END AS usernameMatch,
+            CASE WHEN EXISTS (SELECT 1 FROM dbo.users WHERE email=?) THEN 1 ELSE 0 END AS emailMatch`,
+          username, email)
+        const fields: Array<'username' | 'email'> = []
+        if (conflict?.usernameMatch) fields.push('username')
+        if (conflict?.emailMatch) fields.push('email')
+        return reply.code(409).send({ error: 'account-conflict', fields })
       }
       throw error
     }

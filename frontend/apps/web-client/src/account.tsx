@@ -15,6 +15,7 @@ const messages: Record<string, string> = {
   'database-offline': 'Máy chủ tài khoản chưa sẵn sàng.',
 }
 const accountEmail = z.email().max(254)
+const accountError = z.object({ error: z.string(), fields: z.array(z.enum(['username', 'email'])).optional() })
 
 function validateFields(email: string, password: string, registration?: { username: string; confirm: string }): FieldErrors {
   const errors: FieldErrors = {}
@@ -67,6 +68,14 @@ export default function AccountPage() {
     title.current?.focus()
   }, [account, mode])
 
+  function showFieldErrors(form: HTMLFormElement, errors: FieldErrors): boolean {
+    const first = Object.keys(errors)[0]
+    if (!first) return false
+    setFieldErrors(errors)
+    form.querySelector<HTMLInputElement>('[name="' + first + '"]')?.focus()
+    return true
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (busy) return
@@ -83,13 +92,7 @@ export default function AccountPage() {
         username: String(data.get('username') ?? '').trim(),
         confirm: String(data.get('confirm') ?? ''),
       } : undefined
-      const errors = validateFields(body.email, body.password, registration)
-      const first = Object.keys(errors)[0]
-      if (first) {
-        setFieldErrors(errors)
-        form.querySelector<HTMLInputElement>('[name="' + first + '"]')?.focus()
-        return
-      }
+      if (showFieldErrors(form, validateFields(body.email, body.password, registration))) return
       if (registration) {
         body.username = registration.username
         try {
@@ -103,7 +106,13 @@ export default function AccountPage() {
       const response = await fetch('/api/caro/auth/' + action, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
       const payload: unknown = await response.json()
       if (!response.ok) {
-        const result = z.object({ error: z.string() }).safeParse(payload)
+        const result = accountError.safeParse(payload)
+        if (action === 'register' && result.success && result.data.error === 'account-conflict') {
+          const errors: FieldErrors = {}
+          if (result.data.fields?.includes('username')) errors.username = 'Tên này đã được dùng. Hãy chọn tên người chơi khác.'
+          if (result.data.fields?.includes('email')) errors.email = 'Email này đã đăng ký. Hãy đăng nhập hoặc dùng email khác.'
+          if (showFieldErrors(form, errors)) return
+        }
         const text = response.status === 429 ? 'Bạn thử quá nhiều lần. Vui lòng đợi một phút.' :
           (result.success && messages[result.data.error]) || 'Chưa thực hiện được. Hãy thử lại.'
         setNotice({ kind: 'error', text })
@@ -124,6 +133,7 @@ export default function AccountPage() {
   function fieldProps(field: Field) {
     const invalid = !!fieldErrors[field]
     return {
+      readOnly: busy,
       'aria-invalid': invalid || undefined,
       'aria-describedby': invalid ? 'auth-error-' + field : undefined,
       onChange: () => {
