@@ -14,7 +14,7 @@ IF OBJECT_ID(N'dbo.users', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.users (
         id uniqueidentifier NOT NULL PRIMARY KEY,
-        username nvarchar(32) NOT NULL UNIQUE,
+        username nvarchar(32) COLLATE Latin1_General_100_CI_AS_SC NOT NULL CONSTRAINT UQ_users_username UNIQUE,
         tokenHash char(64) NOT NULL UNIQUE,
         isGuest bit NOT NULL DEFAULT 1,
         email nvarchar(254) NULL,
@@ -26,6 +26,44 @@ BEGIN
         createdAt datetime2(3) NOT NULL DEFAULT SYSUTCDATETIME()
     );
     CREATE UNIQUE INDEX UX_users_email ON dbo.users(email) WHERE email IS NOT NULL;
+    CREATE INDEX IX_users_rating ON dbo.users(eloRating DESC, username);
+END;
+
+IF EXISTS (
+    SELECT 1 FROM sys.columns
+    WHERE object_id = OBJECT_ID(N'dbo.users') AND name = N'username'
+      AND collation_name <> N'Latin1_General_100_CI_AS_SC'
+)
+BEGIN
+    -- SQL Server's older collations may compare different emoji as equal.
+    IF EXISTS (
+        SELECT 1 FROM dbo.users WITH (TABLOCKX, HOLDLOCK)
+        GROUP BY username COLLATE Latin1_General_100_CI_AS_SC
+        HAVING COUNT_BIG(*) > 1
+    )
+        THROW 50001, 'Existing usernames conflict under the new collation.', 1;
+
+    DECLARE @usernameConstraint sysname;
+    SELECT @usernameConstraint = constraints.name
+    FROM sys.key_constraints AS constraints
+    JOIN sys.index_columns AS keys
+      ON keys.object_id = constraints.parent_object_id AND keys.index_id = constraints.unique_index_id
+    JOIN sys.columns AS cols ON cols.object_id = keys.object_id AND cols.column_id = keys.column_id
+    WHERE constraints.parent_object_id = OBJECT_ID(N'dbo.users') AND constraints.type = 'UQ'
+      AND keys.key_ordinal = 1 AND cols.name = N'username'
+      AND NOT EXISTS (
+        SELECT 1 FROM sys.index_columns AS other_keys
+        WHERE other_keys.object_id = keys.object_id AND other_keys.index_id = keys.index_id AND other_keys.key_ordinal > 1
+      );
+    IF @usernameConstraint IS NULL
+        THROW 50002, 'The username uniqueness constraint could not be found.', 1;
+
+    DECLARE @dropUsernameConstraint nvarchar(400) =
+        N'ALTER TABLE dbo.users DROP CONSTRAINT ' + QUOTENAME(@usernameConstraint);
+    EXEC sys.sp_executesql @dropUsernameConstraint;
+    DROP INDEX IX_users_rating ON dbo.users;
+    ALTER TABLE dbo.users ALTER COLUMN username nvarchar(32) COLLATE Latin1_General_100_CI_AS_SC NOT NULL;
+    ALTER TABLE dbo.users ADD CONSTRAINT UQ_users_username UNIQUE (username);
     CREATE INDEX IX_users_rating ON dbo.users(eloRating DESC, username);
 END;
 

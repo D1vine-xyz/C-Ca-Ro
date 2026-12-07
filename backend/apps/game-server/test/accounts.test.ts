@@ -58,6 +58,24 @@ describe.skipIf(!url)('accounts in Microsoft SQL Server', () => {
     expect(await session()).toBeNull()
   })
 
+  it('distinguishes player names that differ only by emoji', async () => {
+    const key = randomUUID().slice(0, 12)
+    const password = randomBytes(20).toString('hex')
+    const createdEmails: string[] = []
+    try {
+      for (const [suffix, emoji] of [['cat', '😺'], ['rocket', '🚀']]) {
+        const email = key + '_' + suffix + '@example.test'
+        const username = 'QA ' + key + ' ' + emoji
+        const response = await app.inject({ method: 'POST', url: '/api/caro/auth/register', payload: { email, username, password } })
+        expect(response.statusCode).toBe(201)
+        createdEmails.push(email)
+        expect(accountResponseSchema.parse(response.json()).account).toEqual({ email, username })
+      }
+    } finally {
+      for (const email of createdEmails) await repo.database?.query('DELETE FROM dbo.users WHERE email=?', email)
+    }
+  })
+
   it('records ranked results once and stores a draw without a winner', async () => {
     const db = repo.database!
     const makeGuest = () => {
