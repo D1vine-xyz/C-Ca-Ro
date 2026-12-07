@@ -1,4 +1,4 @@
-import { cherryBlossoms, registrationMarks, woodGrain, notebookPaper, nightSky } from './surfaces.js'
+import { oceanWaves, cherryBlossoms, registrationMarks, woodGrain, notebookPaper, nightSky } from './surfaces.js'
 
 export const classicThemes = ['midnight', 'notebook', 'goban', 'minimal'] as const
 export const seasonalThemes = ['spring', 'summer', 'autumn', 'winter'] as const
@@ -59,7 +59,8 @@ export const themes: Record<ThemeName, BoardTheme> = {
     first: '#a52c69', second: '#206450', firstShade: '#d082ab', secondShade: '#72a891', marks: 'ink',
   },
   summer: {
-    ...monochrome,
+    base: '#104053', border: '#326979', grid: '#467985', labelColor: '#c1e4e0', accent: '#a2f5dd',
+    surface: { wash: '#1b596a', draw: oceanWaves },
     label: 'Hè biển xanh',
     first: '#83f9e3', second: '#ffd096', firstShade: '#329e95', secondShade: '#db874f', marks: 'ink', pieceOutline: '#525252',
   },

@@ -140,3 +140,33 @@ export function cherryBlossoms(ctx: CanvasRenderingContext2D): void {
   blossom(ctx, 13, 20, 1.12, .28)
   blossom(ctx, 32, 10, .66, -.45)
 }
+
+export function oceanWaves(ctx: CanvasRenderingContext2D): void {
+  // Offset rows of scallops form a seigaiha wave along the lower shoreline.
+  ctx.lineWidth = 1.5
+  for (let row = 0; row < 3; row++) {
+    const y = 559 + row * 23
+    const offset = row % 2 === 0 ? 0 : 25
+    for (let x = offset - 50; x <= 650; x += 50) {
+      ctx.strokeStyle = row === 0 ? '#7ec8cb1c' : '#95e3de50'
+      ctx.fillStyle = row === 0 ? '#35798624' : '#205766'
+      ctx.beginPath()
+      ctx.arc(x, y, 25, Math.PI, Math.PI * 2)
+      ctx.fill()
+      for (const radius of [9, 17, 25]) {
+        ctx.beginPath()
+        ctx.arc(x, y, radius, Math.PI, Math.PI * 2)
+        ctx.stroke()
+      }
+    }
+  }
+  ctx.strokeStyle = '#bbefdf66'
+  for (let line = 0; line < 3; line++) {
+    const y = 11 + line * 5
+    ctx.beginPath()
+    ctx.moveTo(484 + line * 11, y)
+    ctx.bezierCurveTo(515, y - 7, 537, y + 8, 559, y)
+    ctx.bezierCurveTo(574, y - 4, 593, y + 2, 605, y - 6)
+    ctx.stroke()
+  }
+}
