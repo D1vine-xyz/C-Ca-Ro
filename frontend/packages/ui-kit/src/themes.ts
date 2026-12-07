@@ -1,9 +1,9 @@
 import { snowCrystals, mapleLeaves, oceanWaves, cherryBlossoms, registrationMarks, woodGrain, notebookPaper, nightSky } from './surfaces.js'
-import { eclipsedKeep } from './legend-surfaces.js'
+import { eclipsedKeep, roadwornShield } from './legend-surfaces.js'
 
 export const classicThemes = ['midnight', 'notebook', 'goban', 'minimal'] as const
 export const seasonalThemes = ['spring', 'summer', 'autumn', 'winter'] as const
-export const legendThemes = ['eclipse'] as const
+export const legendThemes = ['eclipse', 'knight'] as const
 export const themeNames = [...classicThemes, ...seasonalThemes, ...legendThemes] as const
 export type ThemeName = typeof themeNames[number]
 
@@ -36,6 +36,11 @@ export const themes: Record<ThemeName, BoardTheme> = {
     base: '#1a1624', border: '#61485c', grid: '#59485f', labelColor: '#cdb9ce', accent: '#f0cf97',
     surface: { wash: '#3a273e', draw: eclipsedKeep }, label: 'Hắc Nguyệt',
     first: '#dec0ff', second: '#ffb593', firstShade: '#ac84c7', secondShade: '#d78c71', marks: 'ink',
+  },
+  knight: {
+    base: '#ac9c83', border: '#766853', grid: '#8b7c66', labelColor: '#44392e', accent: '#493724',
+    surface: { wash: '#dbceb4', draw: roadwornShield }, label: 'Kỵ Sĩ Phong Trần',
+    first: '#183e50', second: '#873b24', firstShade: '#466571', secondShade: '#a16a4d', marks: 'ink',
   },
   midnight: {
     base: '#101827', border: '#304353', grid: '#38505a', labelColor: '#a9c7cb', accent: '#8dedcf',

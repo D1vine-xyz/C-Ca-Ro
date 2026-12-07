@@ -48,3 +48,68 @@ export function eclipsedKeep(ctx: CanvasRenderingContext2D): void {
   }
   ctx.restore()
 }
+
+export function roadwornShield(ctx: CanvasRenderingContext2D): void {
+  // Shallow gouges catch the light on the edges of the steel plate.
+  ctx.lineWidth = .8
+  for (let nick = 0; nick < 65; nick++) {
+    const along = (nick * 157) % 600
+    const inset = 3 + (nick * 19) % 35
+    const length = 3 + (nick * 7) % 23
+    const x = nick % 2 === 0 ? along : 600 - along
+    const y = nick % 3 === 0 ? inset : 600 - inset
+    ctx.strokeStyle = nick % 4 === 0 ? '#f9e3b982' : '#705f4e4a'
+    ctx.beginPath()
+    ctx.moveTo(x, y)
+    ctx.lineTo(x + length, y - length * .36)
+    ctx.stroke()
+  }
+  ctx.strokeStyle = '#736151aa'
+  ctx.lineWidth = .85
+  ctx.strokeRect(4.5, 4.5, 591, 591)
+
+  const dust = ctx.createRadialGradient(36, 590, 2, 36, 590, 145)
+  dust.addColorStop(0, '#aa815154')
+  dust.addColorStop(1, '#aa815100')
+  ctx.fillStyle = dust
+  ctx.fillRect(0, 444, 182, 156)
+
+  // Frayed tails and a faded pale stripe on the campaign pennant.
+  ctx.fillStyle = '#865b47'
+  ctx.fill(new Path2D('M6 0 H25 L24 34 21 31 20 41 16 33 10 44 10 34 6 38 Z'))
+  ctx.fillStyle = '#d7bc95'
+  ctx.fill(new Path2D('M12 0 H16 L15 31 12 35 Z'))
+
+  ctx.save()
+  ctx.translate(572, 564)
+  ctx.rotate(-.12)
+  const shield = new Path2D('M-22 -20 Q-9 -19 0 -25 Q9 -19 22 -20 L20 0 Q17 17 0 26 Q-17 17 -20 0 Z')
+  const steel = ctx.createLinearGradient(-22, -18, 22, 23)
+  steel.addColorStop(0, '#d9cbb1')
+  steel.addColorStop(.4, '#968d78')
+  steel.addColorStop(1, '#6e7168')
+  ctx.fillStyle = steel
+  ctx.fill(shield)
+  ctx.strokeStyle = '#655e50'
+  ctx.lineWidth = 1.8
+  ctx.stroke(shield)
+  ctx.save()
+  ctx.clip(shield)
+  ctx.fillStyle = '#935845'
+  ctx.fillRect(-22, -26, 22, 54)
+  ctx.fillStyle = '#dfca94'
+  ctx.fill(new Path2D('M-22 1 L0 -12 22 1 V8 L0 -5 -22 8 Z'))
+  ctx.strokeStyle = '#f0dfc07a'
+  ctx.lineWidth = 1
+  ctx.stroke(new Path2D('M0 -25 V25 M-14 8 l8 -5 M6 -7 l10 -6 M-8 14 l5 -3'))
+  ctx.restore()
+  for (const [x, y] of [[-17,-15],[17,-15],[0,19]] as const) {
+    ctx.fillStyle = '#675d50'
+    ctx.beginPath()
+    ctx.arc(x, y, 1.7, 0, 2 * Math.PI)
+    ctx.fill()
+    ctx.fillStyle = '#ddcba6'
+    ctx.fillRect(x - .7, y - .9, 1.2, .8)
+  }
+  ctx.restore()
+}

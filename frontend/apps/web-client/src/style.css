@@ -32,6 +32,9 @@ button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible
 .app[data-theme="eclipse"] {
   --x: #dec0ff; --o: #ffb593; --stone-paper: #271d30; --stone-outline: #513c55;
 }
+.app[data-theme="knight"] {
+  --x: #183e50; --o: #873b24;
+}
 .app[data-theme="notebook"] {
   --x: #2158b7; --o: #bc2d48;
 }
