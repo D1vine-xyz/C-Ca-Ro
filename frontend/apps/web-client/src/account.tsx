@@ -7,17 +7,36 @@ import './account.css'
 type Account = z.infer<typeof accountResponseSchema>['account']
 type Notice = { kind: 'error' | 'success'; text: string }
 type Field = 'username' | 'email' | 'password' | 'confirm'
+type FieldErrors = Partial<Record<Field, string>>
 const messages: Record<string, string> = {
   'invalid-input': 'Kiểm tra lại email, tên người chơi và mật khẩu.',
   'invalid-login': 'Email hoặc mật khẩu chưa đúng.',
   'account-conflict': 'Email hoặc tên người chơi đã được sử dụng.',
   'database-offline': 'Máy chủ tài khoản chưa sẵn sàng.',
 }
-const invalidFields: Record<Field, string> = {
-  username: 'Nhập tên người chơi từ 3 đến 32 ký tự.',
-  email: 'Nhập địa chỉ email hợp lệ.',
-  password: 'Nhập mật khẩu.',
-  confirm: 'Nhập lại mật khẩu.',
+const accountEmail = z.email().max(254)
+
+function validateFields(email: string, password: string, registration?: { username: string; confirm: string }): FieldErrors {
+  const errors: FieldErrors = {}
+  if (registration) {
+    if (registration.username.length < 3 || registration.username.length > 32) {
+      errors.username = 'Tên người chơi cần từ 3 đến 32 ký tự.'
+    } else if (!/^[\p{L}\p{N}_-]+$/u.test(registration.username)) {
+      errors.username = 'Tên chỉ được dùng chữ cái, chữ số, dấu _ hoặc -. Không dùng dấu cách.'
+    } else if (/^guest_/i.test(registration.username)) {
+      errors.username = 'Tên người chơi không được bắt đầu bằng Guest_.'
+    }
+  }
+  if (!email) errors.email = 'Nhập địa chỉ email.'
+  else if (!accountEmail.safeParse(email).success) errors.email = 'Nhập email đầy đủ, ví dụ ban@example.com.'
+  if (!password) errors.password = 'Nhập mật khẩu.'
+  else if (registration && password.length < 8) errors.password = 'Mật khẩu cần ít nhất 8 ký tự.'
+  else if (password.length > 128) errors.password = 'Mật khẩu được tối đa 128 ký tự.'
+  if (registration) {
+    if (!registration.confirm) errors.confirm = 'Nhập lại mật khẩu.'
+    else if (registration.confirm !== password) errors.confirm = 'Hai mật khẩu chưa khớp.'
+  }
+  return errors
 }
 
 export default function AccountPage() {
@@ -25,7 +44,7 @@ export default function AccountPage() {
   const [mode, setMode] = useState<'login' | 'register'>('login')
   const [phase, setPhase] = useState<'checking' | 'ready' | 'submitting'>('checking')
   const [notice, setNotice] = useState<Notice | null>(null)
-  const [fieldError, setFieldError] = useState<{ field: Field; text: string } | null>(null)
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
   const [visiblePassword, setVisiblePassword] = useState(false)
   const title = useRef<HTMLHeadingElement>(null)
   const focusTitle = useRef(false)
@@ -52,36 +71,27 @@ export default function AccountPage() {
     event.preventDefault()
     if (busy) return
     setNotice(null)
-    setFieldError(null)
+    setFieldErrors({})
     const form = event.currentTarget
     const data = new FormData(form)
     const action = account ? 'logout' : mode
     const body: Record<string, string> = {}
     if (!account) {
-      const invalid = form.querySelector<HTMLInputElement>('input:invalid')
-      if (invalid) {
-        const field = invalid.name as Field
-        const text = field === 'password' && invalid.validity.tooShort
-          ? 'Mật khẩu cần ít nhất 8 ký tự.'
-          : invalidFields[field]
-        setFieldError({ field, text })
-        invalid.focus()
-        return
-      }
       body.email = String(data.get('email') ?? '').trim()
       body.password = String(data.get('password') ?? '')
-      if (mode === 'register') {
-        body.username = String(data.get('username') ?? '').trim()
-        if (body.username.length < 3 || !/^[\p{L}\p{N}_-]+$/u.test(body.username) || /^guest_/i.test(body.username)) {
-          setFieldError({ field: 'username', text: 'Dùng 3–32 chữ cái, chữ số, dấu gạch dưới hoặc dấu gạch ngang. Tên không được bắt đầu bằng Guest_.' })
-          form.querySelector<HTMLInputElement>('[name="username"]')?.focus()
-          return
-        }
-        if (body.password !== data.get('confirm')) {
-          setFieldError({ field: 'confirm', text: 'Hai mật khẩu chưa khớp.' })
-          form.querySelector<HTMLInputElement>('[name="confirm"]')?.focus()
-          return
-        }
+      const registration = mode === 'register' ? {
+        username: String(data.get('username') ?? '').trim(),
+        confirm: String(data.get('confirm') ?? ''),
+      } : undefined
+      const errors = validateFields(body.email, body.password, registration)
+      const first = Object.keys(errors)[0]
+      if (first) {
+        setFieldErrors(errors)
+        form.querySelector<HTMLInputElement>('[name="' + first + '"]')?.focus()
+        return
+      }
+      if (registration) {
+        body.username = registration.username
         try {
           const token = sessionStorage.getItem('caro-online-guest')
           if (token) body.guestToken = token
@@ -112,19 +122,25 @@ export default function AccountPage() {
   }
 
   function fieldProps(field: Field) {
-    const invalid = fieldError?.field === field
+    const invalid = !!fieldErrors[field]
     return {
       'aria-invalid': invalid || undefined,
-      'aria-describedby': invalid ? 'auth-field-error' : undefined,
+      'aria-describedby': invalid ? 'auth-error-' + field : undefined,
       onChange: () => {
-        if (invalid || (field === 'password' && fieldError?.field === 'confirm')) setFieldError(null)
+        if (!invalid && !(field === 'password' && fieldErrors.confirm)) return
+        setFieldErrors(errors => {
+          const remaining = { ...errors }
+          delete remaining[field]
+          if (field === 'password') delete remaining.confirm
+          return remaining
+        })
       },
     }
   }
 
   function fieldMessage(field: Field) {
-    return fieldError?.field === field &&
-      <p id="auth-field-error" className="auth-field-error" role="alert">{fieldError.text}</p>
+    return fieldErrors[field] &&
+      <p id={'auth-error-' + field} className="auth-field-error" role="alert">{fieldErrors[field]}</p>
   }
 
   const back = new URL(location.href)
@@ -149,7 +165,8 @@ export default function AccountPage() {
           </dl> : <>
             {registering && <div>
               <label htmlFor="auth-username">Tên người chơi</label>
-              <input id="auth-username" name="username" autoComplete="nickname" minLength={3} maxLength={32} required {...fieldProps('username')} />
+              <input id="auth-username" name="username" autoComplete="nickname" minLength={3} maxLength={32}
+                placeholder="Ví dụ Caro_123" required {...fieldProps('username')} />
               {fieldMessage('username')}
             </div>}
             <div>
@@ -184,7 +201,7 @@ export default function AccountPage() {
             focusTitle.current = true
             setMode(registering ? 'login' : 'register')
             setNotice(null)
-            setFieldError(null)
+            setFieldErrors({})
             setVisiblePassword(false)
           }}>{registering ? 'Đăng nhập' : 'Đăng ký'}</button>
         </p>}
