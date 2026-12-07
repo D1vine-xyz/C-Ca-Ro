@@ -5,7 +5,9 @@ import type { GameRecord } from './index.js'
 export const roomCodeSchema = z.string().trim().toUpperCase().regex(/^[A-Z2-9]{6}$/)
 export const tokenSchema = z.string().regex(/^[A-Za-z0-9_-]{43}$/)
 export const playerNameMaxLength = 32
-export const playerNameSchema = z.string().trim().min(1).max(playerNameMaxLength).regex(/^[^\p{Cc}\p{Zl}\p{Zp}]+$/u)
+export const playerNameSchema = z.string().trim().min(1).max(playerNameMaxLength)
+  .regex(/^[\p{L}\p{M}\p{P}\p{S}\p{Zs}]+$/u)
+  .refine(name => !/[\p{Emoji_Presentation}\uFE0F\u20E3]/u.test(name))
 const millis = z.int().nonnegative()
 const password = z.string().max(64)
 const emotes = ['wave', 'nice', 'thanks', 'gg'] as const

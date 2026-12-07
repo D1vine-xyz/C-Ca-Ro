@@ -25,12 +25,16 @@ describe.skipIf(!url)('accounts in Microsoft SQL Server', () => {
     guestId = guest.profile.id
     await repo.database!.query('UPDATE dbo.users SET eloRating=1250,wins=3 WHERE id=?', guestId)
     const key = randomUUID().slice(0, 8)
-    const username = 'Guest_ Mèo Caro 🐱! ' + key
+    const letters = key.replace(/\d/g, digit => String.fromCharCode(103 + Number(digit)))
+    const username = 'Guest_ Mèo Caro! ' + letters
     const email = 'qa_' + key + '@example.test'
     const password = randomBytes(20).toString('hex')
     const post = (action: string, payload: Record<string, string>, cookie = '') => app.inject({
       method: 'POST', url: '/api/caro/auth/' + action, payload, headers: { cookie },
     })
+    for (const invalidName of ['Caro 123', 'Mèo 🐱', 'Caro ❤️']) {
+      expect((await post('register', { email, username: invalidName, password, guestToken: guest.token })).statusCode).toBe(400)
+    }
     const registered = await post('register', { email, username: ' ' + username + ' ', password, guestToken: guest.token })
     expect(registered.statusCode).toBe(201)
     expect(registered.headers['set-cookie']).toContain('HttpOnly')
@@ -41,7 +45,7 @@ describe.skipIf(!url)('accounts in Microsoft SQL Server', () => {
     expect(user.passwordHash).not.toContain(password)
     for (const [candidate, fields] of [
       [{ email, username, password }, ['username', 'email']],
-      [{ email, username: 'QA_' + key + '_alt', password }, ['email']],
+      [{ email, username: 'QA_' + letters + '_alt', password }, ['email']],
       [{ email: 'alt_' + email, username, password }, ['username']],
     ] as const) {
       const conflict = await post('register', candidate)
@@ -58,21 +62,21 @@ describe.skipIf(!url)('accounts in Microsoft SQL Server', () => {
     expect(await session()).toBeNull()
   })
 
-  it('distinguishes player names that differ only by emoji', async () => {
+  it('keeps previously saved names that differ only by emoji distinct', async () => {
     const key = randomUUID().slice(0, 12)
-    const password = randomBytes(20).toString('hex')
-    const createdEmails: string[] = []
+    const entries = ['😺', '🚀'].map(emoji => ({
+      id: randomUUID(), username: 'QA ' + key + ' ' + emoji, eloRating: 1200, wins: 0, losses: 0, draws: 0,
+    }))
+    const createdIds: string[] = []
     try {
-      for (const [suffix, emoji] of [['cat', '😺'], ['rocket', '🚀']]) {
-        const email = key + '_' + suffix + '@example.test'
-        const username = 'QA ' + key + ' ' + emoji
-        const response = await app.inject({ method: 'POST', url: '/api/caro/auth/register', payload: { email, username, password } })
-        expect(response.statusCode).toBe(201)
-        createdEmails.push(email)
-        expect(accountResponseSchema.parse(response.json()).account).toEqual({ email, username })
+      for (const entry of entries) {
+        const hash = randomBytes(32).toString('hex')
+        await repo.create(entry, hash)
+        createdIds.push(entry.id)
+        expect(await repo.verify(hash)).toEqual(entry)
       }
     } finally {
-      for (const email of createdEmails) await repo.database?.query('DELETE FROM dbo.users WHERE email=?', email)
+      for (const id of createdIds) await repo.database?.query('DELETE FROM dbo.users WHERE id=?', id)
     }
   })
 

@@ -23,7 +23,7 @@ function validateFields(email: string, password: string, registration?: { userna
   if (registration && !playerNameSchema.safeParse(registration.username).success) {
     if (!registration.username) errors.username = 'Nhập tên người chơi.'
     else if (registration.username.length > playerNameMaxLength) errors.username = 'Tên người chơi quá dài.'
-    else errors.username = 'Nhập tên người chơi trên một dòng.'
+    else errors.username = 'Tên có thể dùng chữ, dấu cách và ký tự đặc biệt. Bỏ chữ số và emoji.'
   }
   if (!email) errors.email = 'Nhập địa chỉ email.'
   else if (!accountEmail.safeParse(email).success) errors.email = 'Nhập email đầy đủ, ví dụ ban@example.com.'
@@ -174,7 +174,7 @@ export default function AccountPage() {
             {registering && <div>
               <label htmlFor="auth-username">Tên người chơi</label>
               <input id="auth-username" name="username" autoComplete="nickname" maxLength={playerNameMaxLength}
-                placeholder="Ví dụ Mèo Caro 🐱" required {...fieldProps('username')} />
+                placeholder="Ví dụ Mèo Caro!" required {...fieldProps('username')} />
               {fieldMessage('username')}
             </div>}
             <div>
