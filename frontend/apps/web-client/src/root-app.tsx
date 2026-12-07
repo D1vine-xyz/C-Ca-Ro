@@ -15,6 +15,18 @@ function initialScreen(): boolean {
   try { return sessionStorage.getItem(screenKey) === 'online' } catch { return false }
 }
 
+function clearOnlineScreen(): void {
+  try { sessionStorage.removeItem(screenKey) } catch { /* No stored screen to remove. */ }
+}
+
+function returnHomeAfterRegistration(): void {
+  clearOnlineScreen()
+  const url = new URL(location.href)
+  url.search = ''
+  url.hash = ''
+  location.replace(url.href)
+}
+
 export function RootApp() {
   const [online, setOnline] = useState(initialScreen)
   const [token, setToken] = useState(() => challengeToken(location.hash))
@@ -28,7 +40,7 @@ export function RootApp() {
     setOnline(true)
   }
   function leaveOnline(): void {
-    try { sessionStorage.removeItem(screenKey) } catch { /* No stored screen to remove. */ }
+    clearOnlineScreen()
     const url = new URL(location.href)
     url.searchParams.delete('room')
     url.searchParams.delete('lan')
@@ -37,7 +49,9 @@ export function RootApp() {
   }
   if (token !== null) return <ChallengePage key={token} token={token} />
   if (!cudaOrigin && new URLSearchParams(location.search).has('account')) {
-    return <Suspense fallback={<main className="app">Đang mở tài khoản…</main>}><AccountPage /></Suspense>
+    return <Suspense fallback={<main className="app">Đang mở tài khoản…</main>}>
+      <AccountPage onRegistered={returnHomeAfterRegistration} />
+    </Suspense>
   }
   return online
     ? <Suspense fallback={<main className="app online-loading">Đang mở sảnh online…</main>}><OnlineApp exit={leaveOnline} /></Suspense>

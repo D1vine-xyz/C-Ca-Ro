@@ -37,7 +37,7 @@ function validateFields(email: string, password: string, registration?: { userna
   return errors
 }
 
-export default function AccountPage() {
+export default function AccountPage({ onRegistered }: { onRegistered: () => void }) {
   const theme = useMatch(state => state.theme)
   const [account, setAccount] = useState<Account>(null)
   const [mode, setMode] = useState<'login' | 'register'>('login')
@@ -117,12 +117,20 @@ export default function AccountPage() {
         return
       }
       const nextAccount = accountResponseSchema.parse(payload).account
+      if (action === 'register' && !nextAccount) {
+        setNotice({ kind: 'error', text: 'Máy chủ chưa xác nhận tài khoản mới. Hãy thử đăng nhập.' })
+        return
+      }
+      try { sessionStorage.removeItem('caro-online-guest') } catch { /* Current session uses its cookie. */ }
+      if (action === 'register') {
+        onRegistered()
+        return
+      }
       focusTitle.current = true
       setAccount(nextAccount)
-      try { sessionStorage.removeItem('caro-online-guest') } catch { /* Current session uses its cookie. */ }
       setMode('login')
       setVisiblePassword(false)
-      const text = action === 'logout' ? 'Đã đăng xuất.' : action === 'register' ? 'Đã tạo tài khoản.' : 'Đã đăng nhập.'
+      const text = action === 'logout' ? 'Đã đăng xuất.' : 'Đã đăng nhập.'
       setNotice({ kind: 'success', text })
     } catch { setNotice({ kind: 'error', text: 'Không liên lạc được với máy chủ tài khoản.' }) }
     finally { setPhase('ready') }
