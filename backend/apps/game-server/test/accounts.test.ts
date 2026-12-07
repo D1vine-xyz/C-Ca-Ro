@@ -24,13 +24,14 @@ describe.skipIf(!url)('accounts in Microsoft SQL Server', () => {
     const guest = guestTicketSchema.parse((await app.inject({ method: 'POST', url: '/api/caro/guest' })).json())
     guestId = guest.profile.id
     await repo.database!.query('UPDATE dbo.users SET eloRating=1250,wins=3 WHERE id=?', guestId)
-    const username = 'QA_' + randomUUID().slice(0, 8)
-    const email = username.toLowerCase() + '@example.test'
+    const key = randomUUID().slice(0, 8)
+    const username = 'Guest_ Mèo Caro 🐱! ' + key
+    const email = 'qa_' + key + '@example.test'
     const password = randomBytes(20).toString('hex')
     const post = (action: string, payload: Record<string, string>, cookie = '') => app.inject({
       method: 'POST', url: '/api/caro/auth/' + action, payload, headers: { cookie },
     })
-    const registered = await post('register', { email, username, password, guestToken: guest.token })
+    const registered = await post('register', { email, username: ' ' + username + ' ', password, guestToken: guest.token })
     expect(registered.statusCode).toBe(201)
     expect(registered.headers['set-cookie']).toContain('HttpOnly')
     const [user] = await repo.database!.query<{passwordHash:string}>('SELECT LOWER(CONVERT(char(36),id)) AS id,username,isGuest,wins,eloRating,passwordHash FROM dbo.users WHERE email=?', email)
@@ -40,7 +41,7 @@ describe.skipIf(!url)('accounts in Microsoft SQL Server', () => {
     expect(user.passwordHash).not.toContain(password)
     for (const [candidate, fields] of [
       [{ email, username, password }, ['username', 'email']],
-      [{ email, username: username + '_alt', password }, ['email']],
+      [{ email, username: 'QA_' + key + '_alt', password }, ['email']],
       [{ email: 'alt_' + email, username, password }, ['username']],
     ] as const) {
       const conflict = await post('register', candidate)

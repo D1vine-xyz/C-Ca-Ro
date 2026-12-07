@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { z } from 'zod'
-import { accountResponseSchema } from '@caro/shared-types/online'
+import { accountResponseSchema, playerNameMaxLength, playerNameSchema } from '@caro/shared-types/online'
 import './account.css'
 
 type Account = z.infer<typeof accountResponseSchema>['account']
@@ -19,14 +19,10 @@ const accountError = z.object({ error: z.string(), fields: z.array(z.enum(['user
 
 function validateFields(email: string, password: string, registration?: { username: string; confirm: string }): FieldErrors {
   const errors: FieldErrors = {}
-  if (registration) {
-    if (registration.username.length < 3 || registration.username.length > 32) {
-      errors.username = 'Tên người chơi cần từ 3 đến 32 ký tự.'
-    } else if (!/^[\p{L}\p{N}_-]+$/u.test(registration.username)) {
-      errors.username = 'Tên chỉ được dùng chữ cái, chữ số, dấu _ hoặc -. Không dùng dấu cách.'
-    } else if (/^guest_/i.test(registration.username)) {
-      errors.username = 'Tên người chơi không được bắt đầu bằng Guest_.'
-    }
+  if (registration && !playerNameSchema.safeParse(registration.username).success) {
+    if (!registration.username) errors.username = 'Nhập tên người chơi.'
+    else if (registration.username.length > playerNameMaxLength) errors.username = 'Tên người chơi quá dài.'
+    else errors.username = 'Nhập tên người chơi trên một dòng.'
   }
   if (!email) errors.email = 'Nhập địa chỉ email.'
   else if (!accountEmail.safeParse(email).success) errors.email = 'Nhập email đầy đủ, ví dụ ban@example.com.'
@@ -175,8 +171,8 @@ export default function AccountPage() {
           </dl> : <>
             {registering && <div>
               <label htmlFor="auth-username">Tên người chơi</label>
-              <input id="auth-username" name="username" autoComplete="nickname" minLength={3} maxLength={32}
-                placeholder="Ví dụ Caro_123" required {...fieldProps('username')} />
+              <input id="auth-username" name="username" autoComplete="nickname" maxLength={playerNameMaxLength}
+                placeholder="Ví dụ Mèo Caro 🐱" required {...fieldProps('username')} />
               {fieldMessage('username')}
             </div>}
             <div>

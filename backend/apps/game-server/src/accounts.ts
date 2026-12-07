@@ -4,12 +4,12 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import { z } from 'zod'
 import type { Database } from './database.js'
 import type { Guest } from '@caro/shared-types/online'
-import { tokenSchema } from '@caro/shared-types/online'
+import { playerNameSchema, tokenSchema } from '@caro/shared-types/online'
 
 const week = 7 * 24 * 60 * 60
 const login = z.strictObject({ email: z.email().max(254).transform(s => s.toLowerCase()), password: z.string().min(1).max(128) })
 const register = login.extend({
-  username: z.string().trim().min(3).max(32).regex(/^[\p{L}\p{N}_-]+$/u).refine(s => !/^guest_/i.test(s)),
+  username: playerNameSchema,
   password: z.string().min(8).max(128), guestToken: tokenSchema.optional(),
 })
 const randomToken = () => randomBytes(32).toString('base64url')

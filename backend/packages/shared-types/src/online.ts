@@ -4,6 +4,8 @@ import type { GameRecord } from './index.js'
 
 export const roomCodeSchema = z.string().trim().toUpperCase().regex(/^[A-Z2-9]{6}$/)
 export const tokenSchema = z.string().regex(/^[A-Za-z0-9_-]{43}$/)
+export const playerNameMaxLength = 32
+export const playerNameSchema = z.string().trim().min(1).max(playerNameMaxLength).regex(/^[^\p{Cc}\p{Zl}\p{Zp}]+$/u)
 const millis = z.int().nonnegative()
 const password = z.string().max(64)
 const emotes = ['wave', 'nice', 'thanks', 'gg'] as const
@@ -12,7 +14,7 @@ export const onlineConfigSchema = gameConfigSchema.omit({ randomSeed: true }).ex
   board: z.strictObject({ kind: z.literal('fixed'), size: z.literal([15, 19, 20]) }),
 })
 export const guestSchema = z.strictObject({
-  id: z.uuid(), username: z.string().min(1).max(32), eloRating: z.int(),
+  id: z.uuid(), username: z.string().min(1).max(playerNameMaxLength), eloRating: z.int(),
   wins: z.int().nonnegative(), losses: z.int().nonnegative(), draws: z.int().nonnegative(),
 })
 export const guestTicketSchema = z.strictObject({ token: tokenSchema, profile: guestSchema })
@@ -57,7 +59,7 @@ export const resultSchema = z.strictObject({
   winner: seatSchema.nullable(), reason: z.enum(['five', 'timeout', 'full', 'agreement', 'disconnect', 'resign', 'abandoned']),
 })
 export const chatMessageSchema = z.strictObject({
-  id: z.uuid(), sender: z.string().min(1).max(32), at: millis, message: chatPayload,
+  id: z.uuid(), sender: z.string().min(1).max(playerNameMaxLength), at: millis, message: chatPayload,
 })
 const playerSchema = z.strictObject({ profile: guestSchema, connected: z.boolean() })
 export const roomSnapshotSchema = z.strictObject({
