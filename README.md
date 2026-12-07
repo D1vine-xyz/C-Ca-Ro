@@ -142,7 +142,15 @@ Sau bốn quân khai cuộc, trong mỗi nhóm mười lượt của từng màu
 
 Trong một ván đang đánh, chọn **Tạo thử thách QR** để chia sẻ chính thế cờ hiện tại. Người nhận mở liên kết, chọn một ô và nhận kết quả ngay. Nếu có nước thắng hoặc cần chặn nước thắng, đáp án theo luật của ván. Các thế khác dùng gợi ý của bot. Sau trận, chọn **Bản tin sau trận → Tải ảnh PNG**. Trong phòng online, khán giả có thể chọn một ô để dự đoán mỗi lượt. Các ô đoán và số người đoán trúng hiện sau khi có nước đi.
 
-Chạy `pnpm dev:lan` trên máy chủ. Mở URL Wi-Fi in ra, tạo phòng riêng và dùng **Chia sẻ** để hiện mã QR. Điện thoại và máy chủ cần ở cùng mạng nội bộ. Máy chủ LAN dùng phiên khách và lưu phòng trong bộ nhớ nên chơi được khi Wi-Fi mất Internet. Nếu cần chọn IPv4 hoặc cổng khác, đặt `CARO_LAN_IP` và `CARO_LAN_PORT` (mặc định 4193). Đặt `CARO_LAN_URL` trên máy chủ web chính để sảnh hiện đường dẫn Wi-Fi và để QR thử thách dùng địa chỉ đó mặc định.
+Kết nối hai thiết bị vào cùng Wi-Fi. Chạy `pnpm dev:lan` trên máy chủ, mở địa chỉ Wi-Fi in trong terminal rồi chọn **Tạo phòng**. Trong phòng chờ, chủ phòng có ba cách mời người thứ hai.
+
+- **Link** — Chọn **Sao chép liên kết** và gửi cho bạn. Mở link sẽ điền sẵn mã phòng.
+- **Mã phòng** — Mở địa chỉ sảnh Wi-Fi ghi trong lời mời trên thiết bị thứ hai, rồi nhập mã phòng sáu ký tự.
+- **QR** — Dùng camera điện thoại quét mã trong phòng chờ và mở liên kết hiện ra.
+
+Người được mời nhập mật khẩu nếu chủ phòng đã đặt, rồi chọn **Vào chơi**. Giữ máy chủ chạy trong suốt ván.
+
+Máy chủ LAN dùng phiên khách và lưu phòng trong bộ nhớ nên chơi được khi Wi-Fi mất Internet. Nếu cần chọn IPv4 hoặc cổng khác, đặt `CARO_LAN_IP` và `CARO_LAN_PORT` (mặc định 4193). Đặt `CARO_LAN_URL` trên máy chủ web chính để hiện nút **Chơi qua Wi-Fi** và để QR thử thách dùng địa chỉ đó mặc định.
 
 ## Chiến thuật, Cao thủ và Đại kiện tướng trên GPU
 
