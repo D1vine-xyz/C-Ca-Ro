@@ -24,3 +24,37 @@ export function nightSky(ctx: CanvasRenderingContext2D): void {
     ctx.stroke()
   }
 }
+
+export function notebookPaper(ctx: CanvasRenderingContext2D): void {
+  ctx.strokeStyle = '#c96d7180'
+  ctx.lineWidth = 1
+  ctx.beginPath()
+  for (const x of [14, 17]) {
+    ctx.moveTo(x, 0)
+    ctx.lineTo(x, 600)
+  }
+  ctx.stroke()
+  for (let y = 46; y < 600; y += 74) {
+    ctx.fillStyle = '#cec9b7'
+    ctx.beginPath()
+    ctx.arc(6, y, 2.8, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.fillStyle = '#aaa58f'
+    ctx.beginPath()
+    ctx.arc(6, y, 2.8, Math.PI, Math.PI * 2)
+    ctx.fill()
+  }
+  // Fold the top corner inside the coordinate gutter.
+  ctx.fillStyle = '#e4dcc4'
+  ctx.beginPath()
+  ctx.moveTo(566, 0)
+  ctx.lineTo(600, 0)
+  ctx.lineTo(600, 34)
+  ctx.closePath()
+  ctx.fill()
+  ctx.strokeStyle = '#bcb29a'
+  ctx.beginPath()
+  ctx.moveTo(566, 0)
+  ctx.quadraticCurveTo(583, 12, 600, 34)
+  ctx.stroke()
+}
