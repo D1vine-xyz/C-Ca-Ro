@@ -14,7 +14,7 @@ import { PostgameReview, suggestedMove } from './postgame-review'
 import type { ReviewStart } from './postgame-review'
 import { BoardCanvas } from './board-canvas'
 import { useMatch } from './model'
-import { ruleLabels } from './dialogs'
+import { SettingsDialog, ruleLabels } from './dialogs'
 import { useOnline } from './online-connection'
 import { playStone, unlockAudio } from './audio'
 
@@ -356,6 +356,8 @@ function MatchView({ room, game, received, connected, busy, send, tell, lan }: {
 export default function OnlineApp({ exit }: { exit: () => void }) {
   const { lan } = useLanLink()
   const theme = useMatch((model) => model.theme)
+  const ready = useMatch((model) => model.ready)
+  const [settings, setSettings] = useState(false)
   const { state, status, notice, send, tell, busy, retry } = useOnline()
   const online = status === 'connected'
   const room = state?.sync.room ?? null
@@ -371,10 +373,11 @@ export default function OnlineApp({ exit }: { exit: () => void }) {
   }
 
   return <main className="app online-app play-shell" data-theme={theme}>
-    <PlayNav online switchScreen={goOffline} account={!lan && !room && !state?.sync.queued}>
+    <PlayNav online switchScreen={goOffline} settings={ready ? () => setSettings(true) : undefined} account={!lan && !room && !state?.sync.queued}>
       {lan && <span className="connection-status">{t("Wi-Fi nội bộ")}</span>}
       <span className="connection-status" data-connected={online} role="status">{name}</span>
     </PlayNav>
+    {settings && <SettingsDialog close={() => setSettings(false)} />}
     {notice && <p className="notice online-notice" role="alert">{t(notice)}</p>}
     {status === 'unavailable' && <div className="online-notice"><button type="button" onClick={retry}>{t("Kết nối lại")}</button></div>}
     {room && game && state

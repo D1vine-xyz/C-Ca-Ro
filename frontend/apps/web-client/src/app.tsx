@@ -295,7 +295,6 @@ export function App({ openOnline }: { openOnline?: (() => void) | undefined }) {
     {recap && <MatchRecap game={game} theme={theme} result={matchText(game, mode)} close={() => setRecap(false)} />}
     {review && <PostgameReview {...review} difficulty={mode === 'ai' ? difficulty : 'tactical'} close={() => setReview(null)} />}
     {dialog === 'setup' && <SetupDialog current={{ config: game.config, mode, difficulty }} close={() => setDialog(null)} accept={newMatch} />}
-    {dialog === 'settings' && <SettingsDialog theme={theme} sound={sound} confirmTouch={confirmTouch} close={() => setDialog(null)}
-      update={(value) => { if (value.sound) unlockAudio(); preferences(value) }} />}
+    {dialog === 'settings' && <SettingsDialog close={() => setDialog(null)} />}
   </main>
 }

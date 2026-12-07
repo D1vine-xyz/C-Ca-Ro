@@ -6,6 +6,8 @@ import type { Difficulty } from '@caro/ai-engine'
 import type { BoardSize, GameConfig } from '@caro/shared-types'
 import { classicThemes, drawThemePreview, seasonalThemes, themes } from '@caro/ui-kit'
 import type { ThemeName } from '@caro/ui-kit'
+import { unlockAudio } from './audio'
+import { preferences, useMatch } from './model'
 import type { MatchSetup, Mode } from './model'
 
 export const difficultyLabels: Record<Difficulty, string> = {
@@ -107,17 +109,19 @@ function ThemeOptions({ names, active, choose }: {
   </div>
 }
 
-export function SettingsDialog({ theme, sound, confirmTouch, update, close }: {
-  theme: ThemeName; sound: boolean; confirmTouch: boolean; close: () => void;
-  update: (value: { theme?: ThemeName; sound?: boolean; confirmTouch?: boolean }) => void;
-}) {
+export function SettingsDialog({ close }: { close: () => void }) {
+  const { theme, sound, confirmTouch } = useMatch()
+  function choose(theme: ThemeName) { preferences({ theme }) }
   return <Dialog className="settings-dialog" name={t("Cài đặt")} close={close}>
     <div className="form-stack">
-      <fieldset><legend>{t("Chủ đề cổ điển")}</legend><ThemeOptions names={classicThemes} active={theme} choose={(theme) => update({ theme })} /></fieldset>
-      <fieldset><legend>{t("Chủ đề theo mùa")}</legend><ThemeOptions names={seasonalThemes} active={theme} choose={(theme) => update({ theme })} /></fieldset>
+      <fieldset><legend>{t("Chủ đề cổ điển")}</legend><ThemeOptions names={classicThemes} active={theme} choose={choose} /></fieldset>
+      <fieldset><legend>{t("Chủ đề theo mùa")}</legend><ThemeOptions names={seasonalThemes} active={theme} choose={choose} /></fieldset>
       <div className="check-list">
-        <label><input type="checkbox" checked={sound} onChange={(event) => update({ sound: event.target.checked })} /> {t("Âm thanh đặt quân")}</label>
-        <label><input type="checkbox" checked={confirmTouch} onChange={(event) => update({ confirmTouch: event.target.checked })} /> {t("Chạm hai bước trên màn hình cảm ứng")}</label>
+        <label><input type="checkbox" checked={sound} onChange={(event) => {
+          if (event.target.checked) unlockAudio()
+          preferences({ sound: event.target.checked })
+        }} /> {t("Âm thanh đặt quân")}</label>
+        <label><input type="checkbox" checked={confirmTouch} onChange={(event) => preferences({ confirmTouch: event.target.checked })} /> {t("Chạm hai bước trên màn hình cảm ứng")}</label>
       </div>
     </div>
   </Dialog>
