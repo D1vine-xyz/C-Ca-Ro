@@ -72,6 +72,8 @@ describe('real-time server', () => {
     expect(await first.send({ type: 'create', config, password: 'friends', spectators: true })).toEqual({ ok: true })
     const waiting = (await first.wait((state) => state.room?.status === 'waiting')).room!
     const code = waiting.code
+    const greeting = { type: 'chat', message: { kind: 'text', text: 'Chào bạn!' } } as const
+    expect(await first.send(greeting)).toMatchObject({ error: 'waiting' })
     expect(await second.send({ type: 'join', code, password: 'wrong', role: 'player' })).toMatchObject({ error: 'bad-password' })
     expect(await second.send({ type: 'join', code, password: 'friends', role: 'player' })).toEqual({ ok: true })
     expect(await watcher.send({ type: 'join', code, password: 'friends', role: 'spectator' })).toEqual({ ok: true })
@@ -85,6 +87,7 @@ describe('real-time server', () => {
     const seen = (await watcher.wait((state) => state.room?.record.commands.length === 1)).room!
     expect(seen.record.commands[0]).toMatchObject({ actor: 'first', row: 7, col: 7 })
     expect(seen.spectators).toBe(1)
+    expect(await watcher.send(greeting)).toMatchObject({ error: 'spectator' })
     expect(await first.send({ type: 'chat', message: { kind: 'text', text: 'chào, fuck' } })).toEqual({ ok: true })
     expect(await first.send({ type: 'chat', message: { kind: 'emote', emote: 'wave' } })).toMatchObject({ error: 'chat-rate' })
     await second.wait((state) => state.room?.chat[0]?.message.kind === 'text' && state.room.chat[0].message.text === 'chào, ***')
@@ -95,6 +98,10 @@ describe('real-time server', () => {
     expect(await first.send({ type: 'chat', message: { kind: 'text', text } })).toEqual({ ok: true })
     const filtered = (await second.wait((state) => state.room?.chat.length === 3)).room!.chat[2]!.message
     expect(filtered).toEqual({ kind: 'text', text: Array.from({ length: 50 }, () => '***').join(' ') })
+    expect(await second.send(greeting)).toEqual({ ok: true })
+    const reply = (await first.wait(state => state.room?.chat.length === 4)).room!
+    expect(reply.chat.at(-1)).toMatchObject({ sender: reply.players.second!.profile.username, message: greeting.message })
+    expect((await watcher.wait(state => state.room?.revision === reply.revision)).room?.chat).toEqual([])
   })
 
   it('keeps each guess private until the next placement and rejects stale guesses', async () => {

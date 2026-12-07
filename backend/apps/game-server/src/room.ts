@@ -228,7 +228,6 @@ export class OnlineRoom {
     if (role === 'spectator') {
       this.spectators.delete(id)
       this.#guesses.delete(id)
-      this.#lastChat.delete(id)
       this.#revision += 1
     } else if (role && (this.status === 'playing' || this.status === 'paused')) {
       this.advance(at)
@@ -237,7 +236,10 @@ export class OnlineRoom {
   }
 
   chat(guest: Guest, input: ChatInput, at: number): OnlineAck {
-    if (!this.role(guest.id)) return rejected('not-in-room')
+    const role = this.role(guest.id)
+    if (!role) return rejected('not-in-room')
+    if (role === 'spectator') return rejected('spectator')
+    if (!this.#second) return rejected('waiting')
     const previous = this.#lastChat.get(guest.id)
     if (previous !== undefined && at - previous < 1000) return rejected('chat-rate')
     const message = input.kind === 'text'
@@ -280,7 +282,7 @@ export class OnlineRoom {
       remaining: { first: clockAt(game, 'first', logicalAt), second: clockAt(game, 'second', logicalAt) },
       guess: role === 'spectator' && viewerId ? this.#guesses.get(viewerId) ?? null : null,
       guessResult: this.#guessResult ?? null,
-      result: this.#result, chat: [...this.#chat],
+      result: this.#result, chat: role === 'spectator' ? [] : [...this.#chat],
     }
   }
 
