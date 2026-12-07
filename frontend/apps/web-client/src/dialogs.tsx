@@ -94,7 +94,7 @@ function ThemeOptions({ names, active, choose }: {
       const palette = themes[name]
       return <button type="button" key={name} aria-pressed={name === active} onClick={() => choose(name)}>
         <span aria-hidden="true" className="swatch"
-          style={{ background: palette.wash ? `linear-gradient(135deg, ${palette.base}, ${palette.wash})` : palette.base, borderColor: palette.border }}>
+          style={{ background: palette.base, borderColor: palette.border }}>
           <span style={{ color: palette.first }}>{palette.marks === 'stones' ? '●' : '×'}</span>
           <span style={{ color: palette.second }}>{palette.marks === 'stones' ? '●' : '○'}</span>
         </span>{palette.label}
@@ -109,8 +109,8 @@ export function SettingsDialog({ theme, sound, confirmTouch, update, close }: {
 }) {
   return <Dialog name="Cài đặt" close={close}>
     <div className="form-stack">
-      <fieldset><legend>Chủ đề</legend><ThemeOptions names={classicThemes} active={theme} choose={(theme) => update({ theme })} /></fieldset>
-      <fieldset><legend>Theo mùa</legend><ThemeOptions names={seasonalThemes} active={theme} choose={(theme) => update({ theme })} /></fieldset>
+      <fieldset><legend>Kiểu quân cờ</legend><ThemeOptions names={classicThemes} active={theme} choose={(theme) => update({ theme })} /></fieldset>
+      <fieldset><legend>Màu quân theo mùa</legend><ThemeOptions names={seasonalThemes} active={theme} choose={(theme) => update({ theme })} /></fieldset>
       <div className="check-list">
         <label><input type="checkbox" checked={sound} onChange={(event) => update({ sound: event.target.checked })} /> Âm thanh đặt quân</label>
         <label><input type="checkbox" checked={confirmTouch} onChange={(event) => update({ confirmTouch: event.target.checked })} /> Chạm hai bước trên màn hình cảm ứng</label>

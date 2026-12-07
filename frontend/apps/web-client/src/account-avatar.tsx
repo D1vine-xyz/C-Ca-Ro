@@ -19,7 +19,7 @@ async function prepareAvatar(file: File): Promise<string> {
     canvas.width = canvas.height = outputSize
     const context = canvas.getContext('2d')
     if (!context || !crop) throw new Error('Không xử lý được ảnh này.')
-    context.fillStyle = '#1a2230'
+    context.fillStyle = '#fafafa'
     context.fillRect(0, 0, outputSize, outputSize)
     context.drawImage(image, (image.naturalWidth - crop) / 2, (image.naturalHeight - crop) / 2, crop, crop,
       0, 0, outputSize, outputSize)

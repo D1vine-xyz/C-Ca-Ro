@@ -3,9 +3,12 @@
 .account-link { color: var(--accent); text-decoration: underline; text-underline-offset: 4px; }
 
 :root {
+  --bg: #fafafa; --paper: #fff; --soft: #f4f4f4; --line: #e5e5e5; --control-line: #858585;
+  --txt: #111111; --dim: #595959; --accent: #111111; --accent-ink: #fafafa; --warning: #404040;
+  color-scheme: light;
   font-family: "Segoe UI", system-ui, sans-serif;
-  color: #edf4ec;
-  background: #101916;
+  color: var(--txt);
+  background: var(--bg);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
 }
@@ -24,41 +27,32 @@ button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible
   background: var(--bg);
   min-height: 100dvh;
   padding: 0 max(24px, env(safe-area-inset-right)) max(30px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
-  --bg: #101916; --paper: #16241e; --soft: #1e2f27; --line: #2c4338; --txt: #edf4ec; --dim: #a4b7aa;
-  --accent: #d8f27d; --accent-ink: #1a270a; --x: #b5f4cb; --o: #ffac83; --warning: #ffb88e;
-  color-scheme: dark;
+  --x: #b5f4cb; --o: #ffac83;
 }
 .app[data-theme="notebook"] {
-  --bg: #e6eff6; --paper: #f6fafc; --soft: #e7f0f7; --line: #c2d6e6; --txt: #16354c; --dim: #476477;
-  --accent: #345a9e; --accent-ink: #fff; --x: #2158b7; --o: #bc2d48; --warning: #942b38;
-  color-scheme: light;
+  --x: #2158b7; --o: #bc2d48;
 }
 .app[data-theme="goban"] {
-  --bg: #2b221a; --paper: #372a20; --soft: #483525; --line: #604632; --txt: #fff1d9; --dim: #ddc39f;
-  --accent: #e5b36f; --accent-ink: #2d190d; --x: #f1c086; --o: #fff3dc; --warning: #ffc195;
+  --x: #f1c086; --o: #fff3dc;
 }
 .app[data-theme="minimal"] {
-  --bg: #eef1ee; --paper: #fafbfa; --soft: #e8ede9; --line: #cfd8d2; --txt: #182925; --dim: #4f6259;
-  --accent: #245d48; --accent-ink: #fff; --x: #21382f; --o: #a03f37; --warning: #93352d;
-  color-scheme: light;
+  --x: #21382f; --o: #a03f37;
 }
 .app[data-theme="spring"] {
-  --bg: #f7e8f0; --paper: #fff7fb; --soft: #f5e3ee; --line: #dbb8ca; --txt: #45253c; --dim: #725265;
-  --accent: #95255e; --accent-ink: #fff; --x: #a52c69; --o: #206450; --warning: #933347;
-  color-scheme: light;
+  --x: #a52c69; --o: #206450;
 }
 .app[data-theme="summer"] {
-  --bg: #082a37; --paper: #103947; --soft: #185063; --line: #387489; --txt: #edfdff; --dim: #b9dbe2;
-  --accent: #77f5e5; --accent-ink: #082c32; --x: #83f9e3; --o: #ffd096; --warning: #ffd096;
+  --x: #83f9e3; --o: #ffd096;
 }
 .app[data-theme="autumn"] {
-  --bg: #35211e; --paper: #462b22; --soft: #573629; --line: #765040; --txt: #fff4e0; --dim: #e0c3a6;
-  --accent: #f3ba71; --accent-ink: #321c15; --x: #ffad95; --o: #c2d8f0; --warning: #ffc19d;
+  --x: #ffad95; --o: #c2d8f0;
 }
 .app[data-theme="winter"] {
-  --bg: #e6eef9; --paper: #f7fbff; --soft: #e9effb; --line: #afc3e0; --txt: #222e50; --dim: #4c5e81;
-  --accent: #354b9c; --accent-ink: #fff; --x: #285293; --o: #782970; --warning: #902b4d;
-  color-scheme: light;
+  --x: #285293; --o: #782970;
+}
+.app:is([data-theme="midnight"], [data-theme="goban"], [data-theme="summer"], [data-theme="autumn"]) {
+  --stone-paper: #262626;
+  --stone-outline: #525252;
 }
 
 .site-bar {
@@ -121,7 +115,8 @@ button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible
 .desktop-players { display: grid; gap: 7px; margin: 0 0 14px; }
 .player { display: flex; gap: 10px; min-width: 0; align-items: center; padding: 7px 9px; background: var(--soft); border-radius: 10px; border: 1px solid transparent; font-size: .91rem; }
 .player.active { border-color: var(--accent); }
-.stone-token { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 8px; background: var(--paper); font-size: 1.35rem; font-weight: 700; line-height: 1; }
+.stone-token { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 8px; background: var(--stone-paper, var(--paper)); font-size: 1.35rem; font-weight: 700; line-height: 1; }
+.x-ink, .o-ink { -webkit-text-stroke: 1px var(--stone-outline, transparent); paint-order: stroke fill; }
 .x-ink, .stone-token.x { color: var(--x); }
 .o-ink, .stone-token.o { color: var(--o); }
 .clock { margin-left: auto; font-variant-numeric: tabular-nums; }
@@ -146,7 +141,7 @@ dialog::backdrop { background: #0008; }
 .dialog-head h2 { font-size: 1.5rem; font-weight: 760; }
 .form-stack { display: grid; gap: 13px; }
 .form-stack label, .form-stack legend { font-weight: 650; font-size: .93rem; }
-.form-stack select { display: block; width: 100%; color: var(--txt); background: var(--soft); border: 1px solid var(--line); border-radius: 8px; padding: 9px; margin-top: 4px; }
+.form-stack select { display: block; width: 100%; color: var(--txt); background: var(--soft); border: 1px solid var(--control-line); border-radius: 8px; padding: 9px; margin-top: 4px; }
 .form-pair, .theme-list { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
 .check-list { display: grid; gap: 6px; }
 .check-list label { display: flex; align-items: center; gap: 8px; }
@@ -155,6 +150,7 @@ dialog::backdrop { background: #0008; }
 .theme-list button { display: flex; align-items: center; text-align: left; gap: 7px; }
 .theme-list button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 .swatch { display: flex; flex: 0 0 auto; gap: 3px; align-items: center; justify-content: center; padding-inline: 4px; height: 26px; border: 1px solid; border-radius: 5px; font: 700 .89rem/1 system-ui, sans-serif; }
+.swatch span { -webkit-text-stroke: .6px #525252; paint-order: stroke fill; }
 
 .online-loading { padding-top: 30px; }
 .app .online-brand { background: transparent; border-color: transparent; color: var(--txt); font-size: 1.05rem; padding-left: 0; }
@@ -175,7 +171,7 @@ dialog::backdrop { background: #0008; }
 .online-card p { color: var(--dim); font-size: .9rem; }
 .online-card input:not([type="checkbox"]), .online-invite input, .chat-form input {
   display: block; width: 100%; min-width: 0; padding: 8px 10px; margin-top: 4px; background: var(--soft);
-  color: var(--txt); border: 1px solid var(--line); border-radius: 8px;
+  color: var(--txt); border: 1px solid var(--control-line); border-radius: 8px;
 }
 .online-card.ranked .primary { display: block; width: 100%; margin: 13px 0; }
 .online-card h3 { font-weight: 720; margin: 12px 0 5px; }

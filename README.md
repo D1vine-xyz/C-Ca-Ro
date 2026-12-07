@@ -76,7 +76,7 @@ Chạy `pnpm dev:web` để phát triển frontend và server online. Để th�
 - Chơi hai người cùng máy hoặc đấu AI. Trình duyệt tự lưu ván và cài đặt vào IndexedDB. Chế độ đấu AI có ba lần gợi ý mỗi ván.
 - Chuột rê để ngắm, bấm để đánh, cuộn để zoom. Giữ chuột phải hoặc Space trong lúc kéo để di chuyển bàn đã zoom. Mũi tên chọn ô, Enter đánh, Ctrl+Z đi lại, Ctrl+Shift+Z tiến tới, F phóng bàn, Esc thoát và M bật hoặc tắt tiếng. Trình duyệt hỗ trợ Fullscreen API sẽ dùng chế độ toàn màn hình.
 - Trên màn hình cảm ứng, chạm chọn ô rồi chạm lại hoặc bấm **Đánh**. Chụm hoặc tách hai ngón để zoom, kéo một ngón để di chuyển bàn đã zoom. Nút **Căn giữa nước mới nhất** đưa tâm về quân vừa đánh.
-- Tám chủ đề đổi ngay trong cài đặt, gồm Xuân hoa đào, Hè biển xanh, Thu lá phong và Đông tuyết trắng. Canvas có ba lớp riêng cho lưới, quân và lớp phủ, đồng thời điều chỉnh theo mật độ điểm ảnh.
+- Giao diện và lưới bàn cờ dùng tông trắng đen. Trong cài đặt có tám kiểu quân giữ bộ màu X/O riêng, gồm Xuân hoa đào, Hè biển xanh, Thu lá phong và Đông tuyết trắng. Canvas có ba lớp riêng cho lưới, quân và lớp phủ, đồng thời điều chỉnh theo mật độ điểm ảnh.
 
 ## Chơi trực tuyến · Giai đoạn 4
 

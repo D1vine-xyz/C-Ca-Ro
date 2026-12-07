@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { GameState } from '@caro/game-core'
-import { drawGrid, drawOverlay, drawPieces, homeCamera, positionName, themes, viewFor } from '@caro/ui-kit'
+import { drawGrid, drawOverlay, drawPieces, homeCamera, monochrome, positionName, themes, viewFor } from '@caro/ui-kit'
 import type { ThemeName } from '@caro/ui-kit'
 import { Dialog, ruleLabels } from './dialogs'
 
@@ -14,12 +14,12 @@ function recapImage(game: GameState, themeName: ThemeName, result: string): stri
   const last = game.moves.at(-1)
   const line = game.outcome?.kind === 'win' ? game.outcome.line : null
   const marks = last ? (last.player === 1 ? 'X' : 'O') + ' · ' + positionName(last) : ''
-  context.fillStyle = '#151b23'
+  context.fillStyle = monochrome.base
   context.fillRect(0, 0, canvas.width, canvas.height)
-  context.fillStyle = '#9ee3cf'
+  context.fillStyle = monochrome.labelColor
   context.font = '700 28px system-ui'
   context.fillText('CARO OMNI  /  SAU TRẬN', 48, 62)
-  context.fillStyle = '#f6f8fb'
+  context.fillStyle = monochrome.accent
   context.font = '700 44px system-ui'
   context.fillText(result, 48, 123, 864)
   const view = viewFor(864, 864, game.board.bounds, homeCamera)
@@ -29,7 +29,7 @@ function recapImage(game: GameState, themeName: ThemeName, result: string): stri
   drawPieces(context, view, theme, game.moves, 1)
   drawOverlay(context, view, theme, {aim: null, hover: null, ghost: null, hints: [], heatmap: [], line})
   context.restore()
-  context.fillStyle = '#e4eaf2'
+  context.fillStyle = monochrome.labelColor
   context.font = '600 26px system-ui'
   context.textAlign = 'left'
   context.textBaseline = 'alphabetic'

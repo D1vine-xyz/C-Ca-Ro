@@ -21,23 +21,8 @@ export function canvasContext(canvas: HTMLCanvasElement, view: View, pixelRatio:
 export function drawGrid(ctx: CanvasRenderingContext2D, view: View, theme: BoardTheme): void {
   const { cell, width, height, x, y, bounds } = view
   if (cell <= 0) return
-  if (theme.wash) {
-    const wash = ctx.createLinearGradient(0, 0, width, height)
-    wash.addColorStop(0, theme.base)
-    wash.addColorStop(1, theme.wash)
-    ctx.fillStyle = wash
-  } else {
-    ctx.fillStyle = theme.base
-  }
+  ctx.fillStyle = theme.base
   ctx.fillRect(0, 0, width, height)
-  if (theme.marks === 'stones') {
-    for (let row = 0; row < height; row += 4) {
-      ctx.globalAlpha = .05 + (Math.sin(row * .16) + 1) * .028
-      ctx.fillStyle = theme.grid
-      ctx.fillRect(0, row, width, 1)
-    }
-    ctx.globalAlpha = 1
-  }
   const right = x + (bounds.width - 1) * cell
   const bottom = y + (bounds.height - 1) * cell
   const firstCol = Math.max(0, Math.floor(-x / cell))
@@ -102,15 +87,14 @@ function mark(
     ctx.fillStyle = gloss
     ctx.shadowBlur = radius * .65
     ctx.shadowOffsetY = radius * .20
-    ctx.shadowColor = '#25201877'
+    ctx.shadowColor = '#11111155'
     ctx.beginPath()
     ctx.arc(x, y, radius * 1.2, 0, Math.PI * 2)
     ctx.fill()
   } else {
     ctx.lineCap = 'round'
     ctx.lineJoin = 'round'
-    ctx.lineWidth = Math.max(1.5, cell * .072) * scale
-    ctx.strokeStyle = stone === 1 ? theme.first : theme.second
+    const lineWidth = Math.max(1.5, cell * .072) * scale
     ctx.beginPath()
     if (stone === 1) {
       ctx.moveTo(x - radius, y - radius)
@@ -120,6 +104,13 @@ function mark(
     } else {
       ctx.arc(x, y, radius, 0, Math.PI * 2)
     }
+    if (theme.pieceOutline) {
+      ctx.lineWidth = lineWidth + 2 * scale
+      ctx.strokeStyle = theme.pieceOutline
+      ctx.stroke()
+    }
+    ctx.lineWidth = lineWidth
+    ctx.strokeStyle = stone === 1 ? theme.first : theme.second
     ctx.stroke()
   }
   ctx.restore()
