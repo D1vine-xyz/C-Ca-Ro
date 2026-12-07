@@ -96,3 +96,47 @@ export function registrationMarks(ctx: CanvasRenderingContext2D): void {
     ctx.rotate(Math.PI / 2)
   }
 }
+
+function blossom(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, angle: number): void {
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.rotate(angle)
+  ctx.scale(size, size)
+  for (let petal = 0; petal < 5; petal++) {
+    ctx.beginPath()
+    ctx.moveTo(0, 0)
+    ctx.bezierCurveTo(-4, -3, -5, -9, -1.4, -9.5)
+    ctx.lineTo(0, -7.8)
+    ctx.lineTo(1.4, -9.5)
+    ctx.bezierCurveTo(5, -9, 4, -3, 0, 0)
+    ctx.fillStyle = '#e68ea4'
+    ctx.fill()
+    ctx.rotate(2 * Math.PI / 5)
+  }
+  ctx.fillStyle = '#9e5869'
+  ctx.beginPath()
+  ctx.arc(0, 0, 1.5, 0, 2 * Math.PI)
+  ctx.fill()
+  ctx.restore()
+}
+
+export function cherryBlossoms(ctx: CanvasRenderingContext2D): void {
+  ctx.strokeStyle = '#9c6a6980'
+  ctx.lineCap = 'round'
+  ctx.lineWidth = 2
+  ctx.beginPath()
+  ctx.moveTo(610, 538)
+  ctx.bezierCurveTo(585, 554, 560, 585, 486, 606)
+  ctx.moveTo(559, 581)
+  ctx.quadraticCurveTo(552, 562, 555, 550)
+  ctx.moveTo(537, 588)
+  ctx.quadraticCurveTo(521, 581, 510, 578)
+  ctx.stroke()
+  blossom(ctx, 555, 550, .92, -.25)
+  blossom(ctx, 558, 572, .65, .2)
+  blossom(ctx, 512, 579, 1.02, .27)
+  blossom(ctx, 581, 559, 1.2, -.5)
+  blossom(ctx, 497, 598, .58, .73)
+  blossom(ctx, 13, 20, 1.12, .28)
+  blossom(ctx, 32, 10, .66, -.45)
+}
