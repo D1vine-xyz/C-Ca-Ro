@@ -21,8 +21,21 @@ export function canvasContext(canvas: HTMLCanvasElement, view: View, pixelRatio:
 export function drawGrid(ctx: CanvasRenderingContext2D, view: View, theme: BoardTheme): void {
   const { cell, width, height, x, y, bounds } = view
   if (cell <= 0) return
+  ctx.save()
+  ctx.scale(width / 600, height / 600)
+  ctx.beginPath()
+  ctx.rect(0, 0, 600, 600)
+  ctx.clip()
   ctx.fillStyle = theme.base
-  ctx.fillRect(0, 0, width, height)
+  if (theme.surface) {
+    const wash = ctx.createLinearGradient(0, 600, 600, 0)
+    wash.addColorStop(0, theme.base)
+    wash.addColorStop(1, theme.surface.wash)
+    ctx.fillStyle = wash
+  }
+  ctx.fillRect(0, 0, 600, 600)
+  theme.surface?.draw(ctx)
+  ctx.restore()
   const right = x + (bounds.width - 1) * cell
   const bottom = y + (bounds.height - 1) * cell
   const firstCol = Math.max(0, Math.floor(-x / cell))

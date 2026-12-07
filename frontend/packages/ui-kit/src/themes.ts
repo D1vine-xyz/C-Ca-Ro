@@ -1,3 +1,5 @@
+import { nightSky } from './surfaces.js'
+
 export const classicThemes = ['midnight', 'notebook', 'goban', 'minimal'] as const
 export const seasonalThemes = ['spring', 'summer', 'autumn', 'winter'] as const
 export const themeNames = [...classicThemes, ...seasonalThemes] as const
@@ -12,6 +14,7 @@ export const monochrome = {
 } as const
 
 export interface BoardTheme {
+  readonly surface?: { readonly wash: string; readonly draw: (ctx: CanvasRenderingContext2D) => void }
   readonly label: string
   readonly base: string
   readonly border: string
@@ -28,8 +31,8 @@ export interface BoardTheme {
 
 export const themes: Record<ThemeName, BoardTheme> = {
   midnight: {
-    ...monochrome,
-    label: 'Đêm neon',
+    base: '#101827', border: '#304353', grid: '#38505a', labelColor: '#a9c7cb', accent: '#8dedcf',
+    surface: { wash: '#1b3442', draw: nightSky }, label: 'Đêm neon',
     first: '#b5f4cb', second: '#ffac83', firstShade: '#4ad89c', secondShade: '#cf654b', marks: 'ink', pieceOutline: '#525252',
   },
   notebook: {
