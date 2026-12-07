@@ -179,31 +179,50 @@ function statusText(room: RoomSnapshot, game: GameState): string {
   return game.turn?.seat === room.role ? 'Đến lượt bạn' : 'Đến lượt ' + (game.turn?.stone === 2 ? 'O' : 'X')
 }
 
-function Invite({ code, tell }: { code: string; tell: (message: string) => void }) {
-  const [show, setShow] = useState(false)
+function Invite({ code, waiting, lan, tell }: { code: string; waiting: boolean; lan: boolean; tell: (message: string) => void }) {
+  const [expanded, setExpanded] = useState<boolean | null>(null)
+  const show = expanded ?? waiting
+  const codeInput = useRef<HTMLInputElement>(null)
+  const linkInput = useRef<HTMLInputElement>(null)
   const [qr, setQr] = useState('')
   const [failed, setFailed] = useState(false)
   const url = invitation(code)
   useEffect(() => {
     if (!show) return
     let current = true
-    void import('qrcode').then(({ toDataURL }) => toDataURL(url, { margin: 2, width: 144 }))
-      .then((data) => { if (current) setQr(data) })
+    void import('qrcode').then(({ toDataURL }) => toDataURL(url, { margin: 4, width: 192 }))
+      .then((data) => { if (current) { setQr(data); setFailed(false) } })
       .catch(() => { if (current) setFailed(true) })
     return () => { current = false }
   }, [show, url])
+  async function copy(input: HTMLInputElement | null, label: string): Promise<void> {
+    if (!input) return
+    try {
+      if (navigator.clipboard) await navigator.clipboard.writeText(input.value)
+      else {
+        input.focus()
+        input.select()
+        if (!document.execCommand('copy')) throw new Error('Manual copy required')
+      }
+      tell('Đã sao chép ' + label + '.')
+    } catch {
+      input.focus()
+      input.select()
+      tell('Đã chọn ' + label + '. Hãy dùng lệnh Sao chép trên thiết bị.')
+    }
+  }
   return <div className="online-invite">
-    <span>Mã phòng <strong aria-label="Mã phòng">{code}</strong></span>
-    <button type="button" onClick={() => setShow(!show)} aria-expanded={show}>Chia sẻ</button>
+    {show ? <h3>Mời bạn vào phòng</h3> : <span>Mã phòng <strong aria-label="Mã phòng">{code}</strong></span>}
+    <button type="button" onClick={() => setExpanded(!show)} aria-expanded={show}>{show ? 'Thu gọn lời mời' : 'Mời bạn vào phòng'}</button>
     {show && <div className="invite-detail">
-      {qr && <img src={qr} width={144} height={144} alt="Mã QR mời vào phòng" />}
+      {lan && <p>Kết nối hai thiết bị vào cùng Wi-Fi. Bạn có thể gửi link hoặc cho bạn chơi quét mã QR.</p>}
+      <label>Liên kết mời<input ref={linkInput} value={url} readOnly onFocus={(event) => event.currentTarget.select()} /></label>
+      <button type="button" onClick={() => void copy(linkInput.current, 'liên kết')}>Sao chép liên kết</button>
+      {lan && <p>Để vào bằng mã, mở <a href="?lan=1">{new URL('?lan=1', url).href}</a> trên thiết bị thứ hai rồi nhập mã phòng.</p>}
+      <label>Mã phòng<input ref={codeInput} value={code} readOnly onFocus={(event) => event.currentTarget.select()} /></label>
+      <button type="button" onClick={() => void copy(codeInput.current, 'mã phòng')}>Sao chép mã phòng</button>
+      {qr && <img src={qr} width={192} height={192} alt="Mã QR mời vào phòng" />}
       {failed && <p>Không tạo được mã QR.</p>}
-      <input aria-label="Liên kết mời" value={url} readOnly onFocus={(event) => event.currentTarget.select()} />
-      <button type="button" onClick={() => {
-        if (!navigator.clipboard) { tell('Hãy sao chép liên kết trong ô bên trên.'); return }
-        void navigator.clipboard.writeText(url)
-          .then(() => tell('Đã sao chép liên kết.')).catch(() => tell('Hãy sao chép liên kết trong ô bên trên.'))
-      }}>Sao chép</button>
     </div>}
   </div>
 }
@@ -237,7 +256,8 @@ function Chat({ room, disabled, send }: { room: RoomSnapshot; disabled: boolean;
   </section>
 }
 
-function MatchView({ room, game, received, connected, busy, send, tell }: {
+function MatchView({ room, game, received, connected, busy, send, tell, lan }: {
+  lan: boolean;
   room: RoomSnapshot; game: GameState; received: number; connected: boolean; busy: boolean; send: Send; tell: (message: string) => void;
 }) {
   const { theme, confirmTouch, sound } = useMatch()
@@ -287,7 +307,7 @@ function MatchView({ room, game, received, connected, busy, send, tell }: {
     </section>
     <aside className="match-panel">
       <div className="panel-main">
-        <Invite code={room.code} tell={tell} />
+        <Invite code={room.code} waiting={room.status === 'waiting'} lan={lan} tell={tell} />
         <div role="status"><h2>{statusText(room, game)}</h2></div>
         {room.reconnectUntil !== null && <p className="resume-info">Còn {Math.ceil(Math.max(0, room.reconnectUntil - room.serverAt - elapsed) / 1000)} giây</p>}
         {outcome && (outcome.reason === 'disconnect' || outcome.reason === 'resign' || outcome.reason === 'timeout') &&
@@ -358,7 +378,7 @@ export default function OnlineApp({ exit }: { exit: () => void }) {
     {notice && <p className="notice online-notice" role="alert">{notice}</p>}
     {status === 'unavailable' && <div className="online-notice"><button type="button" onClick={retry}>Kết nối lại</button></div>}
     {room && game && state
-      ? <MatchView key={room.roomId} room={room} game={game} received={state.received} connected={online} busy={busy} send={send} tell={tell} />
+      ? <MatchView key={room.roomId} room={room} game={game} received={state.received} connected={online} busy={busy} send={send} tell={tell} lan={lan === true} />
       : <LobbyView profile={state?.sync.profile} queued={state?.sync.queued ?? false} busy={busy} connected={online} send={send} tell={tell} />}
   </main>
 }
