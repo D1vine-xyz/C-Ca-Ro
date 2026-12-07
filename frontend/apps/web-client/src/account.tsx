@@ -13,16 +13,22 @@ const messages: Record<string, string> = {
   'invalid-login': 'Email hoặc mật khẩu chưa đúng.',
   'account-conflict': 'Email hoặc tên người chơi đã được sử dụng.',
   'database-offline': 'Máy chủ tài khoản chưa sẵn sàng.',
+  'session-required': 'Phiên đăng nhập đã hết. Hãy đăng nhập lại.',
 }
 const accountEmail = z.email().max(254)
 const accountError = z.object({ error: z.string(), fields: z.array(z.enum(['username', 'email'])).optional() })
 
+function nameError(username: string): string | undefined {
+  if (!username) return 'Nhập tên người chơi.'
+  if (username.length > playerNameMaxLength) return 'Tên người chơi quá dài.'
+  if (!playerNameSchema.safeParse(username).success) return 'Tên có thể dùng chữ, dấu cách và ký tự đặc biệt. Bỏ chữ số và emoji.'
+}
+
 function validateFields(email: string, password: string, registration?: { username: string; confirm: string }): FieldErrors {
   const errors: FieldErrors = {}
-  if (registration && !playerNameSchema.safeParse(registration.username).success) {
-    if (!registration.username) errors.username = 'Nhập tên người chơi.'
-    else if (registration.username.length > playerNameMaxLength) errors.username = 'Tên người chơi quá dài.'
-    else errors.username = 'Tên có thể dùng chữ, dấu cách và ký tự đặc biệt. Bỏ chữ số và emoji.'
+  if (registration) {
+    const error = nameError(registration.username)
+    if (error) errors.username = error
   }
   if (!email) errors.email = 'Nhập địa chỉ email.'
   else if (!accountEmail.safeParse(email).success) errors.email = 'Nhập email đầy đủ, ví dụ ban@example.com.'
@@ -39,6 +45,7 @@ function validateFields(email: string, password: string, registration?: { userna
 export default function AccountPage({ onRegistered }: { onRegistered: () => void }) {
   const [account, setAccount] = useState<Account>(null)
   const [mode, setMode] = useState<'login' | 'register'>('login')
+  const [editingName, setEditingName] = useState(false)
   const [phase, setPhase] = useState<'checking' | 'ready' | 'submitting'>('checking')
   const [notice, setNotice] = useState<Notice | null>(null)
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
@@ -79,9 +86,16 @@ export default function AccountPage({ onRegistered }: { onRegistered: () => void
     setFieldErrors({})
     const form = event.currentTarget
     const data = new FormData(form)
-    const action = account ? 'logout' : mode
+    const action = account ? editingName ? 'profile' : 'logout' : mode
     const body: Record<string, string> = {}
-    if (!account) {
+    if (action === 'profile') {
+      body.username = String(data.get('username') ?? '').trim()
+      const error = nameError(body.username)
+      if (error) {
+        showFieldErrors(form, { username: error })
+        return
+      }
+    } else if (!account) {
       body.email = String(data.get('email') ?? '').trim()
       body.password = String(data.get('password') ?? '')
       const registration = mode === 'register' ? {
@@ -99,11 +113,16 @@ export default function AccountPage({ onRegistered }: { onRegistered: () => void
     }
     setPhase('submitting')
     try {
-      const response = await fetch('/api/caro/auth/' + action, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      const response = await fetch('/api/caro/auth/' + action, { method: action === 'profile' ? 'PATCH' : 'POST',
+        headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
       const payload: unknown = await response.json()
       if (!response.ok) {
         const result = accountError.safeParse(payload)
-        if (action === 'register' && result.success && result.data.error === 'account-conflict') {
+        if (result.success && result.data.error === 'session-required') {
+          setAccount(null)
+          setEditingName(false)
+        }
+        if ((action === 'register' || action === 'profile') && result.success && result.data.error === 'account-conflict') {
           const errors: FieldErrors = {}
           if (result.data.fields?.includes('username')) errors.username = 'Tên này đã được dùng. Hãy chọn tên người chơi khác.'
           if (result.data.fields?.includes('email')) errors.email = 'Email này đã đăng ký. Hãy đăng nhập hoặc dùng email khác.'
@@ -117,6 +136,17 @@ export default function AccountPage({ onRegistered }: { onRegistered: () => void
       const nextAccount = accountResponseSchema.parse(payload).account
       if (action === 'register' && !nextAccount) {
         setNotice({ kind: 'error', text: 'Máy chủ chưa xác nhận tài khoản mới. Hãy thử đăng nhập.' })
+        return
+      }
+      if (action === 'profile') {
+        if (!nextAccount) {
+          setNotice({ kind: 'error', text: 'Không nhận được tên đã lưu. Hãy thử lại.' })
+          return
+        }
+        focusTitle.current = true
+        setAccount(nextAccount)
+        setEditingName(false)
+        setNotice({ kind: 'success', text: 'Đã lưu tên người chơi.' })
         return
       }
       try { sessionStorage.removeItem('caro-online-guest') } catch { /* Current session uses its cookie. */ }
@@ -157,13 +187,19 @@ export default function AccountPage({ onRegistered }: { onRegistered: () => void
       <p id={'auth-error-' + field} className="auth-field-error" role="alert">{fieldErrors[field]}</p>
   }
 
+  function editName(editing: boolean) {
+    setEditingName(editing)
+    setFieldErrors({})
+    setNotice(null)
+  }
+
   const back = new URL(location.href)
   back.searchParams.delete('account')
   const registering = mode === 'register'
   const passwordType = visiblePassword ? 'text' : 'password'
-  const submitLabel = account ? 'Đăng xuất' : registering ? 'Tạo tài khoản' : 'Đăng nhập'
+  const submitLabel = account ? editingName ? 'Lưu tên' : 'Đăng xuất' : registering ? 'Tạo tài khoản' : 'Đăng nhập'
   const pendingLabel = phase === 'checking' ? 'Đang kiểm tra phiên…' :
-    account ? 'Đang đăng xuất…' : registering ? 'Đang tạo tài khoản…' : 'Đang đăng nhập…'
+    account ? editingName ? 'Đang lưu tên…' : 'Đang đăng xuất…' : registering ? 'Đang tạo tài khoản…' : 'Đang đăng nhập…'
   return <div className="auth-page">
     <header className="auth-header">
       <div className="brand auth-brand"><span aria-hidden="true">⌗</span>Caro <b>Omni</b></div>
@@ -172,11 +208,21 @@ export default function AccountPage({ onRegistered }: { onRegistered: () => void
     <main className="auth-layout">
       <section className="auth-panel" aria-labelledby="auth-title">
         <h1 id="auth-title" ref={title} tabIndex={-1}>{account ? 'Tài khoản' : registering ? 'Đăng ký' : 'Đăng nhập'}</h1>
-        <form className="auth-form" key={account ? 'account' : mode} noValidate aria-busy={busy} onSubmit={event => void submit(event)}>
-          {account ? <dl className="auth-details">
-            <div><dt>Tên người chơi</dt><dd>{account.username}</dd></div>
-            <div><dt>Email</dt><dd>{account.email}</dd></div>
-          </dl> : <>
+        <form className="auth-form" key={account ? editingName ? 'edit-name' : 'account' : mode} noValidate aria-busy={busy} onSubmit={event => void submit(event)}>
+          {account ? <>
+            {editingName ? <div>
+              <label htmlFor="auth-username">Tên người chơi</label>
+              <input id="auth-username" name="username" autoComplete="nickname" maxLength={playerNameMaxLength}
+                defaultValue={account.username} required autoFocus {...fieldProps('username')} />
+              {fieldMessage('username')}
+            </div> : <>
+              <dl className="auth-details">
+                <div><dt>Tên người chơi</dt><dd>{account.username}</dd></div>
+                <div><dt>Email</dt><dd>{account.email}</dd></div>
+              </dl>
+              <button type="button" className="auth-secondary" disabled={busy} onClick={() => editName(true)}>Sửa tên</button>
+            </>}
+          </> : <>
             {registering && <div>
               <label htmlFor="auth-username">Tên người chơi</label>
               <input id="auth-username" name="username" autoComplete="nickname" maxLength={playerNameMaxLength}
@@ -207,7 +253,10 @@ export default function AccountPage({ onRegistered }: { onRegistered: () => void
             </div>}
           </>}
           {notice?.kind === 'error' && <p role="alert" className="auth-notice auth-error">{notice.text}</p>}
-          <button type="submit" disabled={busy} className="auth-submit">{busy ? pendingLabel : submitLabel}</button>
+          <button type="submit" disabled={busy} className={account && !editingName ? 'auth-secondary auth-signout' : 'auth-submit'}>
+            {busy ? pendingLabel : submitLabel}
+          </button>
+          {editingName && <button type="button" className="auth-secondary" disabled={busy} onClick={() => editName(false)}>Hủy</button>}
         </form>
         {notice?.kind === 'success' && <p role="status" className="auth-notice">{notice.text}</p>}
         {!account && <p className="auth-switch">{registering ? 'Đã có tài khoản?' : 'Chưa có tài khoản?'}{' '}

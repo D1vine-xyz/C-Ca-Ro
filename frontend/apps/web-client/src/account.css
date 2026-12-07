@@ -102,6 +102,19 @@
 }
 .auth-submit:hover:enabled { background: #a6f6fa; }
 .auth-submit:disabled { cursor: wait; }
+.auth-secondary {
+  justify-self: start;
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 14px;
+  color: var(--txt);
+  font-size: .9rem;
+  font-weight: 650;
+}
+.auth-secondary:hover:enabled { border-color: var(--dim); }
+.auth-signout { border-color: transparent; padding-inline: 0; color: var(--dim); }
+.auth-signout:hover:enabled { border-color: transparent; text-decoration: underline; text-underline-offset: 4px; }
 .auth-switch {
   margin-top: 12px;
   display: flex;

@@ -28,7 +28,7 @@ export class OnlineRoom {
   readonly config: GameConfig
   readonly #salt = randomBytes(16)
   readonly #password: Buffer | null
-  readonly #chat: ChatMessage[] = []
+  readonly #chat: (Omit<ChatMessage, 'sender'> & { seat: Seat })[] = []
   readonly #lastChat = new Map<string, number>()
   readonly #guesses = new Map<string, Point>()
   #guessResult: RoomSnapshot['guessResult'] = null
@@ -246,7 +246,7 @@ export class OnlineRoom {
       ? { kind: 'text' as const, text: sanitizeChat(input.text) } : input
     if (message.kind === 'text' && !message.text) return rejected('invalid-input')
     this.#lastChat.set(guest.id, at)
-    this.#chat.push({ id: randomUUID(), sender: guest.username, at, message })
+    this.#chat.push({ id: randomUUID(), seat: role, at, message })
     if (this.#chat.length > 40) this.#chat.shift()
     this.#revision += 1
     return ok
@@ -282,7 +282,9 @@ export class OnlineRoom {
       remaining: { first: clockAt(game, 'first', logicalAt), second: clockAt(game, 'second', logicalAt) },
       guess: role === 'spectator' && viewerId ? this.#guesses.get(viewerId) ?? null : null,
       guessResult: this.#guessResult ?? null,
-      result: this.#result, chat: role === 'spectator' ? [] : [...this.#chat],
+      result: this.#result, chat: role === 'spectator' ? [] : this.#chat.map(({ seat, ...entry }) => ({
+        ...entry, sender: this.participant(seat)!.profile.username,
+      })),
     }
   }
 

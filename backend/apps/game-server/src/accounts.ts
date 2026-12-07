@@ -12,6 +12,9 @@ const register = login.extend({
   username: playerNameSchema,
   password: z.string().min(8).max(128), guestToken: tokenSchema.optional(),
 })
+const renameProfile = z.strictObject({ username: playerNameSchema })
+const isUniqueConflict = (error: unknown): boolean =>
+  !!error && typeof error === 'object' && 'code' in error && [2601, 2627].includes(Number(error.code))
 const randomToken = () => randomBytes(32).toString('base64url')
 export const tokenDigest = (token: string) => createHash('sha256').update(token).digest('hex')
 export function cookieHash(header: string | undefined): string | undefined {
@@ -42,7 +45,7 @@ export function accountRoutes(app: FastifyInstance, db: Database | undefined, re
   app.addHook('onRequest', async (request, reply) => {
     if (request.url.startsWith('/api/caro/auth/')) {
       reply.header('Cache-Control', 'no-store')
-      if (request.method === 'POST' && request.headers['content-type']?.split(';')[0] !== 'application/json') {
+      if ((request.method === 'POST' || request.method === 'PATCH') && request.headers['content-type']?.split(';')[0] !== 'application/json') {
         return reply.code(415).send({ error: 'invalid-input' })
       }
     }
@@ -50,6 +53,25 @@ export function accountRoutes(app: FastifyInstance, db: Database | undefined, re
   app.get('/api/caro/auth/session', async request => {
     const session = await accountSession(db, cookieHash(request.headers.cookie))
     return { account: session ? { username: session.user.username, email: session.user.email } : null }
+  })
+  app.patch('/api/caro/auth/profile', limited, async (request, reply) => {
+    if (!db) return reply.code(503).send({ error: 'database-offline' })
+    const hash = cookieHash(request.headers.cookie)
+    if (!hash) return reply.code(401).send({ error: 'session-required' })
+    const parsed = renameProfile.safeParse(request.body)
+    if (!parsed.success) return reply.code(400).send({ error: 'invalid-input' })
+    try {
+      const [account] = await db.query<{ username: string; email: string }>(
+        `UPDATE u SET username=?
+         OUTPUT inserted.username, inserted.email
+         FROM dbo.users AS u JOIN dbo.account_sessions AS s ON s.userId=u.id
+         WHERE s.tokenHash=? AND s.expiresAt>SYSUTCDATETIME()`, parsed.data.username, hash)
+      if (!account) return reply.code(401).send({ error: 'session-required' })
+      return { account }
+    } catch (error) {
+      if (isUniqueConflict(error)) return reply.code(409).send({ error: 'account-conflict', fields: ['username'] })
+      throw error
+    }
   })
   app.post('/api/caro/auth/register', limited, async (request, reply) => {
     if (!db) return reply.code(503).send({ error: 'database-offline' })
@@ -76,7 +98,7 @@ export function accountRoutes(app: FastifyInstance, db: Database | undefined, re
           id, tokenDigest(token), new Date(Date.now() + week * 1000))
       })
     } catch (error) {
-      if (error && typeof error === 'object' && 'code' in error && [2601,2627].includes(Number(error.code))) {
+      if (isUniqueConflict(error)) {
         const [conflict] = await db.query<{ usernameMatch: number; emailMatch: number }>(
           `SELECT
             CASE WHEN EXISTS (SELECT 1 FROM dbo.users WHERE username=?) THEN 1 ELSE 0 END AS usernameMatch,

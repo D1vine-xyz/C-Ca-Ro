@@ -58,6 +58,17 @@ describe.skipIf(!url)('accounts in Microsoft SQL Server', () => {
     const cookie = String(loggedIn.headers['set-cookie']).split(';')[0]!
     const session = async () => accountResponseSchema.parse((await app.inject({ url: '/api/caro/auth/session', headers: { cookie } })).json()).account
     expect(await session()).toEqual({ email, username })
+    const newName = 'Mèo Đổi Tên! ' + letters
+    const rename = (name: string, sessionCookie: string) => app.inject({
+      method: 'PATCH', url: '/api/caro/auth/profile', payload: { username: name }, headers: { cookie: sessionCookie },
+    })
+    expect((await rename(newName, '')).statusCode).toBe(401)
+    expect((await rename('Name123', cookie)).statusCode).toBe(400)
+    expect(await session()).toEqual({ email, username })
+    const updated = await rename(newName, cookie)
+    expect(updated.statusCode).toBe(200)
+    expect(await session()).toEqual({ email, username: newName })
+    expect(await repo.database!.query('SELECT 1 AS saved FROM dbo.users WHERE id=? AND username=?', guestId, newName)).toEqual([{ saved: 1 }])
     expect((await post('logout', {}, cookie)).statusCode).toBe(200)
     expect(await session()).toBeNull()
   })
