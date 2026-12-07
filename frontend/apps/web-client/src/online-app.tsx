@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import type { GameState, Point } from '@caro/game-core'
 import { useLanLink } from './lan-link'
+import { WifiLink } from './site-links'
 import { ChallengeShare } from './challenge'
 import { MatchRecap } from './match-recap'
 import type { GameRecord, Seat, Stone } from '@caro/shared-types'
@@ -373,7 +374,7 @@ export default function OnlineApp({ exit }: { exit: () => void }) {
       <button type="button" className="online-brand" onClick={goOffline} aria-label="Caro Omni">⌗ Caro Omni</button>
       <div className="bar-controls">
         {lan && <span className="connection-status">Wi-Fi nội bộ</span>}
-        {!room && lanUrl && <a className="bar-link" href={lanUrl}>Chơi qua Wi-Fi</a>}
+        {!room && lanUrl && <WifiLink href={lanUrl} />}
         <span className="connection-status" data-connected={online} role="status">{name}</span>
         {!lan && !room && !state?.sync.queued && <a className="bar-link" href="?account=1">Tài khoản</a>}
         <button type="button" onClick={goOffline}>Chơi offline</button>
