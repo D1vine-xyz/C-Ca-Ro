@@ -82,3 +82,17 @@ export function woodGrain(ctx: CanvasRenderingContext2D): void {
     ctx.stroke()
   }
 }
+
+export function registrationMarks(ctx: CanvasRenderingContext2D): void {
+  ctx.strokeStyle = '#85898c'
+  ctx.lineWidth = 1
+  for (let corner = 0; corner < 4; corner++) {
+    ctx.beginPath()
+    ctx.moveTo(10.5, 34)
+    ctx.lineTo(10.5, 10.5)
+    ctx.lineTo(34, 10.5)
+    ctx.stroke()
+    ctx.translate(600, 0)
+    ctx.rotate(Math.PI / 2)
+  }
+}
