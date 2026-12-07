@@ -2,6 +2,7 @@ import { createRoot } from 'react-dom/client'
 import { RootApp } from './root-app'
 import { hydrate } from './model'
 import './style.css'
+import './play-layout.css'
 
 const root = document.getElementById('root')
 if (!root) throw new Error('Missing app root')

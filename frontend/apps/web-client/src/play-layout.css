@@ -1,0 +1,65 @@
+/* Shared navigation for the board and multiplayer lobby. */
+.play-shell { --rail: 168px; padding: 0 clamp(16px, 3vw, 48px) 20px calc(var(--rail) + clamp(16px, 3vw, 48px)); display: flow-root; }
+.play-nav {
+  position: fixed; inset: 0 auto 0 0; z-index: 2; width: var(--rail); display: flex; flex-direction: column;
+  gap: 32px; padding: max(24px, env(safe-area-inset-top)) 12px max(18px, env(safe-area-inset-bottom));
+  background: #161616; color: #fafafa;
+}
+.play-brand { display: flex; align-items: center; gap: 8px; padding-inline: 4px; white-space: nowrap; font-size: 19px; line-height: 1; font-weight: 750; letter-spacing: -.055em; }
+.play-brand b { color: #bdbdbd; font-weight: 500; }
+.nav-modes, .nav-utilities { display: grid; gap: 4px; }
+.nav-utilities { margin-top: auto; border-top: 1px solid #373737; padding-top: 12px; }
+.play-nav :is(button, [aria-current="page"]) {
+  display: flex; align-items: center; gap: 10px; padding: 9px 10px; min-height: 42px;
+  border: 0; background: transparent; color: #c7c7c7; font-size: .9rem; font-weight: 600; line-height: 1.25;
+  text-align: start; border-radius: 8px;
+}
+.play-nav svg { flex-shrink: 0; }
+.play-nav [aria-current="page"], .play-nav button:hover:enabled { background: #303030; color: #fff; }
+.play-nav :focus-visible { outline-color: #fff; }
+.play-nav .connection-status { color: #ddd; padding: 3px 8px; }
+.play-shell .game-layout {
+  width: min(100%, calc(min(76dvh, 760px) + 344px)); grid-template-columns: minmax(0, 1fr) minmax(235px, 304px);
+  gap: clamp(16px, 2.5vw, 40px); margin-block-start: clamp(20px, 5dvh, 52px);
+}
+.play-shell .board-header { align-items: center; margin-bottom: 14px; }
+.play-shell .board-header h1, .play-shell .online-heading h1 { font-size: clamp(1.75rem, 3.5vw, 2.65rem); letter-spacing: -.052em; line-height: 1.1; }
+.play-shell .board-header p { font-size: .88rem; margin-top: 4px; }
+.play-shell .board-stage:not(:fullscreen, [data-expanded-view="true"]) .board-shell { width: 100%; }
+.play-shell .canvas-surface { border-radius: 9px; }
+.play-shell .match-panel { padding: 0; gap: 0; background: var(--paper); border: 1px solid var(--line); border-radius: 14px; }
+.play-shell .match-panel > :is(.panel-main,.history-box) { padding: clamp(14px, 2vw, 22px); border: none; background: transparent; }
+.play-shell .match-panel > .history-box { border-top: 1px solid var(--line); border-radius: 0; }
+.play-shell .mode-label { font-size: .81rem; font-weight: 600; }
+.play-shell .panel-main h2 { letter-spacing: -.035em; margin-block: 5px 16px; }
+.play-shell .desktop-players { gap: 2px; }
+.play-shell .player { background: transparent; border: 0; padding: 7px 0; }
+.play-shell .player.active { font-weight: 700; }
+.play-shell .player.active::after { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--txt); flex-shrink: 0; }
+.play-shell .actions { gap: 5px; }
+.play-shell .actions button { flex-basis: 65px; }
+.play-shell .board-tools button { border-color: transparent; background: transparent; }
+.play-shell .history-box li { background: var(--soft); }
+.play-shell .online-lobby { margin-block-start: clamp(20px, 5dvh, 52px); }
+@media (min-width: 721px) and (max-width: 1000px) {
+  .play-shell { --rail: 128px; }
+  .play-brand { font-size: 16px; gap: 4px; }
+  .play-brand svg { width: 28px; }
+}
+@media (max-width: 720px) {
+  .play-shell { padding-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right)); }
+  .play-nav { position: static; width: auto; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    margin: 0 -12px; padding: max(8px, env(safe-area-inset-top)) 12px 8px; gap: 6px; }
+  .play-brand { padding: 0; }
+  .play-brand svg { width: 32px; height: 32px; }
+  .play-brand > span { display: none; }
+  .nav-modes, .nav-utilities { display: flex; align-items: center; gap: 3px; }
+  .nav-utilities { margin: 0 0 0 auto; border: 0; padding: 0; }
+  .play-nav :is(button, [aria-current="page"]) { min-height: 40px; padding: 6px; gap: 5px; font-size: .82rem; }
+  .nav-utilities button > span, .nav-modes svg { display: none; }
+  .play-shell .game-layout { grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 14px; }
+  .play-shell .board-header { margin-bottom: 4px; }
+  .play-shell .mobile-player { margin-block: 2px; padding-block: 4px; }
+  .play-shell .board-tools { margin: 0; }
+  .play-nav .connection-status { font-size: .74rem; }
+}

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import type { GameState, Point } from '@caro/game-core'
 import { useLanLink } from './lan-link'
-import { AccountLink } from './site-links'
+import { PlayNav } from './play-nav'
 import { ChallengeShare } from './challenge'
 import { MatchRecap } from './match-recap'
 import type { GameRecord, Seat, Stone } from '@caro/shared-types'
@@ -369,16 +369,11 @@ export default function OnlineApp({ exit }: { exit: () => void }) {
     exit()
   }
 
-  return <main className="app online-app" data-theme={theme}>
-    <header className="site-bar">
-      <button type="button" className="online-brand" onClick={goOffline} aria-label="Caro Omni">⌗ Caro Omni</button>
-      <div className="bar-controls">
-        {lan && <span className="connection-status">Wi-Fi nội bộ</span>}
-        <span className="connection-status" data-connected={online} role="status">{name}</span>
-        {!lan && !room && !state?.sync.queued && <AccountLink />}
-        <button type="button" onClick={goOffline}>Chơi offline</button>
-      </div>
-    </header>
+  return <main className="app online-app play-shell" data-theme={theme}>
+    <PlayNav online switchScreen={goOffline} account={!lan && !room && !state?.sync.queued}>
+      {lan && <span className="connection-status">Wi-Fi nội bộ</span>}
+      <span className="connection-status" data-connected={online} role="status">{name}</span>
+    </PlayNav>
     {notice && <p className="notice online-notice" role="alert">{notice}</p>}
     {status === 'unavailable' && <div className="online-notice"><button type="button" onClick={retry}>Kết nối lại</button></div>}
     {room && game && state
