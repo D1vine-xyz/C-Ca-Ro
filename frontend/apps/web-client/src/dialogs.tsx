@@ -1,3 +1,4 @@
+import { t } from './i18n'
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { difficulties } from '@caro/ai-engine'
@@ -25,7 +26,7 @@ export function Dialog({ name, close, children }: { name: string; close: () => v
   const node = useRef<HTMLDialogElement>(null)
   useEffect(() => { node.current?.showModal() }, [])
   return <dialog ref={node} aria-label={name} onCancel={(event) => { event.preventDefault(); close() }}>
-    <header className="dialog-head"><h2>{name}</h2><button type="button" onClick={close} aria-label="Đóng">×</button></header>
+    <header className="dialog-head"><h2>{name}</h2><button type="button" onClick={close} aria-label={t("Đóng")}>×</button></header>
     {children}
   </dialog>
 }
@@ -54,34 +55,34 @@ export function SetupDialog({ current, close, accept }: {
     }
     accept({ config, mode, difficulty })
   }
-  return <Dialog name="Ván mới" close={close}>
+  return <Dialog name={t("Ván mới")} close={close}>
     <form onSubmit={submit} className="form-stack">
-      <label>Chế độ<select value={mode} onChange={(event) => setMode(event.target.value as Mode)}>
-        <option value="local">Hai người cùng máy</option><option value="ai">Đấu máy</option>
+      <label>{t("Chế độ")}<select value={mode} onChange={(event) => setMode(event.target.value as Mode)}>
+        <option value="local">{t("Hai người cùng máy")}</option><option value="ai">{t("Đấu máy")}</option>
       </select></label>
-      {mode === 'ai' && <label>Độ khó<select aria-describedby="difficulty-note" value={difficulty} onChange={(event) => setDifficulty(event.target.value as Difficulty)}>
-        {difficulties.map((level) => <option key={level} value={level}>{difficultyLabels[level]}</option>)}
+      {mode === 'ai' && <label>{t("Độ khó")}<select aria-describedby="difficulty-note" value={difficulty} onChange={(event) => setDifficulty(event.target.value as Difficulty)}>
+        {difficulties.map((level) => <option key={level} value={level}>{t(difficultyLabels[level])}</option>)}
       </select></label>}
-      {mode === 'ai' && <small id="difficulty-note">{difficultyNotes[difficulty]}</small>}
+      {mode === 'ai' && <small id="difficulty-note">{t(difficultyNotes[difficulty])}</small>}
       <div className="form-pair">
-        <label>Luật<select value={rules} onChange={(event) => setRules(event.target.value as GameConfig['rules']['kind'])}>
-          {Object.entries(ruleLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+        <label>{t("Luật")}<select value={rules} onChange={(event) => setRules(event.target.value as GameConfig['rules']['kind'])}>
+          {Object.entries(ruleLabels).map(([key, label]) => <option key={key} value={key}>{t(label)}</option>)}
         </select></label>
-        <label>Bàn cờ<select value={size} onChange={(event) => setSize(event.target.value === 'expanding' ? 'expanding' : Number(event.target.value) as BoardSize)}>
+        <label>{t("Bàn cờ")}<select value={size} onChange={(event) => setSize(event.target.value === 'expanding' ? 'expanding' : Number(event.target.value) as BoardSize)}>
           {[15, 19, 20].map((side) => <option key={side} value={side}>{side} × {side}</option>)}
-          <option value="expanding">Tự mở rộng</option>
+          <option value="expanding">{t("Tự mở rộng")}</option>
         </select></label>
       </div>
       {rules === 'caro-vietnamese' && <div className="check-list">
-        <label><input type="checkbox" checked={overline} onChange={(event) => setOverline(event.target.checked)} /> Chuỗi dài hơn 5 được tính</label>
-        <label><input type="checkbox" checked={edgeBlocks} onChange={(event) => setEdgeBlocks(event.target.checked)} /> Mép bàn tính là đầu bị chặn</label>
+        <label><input type="checkbox" checked={overline} onChange={(event) => setOverline(event.target.checked)} /> {t("Chuỗi dài hơn 5 được tính")}</label>
+        <label><input type="checkbox" checked={edgeBlocks} onChange={(event) => setEdgeBlocks(event.target.checked)} /> {t("Mép bàn tính là đầu bị chặn")}</label>
       </div>}
-      <label>Đồng hồ<select value={clock} onChange={(event) => setClock(event.target.value as GameConfig['clock']['kind'])}>
-        <option value="unlimited">Không giới hạn</option><option value="fischer">5 phút + 5 giây mỗi nước</option>
-        <option value="per-turn">30 giây mỗi lượt</option>
+      <label>{t("Đồng hồ")}<select value={clock} onChange={(event) => setClock(event.target.value as GameConfig['clock']['kind'])}>
+        <option value="unlimited">{t("Không giới hạn")}</option><option value="fischer">{t("5 phút + 5 giây mỗi nước")}</option>
+        <option value="per-turn">{t("30 giây mỗi lượt")}</option>
       </select></label>
-      {clock === 'per-turn' && <div className="check-list"><label><input type="checkbox" checked={randomMove} onChange={(event) => setRandomMove(event.target.checked)} /> Tự đánh khi hết giờ</label></div>}
-      <button type="submit" className="primary">Bắt đầu ván</button>
+      {clock === 'per-turn' && <div className="check-list"><label><input type="checkbox" checked={randomMove} onChange={(event) => setRandomMove(event.target.checked)} /> {t("Tự đánh khi hết giờ")}</label></div>}
+      <button type="submit" className="primary">{t("Bắt đầu ván")}</button>
     </form>
   </Dialog>
 }
@@ -97,7 +98,7 @@ function ThemeOptions({ names, active, choose }: {
           style={{ background: palette.base, borderColor: palette.border }}>
           <span style={{ color: palette.first }}>{palette.marks === 'stones' ? '●' : '×'}</span>
           <span style={{ color: palette.second }}>{palette.marks === 'stones' ? '●' : '○'}</span>
-        </span>{palette.label}
+        </span>{t(palette.label)}
       </button>
     })}
   </div>
@@ -107,13 +108,13 @@ export function SettingsDialog({ theme, sound, confirmTouch, update, close }: {
   theme: ThemeName; sound: boolean; confirmTouch: boolean; close: () => void;
   update: (value: { theme?: ThemeName; sound?: boolean; confirmTouch?: boolean }) => void;
 }) {
-  return <Dialog name="Cài đặt" close={close}>
+  return <Dialog name={t("Cài đặt")} close={close}>
     <div className="form-stack">
-      <fieldset><legend>Kiểu quân cờ</legend><ThemeOptions names={classicThemes} active={theme} choose={(theme) => update({ theme })} /></fieldset>
-      <fieldset><legend>Màu quân theo mùa</legend><ThemeOptions names={seasonalThemes} active={theme} choose={(theme) => update({ theme })} /></fieldset>
+      <fieldset><legend>{t("Kiểu quân cờ")}</legend><ThemeOptions names={classicThemes} active={theme} choose={(theme) => update({ theme })} /></fieldset>
+      <fieldset><legend>{t("Màu quân theo mùa")}</legend><ThemeOptions names={seasonalThemes} active={theme} choose={(theme) => update({ theme })} /></fieldset>
       <div className="check-list">
-        <label><input type="checkbox" checked={sound} onChange={(event) => update({ sound: event.target.checked })} /> Âm thanh đặt quân</label>
-        <label><input type="checkbox" checked={confirmTouch} onChange={(event) => update({ confirmTouch: event.target.checked })} /> Chạm hai bước trên màn hình cảm ứng</label>
+        <label><input type="checkbox" checked={sound} onChange={(event) => update({ sound: event.target.checked })} /> {t("Âm thanh đặt quân")}</label>
+        <label><input type="checkbox" checked={confirmTouch} onChange={(event) => update({ confirmTouch: event.target.checked })} /> {t("Chạm hai bước trên màn hình cảm ứng")}</label>
       </div>
     </div>
   </Dialog>

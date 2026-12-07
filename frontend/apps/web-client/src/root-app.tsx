@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
+import { t, useLocale } from './i18n'
 import { App } from './app'
 import { challengeToken } from './challenge-link'
 import ChallengePage from './challenge'
@@ -28,6 +29,11 @@ function returnHomeAfterRegistration(): void {
 }
 
 export function RootApp() {
+  const locale = useLocale()
+  useEffect(() => {
+    document.documentElement.lang = locale
+    document.querySelector('meta[name="description"]')?.setAttribute('content', t('Chơi cờ Caro với bạn bè trên cùng máy hoặc đấu AI, kể cả khi mất mạng.'))
+  }, [locale])
   const [online, setOnline] = useState(initialScreen)
   const [token, setToken] = useState(() => challengeToken(location.hash))
   useEffect(() => {
@@ -49,11 +55,11 @@ export function RootApp() {
   }
   if (token !== null) return <ChallengePage key={token} token={token} />
   if (!cudaOrigin && new URLSearchParams(location.search).has('account')) {
-    return <Suspense fallback={<main className="app">Đang mở tài khoản…</main>}>
+    return <Suspense fallback={<main className="app">{t("Đang mở tài khoản…")}</main>}>
       <AccountPage onRegistered={returnHomeAfterRegistration} />
     </Suspense>
   }
   return online
-    ? <Suspense fallback={<main className="app online-loading">Đang mở sảnh online…</main>}><OnlineApp exit={leaveOnline} /></Suspense>
+    ? <Suspense fallback={<main className="app online-loading">{t("Đang mở sảnh online…")}</main>}><OnlineApp exit={leaveOnline} /></Suspense>
     : <App openOnline={cudaOrigin ? undefined : openOnline} />
 }

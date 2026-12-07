@@ -1,3 +1,5 @@
+import { t } from './i18n'
+import { LanguagePicker } from './language-picker'
 import type { ReactNode } from 'react'
 import { AccountLink } from './site-links'
 
@@ -21,7 +23,7 @@ interface Props {
 }
 
 export function PlayNav({ online = false, switchScreen, settings, account, children }: Props) {
-  return <nav className="play-nav" aria-label="Điều hướng">
+  return <nav className="play-nav" aria-label={t("Điều hướng")}>
     <div className="play-brand" aria-label="Caro Omni">
       <svg viewBox="0 0 36 36" width="36" height="36" aria-hidden="true">
         <rect x="1" y="1" width="34" height="34" rx="9" fill="currentColor" />
@@ -32,14 +34,15 @@ export function PlayNav({ online = false, switchScreen, settings, account, child
       </svg><span>Caro <b>Omni</b></span>
     </div>
     <div className="nav-modes">
-      {online ? <button onClick={switchScreen} type="button"><Icon name="board" />Bàn cờ</button>
-        : <span aria-current="page"><Icon name="board" />Bàn cờ</span>}
-      {online ? <span aria-current="page"><Icon name="online" />Chơi online</span>
-        : switchScreen && <button type="button" onClick={switchScreen}><Icon name="online" />Chơi online</button>}
+      {online ? <button onClick={switchScreen} type="button"><Icon name="board" />{t("Bàn cờ")}</button>
+        : <span aria-current="page"><Icon name="board" />{t("Bàn cờ")}</span>}
+      {online ? <span aria-current="page"><Icon name="online" />{t("Chơi online")}</span>
+        : switchScreen && <button type="button" onClick={switchScreen}><Icon name="online" />{t("Chơi online")}</button>}
     </div>
     <div className="nav-utilities">
       {children}
-      {settings && <button type="button" onClick={settings} title="Cài đặt" aria-label="Cài đặt"><Icon name="settings" /><span>Cài đặt</span></button>}
+      <LanguagePicker />
+      {settings && <button type="button" onClick={settings} title={t("Cài đặt")} aria-label={t("Cài đặt")}><Icon name="settings" /><span>{t("Cài đặt")}</span></button>}
       {account && <AccountLink />}
     </div>
   </nav>

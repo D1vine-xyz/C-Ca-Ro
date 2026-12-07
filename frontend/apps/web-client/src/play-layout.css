@@ -1,3 +1,15 @@
+.language-picker {
+  position: relative; display: inline-flex; align-items: center; gap: 10px; min-height: 42px; padding: 8px 10px;
+  font-size: .9rem; font-weight: 600; border-radius: 8px; cursor: pointer;
+}
+.language-picker select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.language-picker option { background: #fff; color: #111; }
+.language-picker:focus-within { outline: 2px solid currentColor; outline-offset: 2px; }
+.play-nav .language-picker:hover { background: #303030; }
+@media (max-width:720px) {
+  .language-picker { padding: 7px; }
+  .language-picker > span { display: none; }
+}
 /* Shared navigation for the board and multiplayer lobby. */
 .play-shell { --rail: 168px; padding: 0 clamp(16px, 3vw, 48px) 20px calc(var(--rail) + clamp(16px, 3vw, 48px)); display: flow-root; }
 .play-nav {

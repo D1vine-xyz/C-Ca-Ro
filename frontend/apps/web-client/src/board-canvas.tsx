@@ -1,3 +1,4 @@
+import { t } from './i18n'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { KeyboardEvent, PointerEvent } from 'react'
 import type { GameState, Point } from '@caro/game-core'
@@ -246,20 +247,20 @@ export function BoardCanvas({ game, theme, round, enabled, confirmTouch, aim, hi
 
   return <div className="board-shell">
     <div className="canvas-surface" data-testid="board" data-moves={game.moves.length} ref={surface}
-      role="group" aria-label="Bàn cờ Caro" aria-describedby="board-instructions" tabIndex={0}
+      role="group" aria-label={t("Bàn cờ Caro")} aria-describedby="board-instructions" tabIndex={0}
       onContextMenu={(event) => event.preventDefault()} onPointerDown={down} onPointerMove={move} onPointerUp={up}
       onPointerCancel={(event) => { pointers.current.delete(event.pointerId); pinch.current = null }}
       onLostPointerCapture={(event) => pointers.current.delete(event.pointerId)} onPointerLeave={() => setHover(null)}
       onKeyDown={keyDown} onBlur={() => setKeyboard(false)}>
       <canvas ref={grid} aria-hidden="true" /><canvas ref={pieces} aria-hidden="true" /><canvas ref={overlay} aria-hidden="true" />
-      <span className="sr-only" id="board-instructions">Mũi tên chọn ô, Enter đánh quân. Trên màn hình cảm ứng, chạm ô rồi xác nhận.</span>
-      <span className="sr-only" role="status">{keyboard && cursor ? positionName(cursor) + (selectable(cursor) ? ' trống' : '') : ''}</span>
+      <span className="sr-only" id="board-instructions">{t("Mũi tên chọn ô, Enter đánh quân. Trên màn hình cảm ứng, chạm ô rồi xác nhận.")}</span>
+      <span className="sr-only" role="status">{keyboard && cursor ? positionName(cursor) + (selectable(cursor) ? ' ' + t("trống") : '') : ''}</span>
     </div>
-    <div className="board-tools" aria-label="Khung nhìn">
-      <button type="button" aria-label="Thu nhỏ" disabled={camera.zoom === 1} onClick={() => adjustZoom({ x: view.width / 2, y: view.height / 2 }, 1 / 1.3)}>−</button>
+    <div className="board-tools" aria-label={t("Khung nhìn")}>
+      <button type="button" aria-label={t("Thu nhỏ")} disabled={camera.zoom === 1} onClick={() => adjustZoom({ x: view.width / 2, y: view.height / 2 }, 1 / 1.3)}>−</button>
       <span>{Math.round(camera.zoom * 100)}%</span>
-      <button type="button" aria-label="Phóng to" disabled={camera.zoom >= 4} onClick={() => adjustZoom({ x: view.width / 2, y: view.height / 2 }, 1.3)}>+</button>
-      <button type="button" aria-label="Căn giữa nước mới nhất" title="Căn giữa nước mới nhất" onClick={recenter}>◎</button>
+      <button type="button" aria-label={t("Phóng to")} disabled={camera.zoom >= 4} onClick={() => adjustZoom({ x: view.width / 2, y: view.height / 2 }, 1.3)}>+</button>
+      <button type="button" aria-label={t("Căn giữa nước mới nhất")} title={t("Căn giữa nước mới nhất")} onClick={recenter}>◎</button>
     </div>
   </div>
 }

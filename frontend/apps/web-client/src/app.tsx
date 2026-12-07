@@ -1,3 +1,4 @@
+import { t } from './i18n'
 import { useEffect, useRef, useState } from 'react'
 import { clockAt } from '@caro/game-core'
 import type { GameState, Point } from '@caro/game-core'
@@ -29,17 +30,17 @@ function stoneOf(game: GameState, seat: Seat): Stone | null {
 function matchText(game: GameState, mode: Mode): string {
   const result = game.outcome
   const turn = game.turn
-  if (result?.kind === 'draw') return 'Ván hòa'
+  if (result?.kind === 'draw') return t("Ván hòa")
   if (result?.kind === 'win') {
     const winnerStone = stoneOf(game, result.winner)
-    const winner = mode === 'ai' ? (result.winner === 'first' ? 'Bạn thắng' : 'Máy thắng')
-      : winnerStone === null ? (result.winner === 'first' ? 'Người chơi 1 thắng' : 'Người chơi 2 thắng')
-        : (winnerStone === 2 ? 'Quân O thắng' : 'Quân X thắng')
-    return result.reason === 'timeout' ? winner + ' do hết giờ' : winner
+    const winner = mode === 'ai' ? (result.winner === 'first' ? t("Bạn thắng") : t("Máy thắng"))
+      : winnerStone === null ? (result.winner === 'first' ? t("Người chơi 1 thắng") : t("Người chơi 2 thắng"))
+        : (winnerStone === 2 ? t("Quân O thắng") : t("Quân X thắng"))
+    return result.reason === 'timeout' ? t('{winner} do hết giờ', { winner }) : winner
   }
-  if (turn?.stone === null) return 'Chọn màu quân'
-  if (mode === 'ai') return turn?.seat === 'second' ? 'Máy đang suy nghĩ' : 'Đến lượt bạn'
-  return turn?.stone === 2 ? 'Đến lượt quân O' : 'Đến lượt quân X'
+  if (turn?.stone === null) return t("Chọn màu quân")
+  if (mode === 'ai') return turn?.seat === 'second' ? t("Máy đang suy nghĩ") : t("Đến lượt bạn")
+  return turn?.stone === 2 ? t("Đến lượt quân O") : t("Đến lượt quân X")
 }
 
 function Player({ game, seat, label, className }: { game: GameState; seat: Seat; label: string; className: string }) {
@@ -57,7 +58,7 @@ function Player({ game, seat, label, className }: { game: GameState; seat: Seat;
   return <div className={'player ' + className + (game.turn?.seat === seat ? ' active' : '')}>
     <span className={'stone-token ' + (stone === 2 ? 'o' : 'x')} aria-hidden="true">{stone === 1 ? '×' : stone === 2 ? '○' : '·'}</span>
     <strong>{label}</strong>
-    {milliseconds !== null && <strong className="clock" aria-label="Thời gian còn lại">{Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}</strong>}
+    {milliseconds !== null && <strong className="clock" aria-label={t("Thời gian còn lại")}>{Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}</strong>}
   </div>
 }
 
@@ -230,16 +231,16 @@ export function App({ openOnline }: { openOnline?: (() => void) | undefined }) {
 
   const moveRows = game.moves.slice().reverse()
   const { board } = game.config
-  const labelFirst = mode === 'ai' ? 'Bạn' : 'Người chơi 1'
-  const labelSecond = mode === 'ai' ? 'Máy · ' + difficultyLabels[difficulty] + (game.moves.length > 1 && engineLabel ? ' · ' + engineLabel : '') : 'Người chơi 2'
+  const labelFirst = mode === 'ai' ? t("Bạn") : t("Người chơi 1")
+  const labelSecond = mode === 'ai' ? t("Máy ·") + ' ' + t(difficultyLabels[difficulty]) + (game.moves.length > 1 && engineLabel ? ' · ' + t(engineLabel) : '') : t("Người chơi 2")
 
   return <main className="app play-shell" data-theme={theme}>
     <PlayNav switchScreen={openOnline} settings={ready ? () => setDialog('settings') : undefined} account={!!openOnline} />
     <div className="game-layout">
-      <section className="board-stage" data-expanded-view={expandedView} ref={boardFrame} aria-label="Ván đang chơi">
+      <section className="board-stage" data-expanded-view={expandedView} ref={boardFrame} aria-label={t("Ván đang chơi")}>
         <div className="board-header">
-          <div><h1>Cờ Caro</h1><p>{ruleLabels[game.config.rules.kind]} <span>·</span> {board.kind === 'expanding' ? 'Bàn mở rộng' : board.size + ' × ' + board.size}</p></div>
-          <button type="button" className="fullscreen-btn" onClick={fullscreen} aria-label="Toàn màn hình" title="Toàn màn hình (F)">⛶</button>
+          <div><h1>{t("Cờ Caro")}</h1><p>{t(ruleLabels[game.config.rules.kind])} <span>·</span> {board.kind === 'expanding' ? t("Bàn mở rộng") : board.size + ' × ' + board.size}</p></div>
+          <button type="button" className="fullscreen-btn" onClick={fullscreen} aria-label={t("Toàn màn hình")} title={t("Toàn màn hình (F)")}>⛶</button>
         </div>
         <Player game={game} seat="second" label={labelSecond} className="mobile-player" />
         <BoardCanvas game={game} theme={theme} round={round} enabled={placeEnabled} confirmTouch={confirmTouch}
@@ -247,44 +248,44 @@ export function App({ openOnline }: { openOnline?: (() => void) | undefined }) {
           onMove={(point) => issue({ type: 'place', ...point })} />
         <Player game={game} seat="first" label={labelFirst} className="mobile-player" />
         {visibleAim && placeEnabled && <button className="primary confirm" type="button" onClick={() => issue({ type: 'place', ...visibleAim })}>
-          Đánh {positionName(visibleAim)}
+          {t('Đánh {cell}', { cell: positionName(visibleAim) })}
         </button>}
       </section>
       <aside className="match-panel">
         <div className="panel-main">
-          <span className="mode-label">{mode === 'ai' ? (useCuda ? 'Đấu máy · CUDA' : 'Đấu máy') : 'Hai người cùng máy'}</span>
-          <div role="status"><h2>{ready ? matchText(game, mode) : 'Đang tải ván cờ'}</h2></div>
+          <span className="mode-label">{mode === 'ai' ? (useCuda ? t("Đấu máy · CUDA") : t("Đấu máy")) : t("Hai người cùng máy")}</span>
+          <div role="status"><h2>{ready ? matchText(game, mode) : t("Đang tải ván cờ")}</h2></div>
           <div className="desktop-players">
             <Player game={game} seat="first" label={labelFirst} className="" />
             <Player game={game} seat="second" label={labelSecond} className="" />
           </div>
           {humanCanPlay && active?.stone === null && <div className="opening-actions">
-            <button type="button" onClick={() => issue({ type: 'choose-color', stone: 1 })}>Chọn X</button>
-            <button type="button" onClick={() => issue({ type: 'choose-color', stone: 2 })}>Chọn O</button>
-            {game.phase === 'second-choice' && <button type="button" onClick={() => issue({ type: 'extend-opening' })}>Đặt thêm hai quân</button>}
+            <button type="button" onClick={() => issue({ type: 'choose-color', stone: 1 })}>{t("Chọn X")}</button>
+            <button type="button" onClick={() => issue({ type: 'choose-color', stone: 2 })}>{t("Chọn O")}</button>
+            {game.phase === 'second-choice' && <button type="button" onClick={() => issue({ type: 'extend-opening' })}>{t("Đặt thêm hai quân")}</button>}
           </div>}
-          {failedGame === game && aiTurn && <button type="button" onClick={() => { setFailedGame(null); setRetry((value) => value + 1) }}>Thử lại lượt máy</button>}
+          {failedGame === game && aiTurn && <button type="button" onClick={() => { setFailedGame(null); setRetry((value) => value + 1) }}>{t("Thử lại lượt máy")}</button>}
           {ready && game.phase === 'playing' && active?.stone && game.moves.length > 0 &&
-            <button type="button" className="review-entry" onClick={() => setShare(timeline.record())}>Tạo thử thách QR</button>}
-          {game.outcome && <button type="button" className="review-entry" onClick={() => setRecap(true)}>Bản tin sau trận</button>}
+            <button type="button" className="review-entry" onClick={() => setShare(timeline.record())}>{t("Tạo thử thách QR")}</button>}
+          {game.outcome && <button type="button" className="review-entry" onClick={() => setRecap(true)}>{t("Bản tin sau trận")}</button>}
           {game.outcome && game.moves.length > 0 && <button type="button" className="review-entry"
-            onClick={() => openReview(suggestedMove(game, mode === 'ai' ? 'first' : undefined))}>Nếu đi ô khác thì sao?</button>}
-          <button type="button" className="primary new-match" disabled={!ready} onClick={() => setDialog('setup')}>Ván mới</button>
+            onClick={() => openReview(suggestedMove(game, mode === 'ai' ? 'first' : undefined))}>{t("Nếu đi ô khác thì sao?")}</button>}
+          <button type="button" className="primary new-match" disabled={!ready} onClick={() => setDialog('setup')}>{t("Ván mới")}</button>
           <div className="actions">
-            <button type="button" disabled={!ready || !timeline.index} onClick={() => historyMove('undo')}>Đi lại</button>
-            <button type="button" disabled={!ready || timeline.index === timeline.length} onClick={() => historyMove('redo')}>Tiến tới</button>
+            <button type="button" disabled={!ready || !timeline.index} onClick={() => historyMove('undo')}>{t("Đi lại")}</button>
+            <button type="button" disabled={!ready || timeline.index === timeline.length} onClick={() => historyMove('redo')}>{t("Tiến tới")}</button>
             {mode === 'ai'
-              ? <button type="button" disabled={!placeEnabled || hintsUsed >= 3 || requestingHint} onClick={() => void hint()}>{requestingHint ? 'Đang tìm…' : 'Gợi ý (' + (3 - hintsUsed) + ')'}</button>
-              : <button type="button" disabled={!humanCanPlay || game.phase !== 'playing'} onClick={() => draw(game.drawOffer !== null)}>{game.drawOffer ? 'Chấp nhận hòa' : 'Mời hòa'}</button>}
+              ? <button type="button" disabled={!placeEnabled || hintsUsed >= 3 || requestingHint} onClick={() => void hint()}>{requestingHint ? t("Đang tìm…") : t('Gợi ý ({n})', { n: 3 - hintsUsed })}</button>
+              : <button type="button" disabled={!humanCanPlay || game.phase !== 'playing'} onClick={() => draw(game.drawOffer !== null)}>{game.drawOffer ? t("Chấp nhận hòa") : t("Mời hòa")}</button>}
           </div>
-          {(notice || storageError) && <p className="notice" role="alert">{notice || 'Trình duyệt chưa lưu được ván trên thiết bị.'}</p>}
+          {(notice || storageError) && <p className="notice" role="alert">{t(notice || 'Trình duyệt chưa lưu được ván trên thiết bị.')}</p>}
         </div>
-        <section className="history-box" aria-label="Lịch sử nước đi">
-          <div className="history-title"><h2>Nước đi</h2><span>{game.moves.length}</span></div>
-          {moveRows.length === 0 ? <p>Chưa có nước đi</p> : <ol>
+        <section className="history-box" aria-label={t("Lịch sử nước đi")}>
+          <div className="history-title"><h2>{t("Nước đi")}</h2><span>{game.moves.length}</span></div>
+          {moveRows.length === 0 ? <p>{t("Chưa có nước đi")}</p> : <ol>
             {moveRows.map((entry) => <li key={entry.moveIndex}><span>{entry.moveIndex}</span>
               <span className={entry.player === 1 ? 'x-ink' : 'o-ink'}>{entry.player === 1 ? '×' : '○'}</span>
-              {game.outcome ? <button type="button" className="review-history" aria-label={'Phân tích nước ' + entry.moveIndex + ' tại ' + positionName(entry)}
+              {game.outcome ? <button type="button" className="review-history" aria-label={t('Phân tích nước {n} tại {cell}', { n: entry.moveIndex, cell: positionName(entry) })}
                 onClick={() => openReview(entry.moveIndex)}>{positionName(entry)}</button> : <strong>{positionName(entry)}</strong>}</li>)}
           </ol>}
         </section>

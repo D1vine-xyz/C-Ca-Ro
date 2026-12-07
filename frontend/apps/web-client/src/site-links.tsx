@@ -1,3 +1,4 @@
+import { t } from './i18n'
 import { useEffect, useState } from 'react'
 import { accountAvatarSchema, accountResponseSchema } from '@caro/shared-types/online'
 
@@ -37,7 +38,7 @@ export function AccountLink() {
     }
   }, [])
 
-  return <a className="bar-link bar-account" href="?account=1" aria-label="Tài khoản" title="Tài khoản">
+  return <a className="bar-link bar-account" href="?account=1" aria-label={t("Tài khoản")} title={t("Tài khoản")}>
     {avatar ? <img src={avatar} alt="" width={32} height={32} onError={() => setAvatar(null)} />
       : initial ? <span aria-hidden="true">{initial}</span> : <span className="account-icon" aria-hidden="true" />}
   </a>
