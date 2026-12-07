@@ -8,24 +8,24 @@ const originalSizeLimit = 10 * 1024 * 1024
 const outputSize = 192
 
 async function prepareAvatar(file: File): Promise<string> {
-  if (!imageTypes.split(',').includes(file.type)) throw new Error(t("Chọn ảnh JPG, PNG hoặc WebP."))
-  if (file.size > originalSizeLimit) throw new Error(t("Ảnh phải nhỏ hơn hoặc bằng 10 MB."))
+  if (!imageTypes.split(',').includes(file.type)) throw new Error('Chọn ảnh JPG, PNG hoặc WebP.')
+  if (file.size > originalSizeLimit) throw new Error('Ảnh phải nhỏ hơn hoặc bằng 10 MB.')
   const source = URL.createObjectURL(file)
   try {
     const image = new Image()
     image.src = source
-    try { await image.decode() } catch { throw new Error(t("Không đọc được ảnh này. Hãy chọn ảnh khác.")) }
+    try { await image.decode() } catch { throw new Error('Không đọc được ảnh này. Hãy chọn ảnh khác.') }
     const crop = Math.min(image.naturalWidth, image.naturalHeight)
     const canvas = document.createElement('canvas')
     canvas.width = canvas.height = outputSize
     const context = canvas.getContext('2d')
-    if (!context || !crop) throw new Error(t("Không xử lý được ảnh này."))
+    if (!context || !crop) throw new Error('Không xử lý được ảnh này.')
     context.fillStyle = '#fafafa'
     context.fillRect(0, 0, outputSize, outputSize)
     context.drawImage(image, (image.naturalWidth - crop) / 2, (image.naturalHeight - crop) / 2, crop, crop,
       0, 0, outputSize, outputSize)
     const avatar = canvas.toDataURL('image/jpeg', .85)
-    if (!avatar.startsWith(avatarPrefix) || avatar.length > avatarMaxLength) throw new Error(t("Không nén được ảnh này. Hãy chọn ảnh khác."))
+    if (!avatar.startsWith(avatarPrefix) || avatar.length > avatarMaxLength) throw new Error('Không nén được ảnh này. Hãy chọn ảnh khác.')
     return avatar
   } finally {
     URL.revokeObjectURL(source)
