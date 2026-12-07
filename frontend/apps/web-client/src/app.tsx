@@ -13,7 +13,7 @@ import { MatchRecap } from './match-recap'
 import type { GameRecord } from '@caro/shared-types'
 import { BoardCanvas } from './board-canvas'
 import { useLanLink } from './lan-link'
-import { WifiLink } from './site-links'
+import { AccountLink, WifiLink } from './site-links'
 import { SettingsDialog, SetupDialog, difficultyLabels, ruleLabels } from './dialogs'
 import { playStone, unlockAudio } from './audio'
 import { dispatch, historyMove, preferences, start, tell, useHint, useMatch } from './model'
@@ -242,7 +242,7 @@ export function App({ openOnline }: { openOnline?: (() => void) | undefined }) {
       <div className="bar-controls">
         {openOnline && <button type="button" onClick={openOnline}>Chơi online</button>}
         {openOnline && wifiHref && <WifiLink href={wifiHref} />}
-        {openOnline && <a className="bar-link" href="?account=1">Tài khoản</a>}
+        {openOnline && <AccountLink />}
         <button type="button" disabled={!ready} onClick={toggleSound} aria-pressed={sound} aria-label={sound ? 'Tắt tiếng' : 'Bật tiếng'}>{sound ? 'Âm thanh bật' : 'Âm thanh tắt'}</button>
         <button type="button" disabled={!ready} onClick={() => setDialog('settings')}>Cài đặt</button>
       </div>
