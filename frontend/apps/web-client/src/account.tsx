@@ -12,13 +12,6 @@ const messages: Record<string, string> = {
   'database-offline': 'Máy chủ tài khoản chưa sẵn sàng.',
 }
 
-// Coordinates are cell centres on the seven-column poster board.
-const posterStones = [
-  [1, 0, 'o'], [5, 0, 'x'], [1, 1, 'x'], [2, 1, 'o'], [4, 1, 'o'],
-  [2, 2, 'x'], [4, 2, 'o'], [1, 3, 'o'], [3, 3, 'x'], [5, 3, 'o'],
-  [2, 4, 'o'], [4, 4, 'x'], [5, 5, 'x'], [3, 5, 'o'],
-] as const
-
 export default function AccountPage() {
   const [account, setAccount] = useState<Account>(null)
   const [mode, setMode] = useState<'login' | 'register'>('login')
@@ -75,17 +68,12 @@ export default function AccountPage() {
   const registering = mode === 'register'
   const passwordType = visiblePassword ? 'text' : 'password'
   return <main className="auth-page">
-    <div className="auth-wrap">
-      <a className="auth-back" href={back.href}><span aria-hidden="true">←</span> Về bàn cờ</a>
-      <div className="auth-card">
-        <div className="auth-poster">
-          <div className="auth-wordmark" aria-label="Caro Omni">Caro <i>Omni</i></div>
-          <div className="auth-board" aria-hidden="true">
-            {posterStones.map(([col, row, stone]) => <span key={row + '-' + col} className={'auth-stone stone-' + stone}
-              style={{ left: (col + .5) * 100 / 7 + '%', top: (row + .5) * 100 / 7 + '%' }} />)}
-            <span className="auth-strike" />
-          </div>
-        </div>
+    <div className="auth-card">
+      <div className="auth-art">
+        <div className="auth-wordmark">Caro <i>Omni</i></div>
+      </div>
+      <div className="auth-content">
+        <a className="auth-back" href={back.href}><span aria-hidden="true">←</span> Về bàn cờ</a>
         <section className="auth-panel" aria-labelledby="auth-title">
           <h1 id="auth-title">{account ? account.username : registering ? 'Đăng ký' : 'Đăng nhập'}</h1>
           <form className="auth-form" key={account ? 'account' : mode} onSubmit={event => void submit(event)}>
