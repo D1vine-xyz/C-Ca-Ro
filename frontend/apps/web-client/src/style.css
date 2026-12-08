@@ -153,6 +153,11 @@ dialog::backdrop { background: #0008; }
 .check-list label { display: flex; align-items: center; gap: 8px; }
 .check-list input { accent-color: var(--accent); width: 17px; height: 17px; }
 .settings-dialog { width: min(660px, calc(100vw - 24px)); }
+.server-settings input {
+  display: block; width: 100%; min-height: 44px; margin-top: 4px; padding: 8px 10px;
+  border: 1px solid var(--control-line); border-radius: 8px; background: var(--paper); color: var(--txt); font-size: 1rem;
+}
+.server-settings p { margin: 0; color: var(--dim); font-size: .88rem; }
 .theme-list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 7px; }
 .app .theme-list button {
   padding: 3px; min-width: 0; display: flex; flex-direction: column; align-items: stretch;

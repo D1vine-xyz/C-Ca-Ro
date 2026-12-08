@@ -9,6 +9,8 @@ import type { ThemeName } from '@caro/ui-kit'
 import { unlockAudio } from './audio'
 import { preferences, useMatch } from './model'
 import type { MatchSetup, Mode } from './model'
+import { nativeApp } from './mobile-server'
+import { ServerSettings } from './server-settings'
 
 export const difficultyLabels: Record<Difficulty, string> = {
   novice: 'Tập sự', casual: 'Nghiệp dư', tactical: 'Chiến thuật', master: 'Cao thủ', grandmaster: 'Đại kiện tướng',
@@ -109,7 +111,7 @@ function ThemeOptions({ names, active, choose }: {
   </div>
 }
 
-export function SettingsDialog({ close }: { close: () => void }) {
+export function SettingsDialog({ close, allowServerChange = true }: { close: () => void; allowServerChange?: boolean }) {
   const { theme, sound, confirmTouch } = useMatch()
   function choose(theme: ThemeName) { preferences({ theme }) }
   return <Dialog className="settings-dialog" name={t("Cài đặt")} close={close}>
@@ -124,6 +126,7 @@ export function SettingsDialog({ close }: { close: () => void }) {
         }} /> {t("Âm thanh đặt quân")}</label>
         <label><input type="checkbox" checked={confirmTouch} onChange={(event) => preferences({ confirmTouch: event.target.checked })} /> {t("Chạm hai bước trên màn hình cảm ứng")}</label>
       </div>
+      {nativeApp && allowServerChange && <ServerSettings />}
     </div>
   </Dialog>
 }

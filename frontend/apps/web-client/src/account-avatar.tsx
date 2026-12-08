@@ -1,6 +1,7 @@
 import { t } from './i18n'
 import { useEffect, useRef, useState } from 'react'
 import { accountAvatarSchema, avatarMaxLength, avatarPrefix } from '@caro/shared-types/online'
+import { apiFetch } from './mobile-server'
 
 const endpoint = '/api/caro/auth/avatar'
 const imageTypes = 'image/jpeg,image/png,image/webp'
@@ -40,7 +41,7 @@ export function AccountAvatar({ username }: { username: string }) {
 
   useEffect(() => {
     const controller = new AbortController()
-    void fetch(endpoint, { signal: controller.signal }).then(async response => {
+    void apiFetch(endpoint, { signal: controller.signal }, { authenticated: true }).then(async response => {
       if (!response.ok) throw new Error('Avatar unavailable')
       const { avatar: stored } = accountAvatarSchema.parse(await response.json() as unknown)
       if (!controller.signal.aborted) setAvatar(stored)
@@ -62,9 +63,9 @@ export function AccountAvatar({ username }: { username: string }) {
         setNotice({ text: error instanceof Error ? error.message : 'Không xử lý được ảnh này.', error: true })
         return
       }
-      const response = await fetch(endpoint, {
+      const response = await apiFetch(endpoint, {
         method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ avatar: next }),
-      })
+      }, { authenticated: true })
       if (response.status === 401) {
         setNotice({ text: 'Phiên đăng nhập đã hết. Hãy đăng nhập lại.', error: true })
         return

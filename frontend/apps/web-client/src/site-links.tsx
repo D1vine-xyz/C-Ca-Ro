@@ -1,8 +1,10 @@
 import { t } from './i18n'
 import { useEffect, useState } from 'react'
 import { accountAvatarSchema, accountResponseSchema } from '@caro/shared-types/online'
+import { apiFetch, useServerOrigin } from './mobile-server'
 
 export function AccountLink() {
+  const origin = useServerOrigin()
   const [initial, setInitial] = useState('')
   const [avatar, setAvatar] = useState<string | null>(null)
 
@@ -13,7 +15,7 @@ export function AccountLink() {
       const controller = new AbortController()
       request = controller
       try {
-        const response = await fetch('/api/caro/auth/session', { signal: controller.signal })
+        const response = await apiFetch('/api/caro/auth/session', { signal: controller.signal }, { origin, authenticated: true })
         if (!response.ok) return
         const { account } = accountResponseSchema.parse(await response.json() as unknown)
         if (controller.signal.aborted) return
@@ -22,7 +24,7 @@ export function AccountLink() {
           setAvatar(null)
           return
         }
-        const image = await fetch('/api/caro/auth/avatar', { signal: controller.signal })
+        const image = await apiFetch('/api/caro/auth/avatar', { signal: controller.signal }, { origin, authenticated: true })
         const data = image.ok ? accountAvatarSchema.parse(await image.json() as unknown).avatar : null
         if (!controller.signal.aborted) setAvatar(data)
       } catch { /* The account link remains available when the network is down. */ }
@@ -36,7 +38,7 @@ export function AccountLink() {
       request?.abort()
       window.removeEventListener('pageshow', restore)
     }
-  }, [])
+  }, [origin])
 
   return <a className="bar-link bar-account" href="?account=1" aria-label={t("Tài khoản")} title={t("Tài khoản")}>
     {avatar ? <img src={avatar} alt="" width={32} height={32} onError={() => setAvatar(null)} />

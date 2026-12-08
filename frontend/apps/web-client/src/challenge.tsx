@@ -10,11 +10,13 @@ import { Dialog, ruleLabels } from './dialogs'
 import { LanguagePicker } from './language-picker'
 import { useLanLink } from './lan-link'
 import { useMatch } from './model'
+import { nativeApp, useServerOrigin } from './mobile-server'
 
 export function ChallengeShare({ record, close }: { record: GameRecord; close: () => void }) {
   const [address, setAddress] = useState<string>()
   const {lanUrl} = useLanLink()
-  const base = address ?? lanUrl ?? new URL(location.pathname, location.origin).href
+  const origin = useServerOrigin()
+  const base = address ?? lanUrl ?? (nativeApp ? origin ?? '' : new URL(location.pathname, location.origin).href)
   const [token, setToken] = useState('')
   const [qr, setQr] = useState('')
   const [notice, setNotice] = useState('')

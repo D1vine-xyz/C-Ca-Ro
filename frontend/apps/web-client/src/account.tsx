@@ -2,9 +2,10 @@ import { t } from './i18n'
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { z } from 'zod'
-import { accountResponseSchema, playerNameMaxLength, playerNameSchema } from '@caro/shared-types/online'
+import { accountResponseSchema, nativeAccountResponseSchema, playerNameMaxLength, playerNameSchema } from '@caro/shared-types/online'
 import { LanguagePicker } from './language-picker'
 import { AccountAvatar } from './account-avatar'
+import { apiFetch, loadIdentity, nativeApp, saveIdentity, useServerOrigin } from './mobile-server'
 import './account.css'
 
 type Account = z.infer<typeof accountResponseSchema>['account']
@@ -46,6 +47,7 @@ function validateFields(email: string, password: string, registration?: { userna
 }
 
 export default function AccountPage({ onRegistered }: { onRegistered: () => void }) {
+  const origin = useServerOrigin()
   const [account, setAccount] = useState<Account>(null)
   const [mode, setMode] = useState<'login' | 'register'>('login')
   const [editingName, setEditingName] = useState(false)
@@ -59,14 +61,18 @@ export default function AccountPage({ onRegistered }: { onRegistered: () => void
 
   useEffect(() => {
     const controller = new AbortController()
-    fetch('/api/caro/auth/session', { signal: controller.signal })
-      .then(async response => setAccount(accountResponseSchema.parse(await response.json()).account))
+    apiFetch('/api/caro/auth/session', { signal: controller.signal }, { origin, authenticated: true })
+      .then(async response => {
+        if (!response.ok) throw new Error('Session endpoint unavailable')
+        const { account: current } = accountResponseSchema.parse(await response.json() as unknown)
+        if (!controller.signal.aborted) setAccount(current)
+      })
       .catch(() => {
         if (!controller.signal.aborted) setNotice({ kind: 'error', text: 'Không tải được phiên đăng nhập.' })
       })
       .finally(() => { if (!controller.signal.aborted) setPhase('ready') })
     return () => controller.abort()
-  }, [])
+  }, [origin])
 
   useEffect(() => {
     if (!focusTitle.current) return
@@ -106,22 +112,22 @@ export default function AccountPage({ onRegistered }: { onRegistered: () => void
         confirm: String(data.get('confirm') ?? ''),
       } : undefined
       if (showFieldErrors(form, validateFields(body.email, body.password, registration))) return
-      if (registration) {
-        body.username = registration.username
-        try {
-          const token = sessionStorage.getItem('caro-online-guest')
-          if (token) body.guestToken = token
-        } catch { /* Registration also works without guest storage. */ }
-      }
+      if (registration) body.username = registration.username
     }
     setPhase('submitting')
     try {
-      const response = await fetch('/api/caro/auth/' + action, { method: action === 'profile' ? 'PATCH' : 'POST',
-        headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      if (action === 'register') {
+        const guest = await loadIdentity('guest', origin)
+        if (guest) body.guestToken = guest
+      }
+      const signIn = action === 'login' || action === 'register'
+      const response = await apiFetch(`/api/caro/auth/${action}`, { method: action === 'profile' ? 'PATCH' : 'POST',
+        headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }, { origin, signIn, authenticated: !signIn })
       const payload: unknown = await response.json()
       if (!response.ok) {
         const result = accountError.safeParse(payload)
         if (result.success && result.data.error === 'session-required') {
+          if (nativeApp) await saveIdentity('session', null, origin)
           setAccount(null)
           setEditingName(false)
         }
@@ -136,7 +142,15 @@ export default function AccountPage({ onRegistered }: { onRegistered: () => void
         setNotice({ kind: 'error', text })
         return
       }
-      const nextAccount = accountResponseSchema.parse(payload).account
+      let nextAccount: Account
+      if (nativeApp && signIn) {
+        const session = nativeAccountResponseSchema.parse(payload)
+        await saveIdentity('session', session.sessionToken, origin)
+        nextAccount = session.account
+      } else {
+        nextAccount = accountResponseSchema.parse(payload).account
+        if (nativeApp && action === 'logout') await saveIdentity('session', null, origin)
+      }
       if (action === 'register' && !nextAccount) {
         setNotice({ kind: 'error', text: 'Máy chủ chưa xác nhận tài khoản mới. Hãy thử đăng nhập.' })
         return
@@ -152,7 +166,7 @@ export default function AccountPage({ onRegistered }: { onRegistered: () => void
         setNotice({ kind: 'success', text: 'Đã lưu tên người chơi.' })
         return
       }
-      try { sessionStorage.removeItem('caro-online-guest') } catch { /* Current session uses its cookie. */ }
+      await saveIdentity('guest', null, origin)
       if (action === 'register') {
         onRegistered()
         return

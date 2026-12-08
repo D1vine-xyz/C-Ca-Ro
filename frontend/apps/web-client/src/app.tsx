@@ -18,6 +18,7 @@ import { SettingsDialog, SetupDialog, difficultyLabels, ruleLabels } from './dia
 import { playStone, unlockAudio } from './audio'
 import { dispatch, historyMove, preferences, start, tell, useHint, useMatch } from './model'
 import type { MatchSetup, Mode } from './model'
+import { nativeApp, useServerOrigin } from './mobile-server'
 
 type PlayerCommand = Exclude<GameCommand, { type: 'tick' }>
 type Action = AiAction | { type: 'extend-opening' }
@@ -64,6 +65,7 @@ function Player({ game, seat, label, className }: { game: GameState; seat: Seat;
 
 export function App({ openOnline }: { openOnline?: (() => void) | undefined }) {
   const { game, timeline, mode, difficulty, ready, theme, sound, confirmTouch, hintsUsed, storageError, notice } = useMatch()
+  const serverOrigin = useServerOrigin()
   const [share, setShare] = useState<GameRecord | null>(null)
   const [recap, setRecap] = useState(false)
   const [review, setReview] = useState<ReviewStart | null>(null)
@@ -235,7 +237,8 @@ export function App({ openOnline }: { openOnline?: (() => void) | undefined }) {
   const labelSecond = mode === 'ai' ? t("Máy ·") + ' ' + t(difficultyLabels[difficulty]) + (game.moves.length > 1 && engineLabel ? ' · ' + t(engineLabel) : '') : t("Người chơi 2")
 
   return <main className="app play-shell" data-theme={theme}>
-    <PlayNav switchScreen={openOnline} settings={ready ? () => setDialog('settings') : undefined} account={!!openOnline} />
+    <PlayNav switchScreen={openOnline} settings={ready ? () => setDialog('settings') : undefined}
+      account={!!openOnline && (!nativeApp || !!serverOrigin)} />
     <div className="game-layout">
       <section className="board-stage" data-expanded-view={expandedView} ref={boardFrame} aria-label={t("Ván đang chơi")}>
         <div className="board-header">

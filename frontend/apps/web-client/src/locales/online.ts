@@ -1,6 +1,13 @@
 import type { Translations } from './types'
 
 export const online = {
+  "Địa chỉ máy chủ online": ["Online server address","オンラインサーバーのアドレス","Adresse du serveur en ligne","Adresse des Onlineservers","在线服务器地址"],
+  "Dùng HTTPS hoặc địa chỉ HTTP của máy chủ trong mạng nội bộ.": ["Use HTTPS or the HTTP address of a server on your local network.","HTTPS またはローカルネットワーク内のサーバーの HTTP アドレスを使用してください。","Utilisez HTTPS ou l’adresse HTTP d’un serveur de votre réseau local.","Verwende HTTPS oder die HTTP-Adresse eines Servers in deinem lokalen Netzwerk.","请使用 HTTPS 或局域网中服务器的 HTTP 地址。"],
+  "Nhập địa chỉ HTTPS của máy chủ Caro.": ["Enter the HTTPS address of the Caro server.","Caro サーバーの HTTPS アドレスを入力してください。","Saisissez l’adresse HTTPS du serveur Caro.","Gib die HTTPS-Adresse des Caro-Servers ein.","请输入 Caro 服务器的 HTTPS 地址。"],
+  "Địa chỉ máy chủ chưa hợp lệ.": ["Enter a valid server address.","有効なサーバーアドレスを入力してください。","Saisissez une adresse de serveur valide.","Gib eine gültige Serveradresse ein.","请输入有效的服务器地址。"],
+  "Lưu máy chủ": ["Save server","サーバーを保存","Enregistrer le serveur","Server speichern","保存服务器"],
+  "Đã lưu máy chủ online.": ["Online server saved.","オンラインサーバーを保存しました。","Serveur en ligne enregistré.","Onlineserver gespeichert.","已保存在线服务器。"],
+  "Đã xóa địa chỉ máy chủ.": ["Server address cleared.","サーバーアドレスを削除しました。","Adresse du serveur effacée.","Serveradresse gelöscht.","已清除服务器地址。"],
   "👋 Chào": ["👋 Hello","👋 こんにちは","👋 Salut","👋 Hallo","👋 你好"],
   "👏 Hay lắm": ["👏 Nice move","👏 好手！","👏 Bien joué","👏 Guter Zug","👏 好棋"],
   "🙏 Cảm ơn": ["🙏 Thanks","🙏 ありがとう","🙏 Merci","🙏 Danke","🙏 谢谢"],

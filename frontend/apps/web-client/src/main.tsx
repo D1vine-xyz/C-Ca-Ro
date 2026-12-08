@@ -1,6 +1,7 @@
 import { createRoot } from 'react-dom/client'
 import { RootApp } from './root-app'
 import { hydrate } from './model'
+import { nativeApp } from './mobile-server'
 import './style.css'
 import './play-layout.css'
 
@@ -9,7 +10,7 @@ if (!root) throw new Error('Missing app root')
 createRoot(root).render(<RootApp />)
 void hydrate()
 
-if (import.meta.env.PROD && document.documentElement.dataset.caroCompute !== 'cuda' && 'serviceWorker' in navigator) {
+if (import.meta.env.PROD && !nativeApp && document.documentElement.dataset.caroCompute !== 'cuda' && 'serviceWorker' in navigator) {
   void navigator.serviceWorker.register(new URL('./sw.js', document.baseURI))
     .catch(() => { document.documentElement.dataset.offlineCache = 'unavailable' })
   void navigator.serviceWorker.ready.then(() => { document.documentElement.dataset.offlineCache = 'ready' })

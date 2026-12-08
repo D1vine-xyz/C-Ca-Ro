@@ -3,10 +3,10 @@ import { io } from 'socket.io-client'
 import type { Socket } from 'socket.io-client'
 import { applyCommand, replay } from '@caro/game-core'
 import type { GameState } from '@caro/game-core'
-import { accountResponseSchema, guestTicketSchema, onlineAckSchema, onlineSyncSchema, tokenSchema } from '@caro/shared-types/online'
+import { accountResponseSchema, guestTicketSchema, onlineAckSchema, onlineSyncSchema } from '@caro/shared-types/online'
 import type { OnlineCommand, OnlineSync, RoomSnapshot, ToClientEvents, ToServerEvents } from '@caro/shared-types/online'
+import { apiFetch, loadIdentity, nativeApp, saveIdentity } from './mobile-server'
 
-const ticketKey = 'caro-online-guest'
 type Link = Socket<ToClientEvents, ToServerEvents>
 type Status = 'connecting' | 'connected' | 'reconnecting' | 'unavailable'
 const timeout = 3000
@@ -28,20 +28,6 @@ const errors: Record<string, string> = {
   busy: 'Máy chủ đang xử lý thao tác trước.',
 }
 
-function loadToken(): string | undefined {
-  try {
-    const token = tokenSchema.safeParse(sessionStorage.getItem(ticketKey))
-    return token.success ? token.data : undefined
-  } catch { return undefined }
-}
-
-function saveToken(token: string | null): void {
-  try {
-    if (token) sessionStorage.setItem(ticketKey, token)
-    else sessionStorage.removeItem(ticketKey)
-  } catch { /* The current connection still works without session storage. */ }
-}
-
 function project(room: RoomSnapshot | null, previous: State | null): GameState | null {
   if (!room) return null
   const old = previous?.sync.room
@@ -57,7 +43,7 @@ function project(room: RoomSnapshot | null, previous: State | null): GameState |
   return game
 }
 
-export function useOnline() {
+export function useOnline(origin: string | null) {
   const [state, setState] = useState<State | null>(null)
   const [status, setStatus] = useState<Status>('connecting')
   const [notice, setNotice] = useState('')
@@ -68,22 +54,31 @@ export function useOnline() {
   const pending = useRef(false)
 
   useEffect(() => {
+    if (nativeApp && !origin) {
+      setStatus('unavailable')
+      return
+    }
     const controller = new AbortController()
     let activeLink: Link | null = null
     setStatus('connecting')
     async function connect(): Promise<void> {
       try {
-        let token = loadToken()
-        if (!token) {
+        const sessionToken = await loadIdentity('session', origin)
+        let token = sessionToken ? undefined : await loadIdentity('guest', origin)
+        if (!sessionToken && !token) {
           const request = new AbortController()
           const cancel = () => request.abort()
           controller.signal.addEventListener('abort', cancel, { once: true })
           const deadline = window.setTimeout(cancel, 5000)
           try {
-            const session = await fetch('/api/caro/auth/session', { signal: request.signal })
-            if (!session.ok) throw new Error('Session endpoint unavailable')
-            if (!accountResponseSchema.parse(await session.json() as unknown).account) {
-              const response = await fetch('/api/caro/guest', { method: 'POST', signal: request.signal })
+            let hasAccount = false
+            if (!nativeApp) {
+              const session = await apiFetch('/api/caro/auth/session', { signal: request.signal })
+              if (!session.ok) throw new Error('Session endpoint unavailable')
+              hasAccount = !!accountResponseSchema.parse(await session.json() as unknown).account
+            }
+            if (!hasAccount) {
+              const response = await apiFetch('/api/caro/guest', { method: 'POST', signal: request.signal }, { origin })
               if (!response.ok) throw new Error('Guest endpoint unavailable')
               token = guestTicketSchema.parse(await response.json() as unknown).token
             }
@@ -92,14 +87,15 @@ export function useOnline() {
             controller.signal.removeEventListener('abort', cancel)
           }
           if (controller.signal.aborted) return
-          if (token) saveToken(token)
+          if (token) await saveIdentity('guest', token, origin)
         }
         if (controller.signal.aborted) return
-        const socket: Link = io({
-          auth: { token }, autoConnect: false, timeout: 5500,
+        const options = {
+          auth: sessionToken ? { sessionToken } : { token }, autoConnect: false, timeout: 5500,
           reconnectionDelay: 350, reconnectionDelayMax: 2500, randomizationFactor: .25,
           path: '/socket.io/',
-        })
+        }
+        const socket: Link = origin ? io(origin, options) : io(options)
         activeLink = link.current = socket
         socket.on('caro:sync', (input) => {
           const parsed = onlineSyncSchema.safeParse(input)
@@ -121,12 +117,19 @@ export function useOnline() {
           } else setStatus('reconnecting')
         })
         socket.on('connect_error', (error) => {
-          if (error.message === 'invalid-session') {
-            saveToken(null)
+          if (error.message === 'invalid-session' && (sessionToken || token)) {
             snapshot.current = null
             setState(null)
-            setNotice('Phiên khách đã hết. Đang tạo phiên mới.')
-            setRetry((value) => value + 1)
+            setStatus('reconnecting')
+            void saveIdentity(sessionToken ? 'session' : 'guest', null, origin).then(() => {
+              if (controller.signal.aborted) return
+              setNotice(sessionToken ? 'Phiên đăng nhập đã hết. Hãy đăng nhập lại.' : 'Phiên khách đã hết. Đang tạo phiên mới.')
+              setRetry((value) => value + 1)
+            }).catch(() => {
+              if (controller.signal.aborted) return
+              setStatus('unavailable')
+              setNotice('Máy chủ chưa nhận kết nối.')
+            })
           } else if (!socket.active) {
             setStatus('unavailable')
             setNotice('Máy chủ chưa nhận kết nối.')
@@ -147,7 +150,7 @@ export function useOnline() {
       activeLink?.removeAllListeners()
       activeLink?.disconnect()
     }
-  }, [retry])
+  }, [origin, retry])
 
   async function send(command: OnlineCommand): Promise<boolean> {
     const socket = link.current

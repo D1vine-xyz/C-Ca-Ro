@@ -5,6 +5,7 @@ import { neuralReply, neuralRule } from '@caro/ai-engine/neural'
 import { aiResponseSchema } from '@caro/ai-engine/protocol'
 import type { AiRequest } from '@caro/ai-engine/protocol'
 import { runAiInWorker } from '@caro/ai-engine/worker-client'
+import { nativeApp } from './mobile-server'
 
 export const useCuda = document.documentElement.dataset.caroCompute === 'cuda'
 
@@ -45,7 +46,7 @@ export async function runSearch(record: GameRecord, difficulty: Difficulty, sign
 }
 
 export async function neuralAction(game: GameState, record: GameRecord, difficulty: Difficulty, signal: AbortSignal) {
-  if (neuralRule(game, difficulty) === null) return null
+  if (nativeApp || neuralRule(game, difficulty) === null) return null
   signal.throwIfAborted()
   const request: AiRequest = { requestId: String(performance.now()), difficulty, record }
   let response: Response

@@ -17,6 +17,8 @@ import { useMatch } from './model'
 import { SettingsDialog, ruleLabels } from './dialogs'
 import { useOnline } from './online-connection'
 import { playStone, unlockAudio } from './audio'
+import { apiFetch, nativeApp, useServerOrigin } from './mobile-server'
+import { ServerSettings } from './server-settings'
 
 const emptyHints = [] as const
 const emotes = { wave: '👋 Chào', nice: '👏 Hay lắm', thanks: '🙏 Cảm ơn', gg: '🤝 Trận hay' } as const
@@ -26,7 +28,7 @@ const seatStone = (game: GameState, seat: Seat): Stone | null =>
   game.firstStone === null ? null : seat === 'first' ? game.firstStone : game.firstStone === 1 ? 2 : 1
 
 function invitation(code: string): string {
-  const url = new URL('./', location.href)
+  const url = new URL('./', useServerOrigin.getState() ?? location.href)
   url.searchParams.set('room', code)
   return url.href
 }
@@ -53,7 +55,7 @@ function LobbyView({ profile, queued, busy, connected, send, tell }: {
   useEffect(() => {
     if (!connected) return
     const controller = new AbortController()
-    void fetch('/api/caro/leaderboard', { signal: controller.signal })
+    void apiFetch('/api/caro/leaderboard', { signal: controller.signal })
       .then(async (response) => response.ok ? leaderboardSchema.parse(await response.json() as unknown) : null)
       .then(setLeaders)
       .catch(() => {})
@@ -354,11 +356,12 @@ function MatchView({ room, game, received, connected, busy, send, tell, lan }: {
 }
 
 export default function OnlineApp({ exit }: { exit: () => void }) {
-  const { lan } = useLanLink()
+  const origin = useServerOrigin()
+  const { accounts, lan } = useLanLink()
   const theme = useMatch((model) => model.theme)
   const ready = useMatch((model) => model.ready)
   const [settings, setSettings] = useState(false)
-  const { state, status, notice, send, tell, busy, retry } = useOnline()
+  const { state, status, notice, send, tell, busy, retry } = useOnline(origin)
   const online = status === 'connected'
   const room = state?.sync.room ?? null
   const game = state?.game ?? null
@@ -373,13 +376,16 @@ export default function OnlineApp({ exit }: { exit: () => void }) {
   }
 
   return <main className="app online-app play-shell" data-theme={theme}>
-    <PlayNav online switchScreen={goOffline} settings={ready ? () => setSettings(true) : undefined} account={!lan && !room && !state?.sync.queued}>
+    <PlayNav online switchScreen={goOffline} settings={ready ? () => setSettings(true) : undefined}
+      account={(!nativeApp || (!!origin && accounts !== false)) && !lan && !room && !state?.sync.queued}>
       {lan && <span className="connection-status">{t("Wi-Fi nội bộ")}</span>}
-      <span className="connection-status" data-connected={online} role="status">{name}</span>
+      {(!nativeApp || origin) && <span className="connection-status" data-connected={online} role="status">{name}</span>}
     </PlayNav>
-    {settings && <SettingsDialog close={() => setSettings(false)} />}
+    {settings && <SettingsDialog close={() => setSettings(false)} allowServerChange={!room && !state?.sync.queued} />}
+    {nativeApp && !origin && <div className="online-notice"><ServerSettings /></div>}
     {notice && <p className="notice online-notice" role="alert">{t(notice)}</p>}
-    {status === 'unavailable' && <div className="online-notice"><button type="button" onClick={retry}>{t("Kết nối lại")}</button></div>}
+    {status === 'unavailable' && (!nativeApp || origin) &&
+      <div className="online-notice"><button type="button" onClick={retry}>{t("Kết nối lại")}</button></div>}
     {room && game && state
       ? <MatchView key={room.roomId} room={room} game={game} received={state.received} connected={online} busy={busy} send={send} tell={tell} lan={lan === true} />
       : <LobbyView profile={state?.sync.profile} queued={state?.sync.queued ?? false} busy={busy} connected={online} send={send} tell={tell} />}
