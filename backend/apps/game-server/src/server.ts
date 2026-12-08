@@ -2,12 +2,14 @@ import { fileURLToPath } from 'node:url'
 import { gameServer } from './app.js'
 import { openQueue } from './queue.js'
 import { lanInterface } from './lan.js'
+import { publicServerOrigin } from './origin.js'
 import { openRepository } from './repository.js'
 
 const port = Number(process.env.CARO_ONLINE_PORT ?? 4190)
 if (!Number.isInteger(port) || port < 0 || port > 65_535) throw new RangeError('Invalid CARO_ONLINE_PORT')
 const lan = process.env.CARO_LAN === '1' ? lanInterface(process.env.CARO_LAN_IP) : undefined
 const host = lan?.address ?? process.env.CARO_ONLINE_HOST ?? '127.0.0.1'
+const publicUrl = lan ? undefined : publicServerOrigin(process.env.CARO_PUBLIC_URL)
 const databaseUrl = lan ? undefined : process.env.DATABASE_URL
 const redisUrl = lan ? undefined : process.env.REDIS_URL
 const assetRoot = fileURLToPath(new URL('../../../../frontend/apps/web-client/dist/', import.meta.url))
@@ -15,7 +17,8 @@ const repository = await openRepository(databaseUrl)
 try {
   const queue = await openQueue(redisUrl)
   try {
-    const app = await gameServer({ repository, queue, assetRoot, lan, lanUrl: lan ? undefined : process.env.CARO_LAN_URL, logger: process.env.CARO_ONLINE_LOG === '1' })
+    const app = await gameServer({ repository, queue, assetRoot, lan, publicUrl,
+      lanUrl: lan ? undefined : process.env.CARO_LAN_URL, logger: process.env.CARO_ONLINE_LOG === '1' })
     try {
       const address = await app.listen({ port, host })
       console.log(lan ? 'Caro Wi-Fi · ' + address + '/?lan=1' : 'Caro Online · ' + address)

@@ -9,6 +9,7 @@ import { gameServer } from '../src/app.js'
 import { memoryRepository } from '../src/repository.js'
 import { openQueue } from '../src/queue.js'
 import { Lobby } from '../src/lobby.js'
+import { publicServerOrigin } from '../src/origin.js'
 
 const config: OnlineConfig = {
   board: { kind: 'fixed', size: 15 },
@@ -23,11 +24,11 @@ afterEach(async () => {
   for (const close of cleanup.splice(0).reverse()) await close()
 })
 
-async function host() {
+async function host(publicUrl?: string) {
   let clock = 12_000
   const repository = memoryRepository()
   const queue = await openQueue(undefined)
-  const app = await gameServer({ repository, queue, clock: () => clock })
+  const app = await gameServer({ repository, queue, publicUrl, clock: () => clock })
   cleanup.push(() => app.close())
   const url = await app.listen({ port: 0, host: '127.0.0.1' })
 
@@ -66,6 +67,17 @@ async function host() {
 }
 
 describe('real-time server', () => {
+  it('publishes a configured room origin independently of the incoming host', async () => {
+    expect(publicServerOrigin(undefined)).toBeUndefined()
+    for (const bad of ['ftp://host', 'https://name:secret@host', 'https://host/path', 'https://host/?x', 'https://host/#room']) {
+      expect(() => publicServerOrigin(bad)).toThrow('CARO_PUBLIC_URL')
+    }
+    const publicUrl = publicServerOrigin('http://192.168.1.20:4190/')
+    const { app } = await host(publicUrl)
+    const health = await app.inject({ url: '/api/caro/health', headers: { host: '10.0.2.2:4190' } })
+    expect(health.json()).toMatchObject({ publicUrl: 'http://192.168.1.20:4190' })
+  })
+
   it('accepts native API preflights without exposing cookie credentials', async () => {
     const { app } = await host()
     for (const origin of ['https://localhost', 'capacitor://localhost']) {

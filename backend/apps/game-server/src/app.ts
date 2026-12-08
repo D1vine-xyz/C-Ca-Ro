@@ -22,6 +22,7 @@ interface Options {
   readonly assetRoot?: string
   readonly logger?: boolean
   readonly lanUrl?: string | undefined
+  readonly publicUrl?: string | undefined
   readonly lan?: { allowsPeer: (address: string) => boolean } | undefined
 }
 export async function gameServer(options: Options) {
@@ -58,7 +59,7 @@ export async function gameServer(options: Options) {
     return reply.code(result.status).send(result.body)
   })
   app.get('/api/caro/health', async (_request, reply) => reply.header('Cache-Control', 'no-store').send({
-    online: true, lan: !!options.lan, accounts: !!options.repository.database, lanUrl: options.lanUrl,
+    online: true, lan: !!options.lan, accounts: !!options.repository.database, lanUrl: options.lanUrl, publicUrl: options.publicUrl,
   }))
   app.post('/api/caro/guest', { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, async (_request, reply) => {
     const id = randomUUID()

@@ -13,3 +13,12 @@ export function sameOrigin(origin: string | undefined, host: string | undefined)
 export function allowedOrigin(origin: string | undefined, host: string | undefined): boolean {
   return sameOrigin(origin, host) || (origin !== undefined && nativeOrigins.includes(origin))
 }
+
+export function publicServerOrigin(value: string | undefined): string | undefined {
+  if (!value?.trim()) return undefined
+  try {
+    const url = new URL(value)
+    if ((url.protocol === 'https:' || url.protocol === 'http:') && url.href === url.origin + '/') return url.origin
+  } catch { /* Report the invalid setting without echoing potential credentials. */ }
+  throw new Error('CARO_PUBLIC_URL must be an HTTP(S) origin such as https://caro.example.com')
+}
