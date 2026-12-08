@@ -58,6 +58,9 @@ export class Lobby {
     } else this.sync(state, send)
 
     return {
+      resync: () => {
+        if (state.links.has(send)) this.sync(state, send)
+      },
       perform: async (command: OnlineCommand): Promise<OnlineAck> => {
         if (!state.links.has(send)) return rejected('disconnected')
         if (state.busy) return rejected('busy')

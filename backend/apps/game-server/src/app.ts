@@ -125,12 +125,20 @@ export async function gameServer(options: Options) {
     const link = lobby.attach(socket.data.guest, (snapshot) => socket.emit('caro:sync', snapshot))
     let allowed = 20
     let since = clock()
-    socket.on('caro:command', (input, ack) => {
-      if (typeof ack !== 'function') return
+    function allowEvent(): boolean {
       const at = clock()
       if (at - since >= 1000) { allowed = 20; since = at }
       allowed -= 1
-      if (allowed < 0) { ack(rejected('rate-limit')); return }
+      return allowed >= 0
+    }
+    socket.on('caro:resync', ack => {
+      if (typeof ack !== 'function' || !allowEvent()) return
+      link.resync()
+      ack()
+    })
+    socket.on('caro:command', (input, ack) => {
+      if (typeof ack !== 'function') return
+      if (!allowEvent()) { ack(rejected('rate-limit')); return }
       const parsed = onlineCommandSchema.safeParse(input)
       if (!parsed.success) { ack(rejected('invalid-input')); return }
       void link.perform(parsed.data).then(ack).catch((error: unknown) => {

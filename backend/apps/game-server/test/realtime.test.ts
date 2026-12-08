@@ -215,6 +215,19 @@ describe('real-time server', () => {
     expect(board[0]?.id).toBe(winner.profile.id)
   })
 
+  it('refreshes the requesting socket on foreground while retaining its queue entry', async () => {
+    const { client } = await host()
+    const first = await client()
+    await first.send({ type: 'queue', enabled: true })
+    const queued = await first.wait(state => state.queued)
+    const sync = new Promise<OnlineSync>(resolve => first.socket.once('caro:sync', resolve))
+    await first.socket.timeout(3000).emitWithAck('caro:resync')
+    expect(await sync).toEqual(queued)
+    const opponent = await client()
+    await opponent.send({ type: 'queue', enabled: true })
+    await first.wait(state => state.room?.mode === 'ranked')
+  })
+
   it('rejects an opening command from before a timeout-generated move by the same player', async () => {
     const { client, elapse } = await host()
     const [first, second] = await Promise.all([client(), client()])

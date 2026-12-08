@@ -106,4 +106,5 @@ export interface ToClientEvents {
 }
 export interface ToServerEvents {
   'caro:command': (input: unknown, ack: (response: OnlineAck) => void) => void
+  'caro:resync': (ack: () => void) => void
 }
