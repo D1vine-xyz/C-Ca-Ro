@@ -11,7 +11,7 @@ class CaroViewController: CAPBridgeViewController {
 class CaroSecureStorage: CAPPlugin, CAPBridgedPlugin {
     let identifier = "CaroSecureStorage"
     let jsName = "CaroSecureStorage"
-    let pluginMethods = ["get", "set", "remove"].map { CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise) }
+    let pluginMethods: [CAPPluginMethod] = ["get", "set", "remove"].map { CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise) }
 
     private func query(_ call: CAPPluginCall) -> [String: Any]? {
         guard let key = call.getString("key"), !key.isEmpty, key.count <= 512 else {
