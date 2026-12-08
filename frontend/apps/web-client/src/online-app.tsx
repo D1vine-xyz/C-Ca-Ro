@@ -7,7 +7,7 @@ import { PlayNav } from './play-nav'
 import { ChallengeShare } from './challenge'
 import { MatchRecap } from './match-recap'
 import type { GameRecord, Seat, Stone } from '@caro/shared-types'
-import { leaderboardSchema, onlineConfigSchema, roomCodeSchema } from '@caro/shared-types/online'
+import { leaderboardSchema, onlineConfigSchema } from '@caro/shared-types/online'
 import type { ChatInput, Guest, MoveIntent, OnlineCommand, RoomSnapshot } from '@caro/shared-types/online'
 import { positionName } from '@caro/ui-kit'
 import { PostgameReview, suggestedMove } from './postgame-review'
@@ -19,6 +19,8 @@ import { useOnline } from './online-connection'
 import { playStone, unlockAudio } from './audio'
 import { apiFetch, nativeApp, useServerOrigin } from './mobile-server'
 import { ServerSettings } from './server-settings'
+import { appRoomInvitation, localInviteHost, parseRoomInvitation, webRoomInvitation } from './room-invitation'
+import type { RoomInvitation } from './room-invitation'
 
 const emptyHints = [] as const
 const emotes = { wave: '👋 Chào', nice: '👏 Hay lắm', thanks: '🙏 Cảm ơn', gg: '🤝 Trận hay' } as const
@@ -27,30 +29,20 @@ const ranks = [[1800, 'Đại kiện tướng'], [1600, 'Kim cương'], [1450, '
 const seatStone = (game: GameState, seat: Seat): Stone | null =>
   game.firstStone === null ? null : seat === 'first' ? game.firstStone : game.firstStone === 1 ? 2 : 1
 
-function invitation(code: string): string {
-  const url = new URL('./', useServerOrigin.getState() ?? location.href)
-  url.searchParams.set('room', code)
-  return url.href
-}
-
-function parseInvitation(value: string): string | null {
-  const normalized = value.trim()
-  const direct = roomCodeSchema.safeParse(normalized)
-  if (direct.success) return direct.data
-  try {
-    const parsed = roomCodeSchema.safeParse(new URL(normalized).searchParams.get('room'))
-    return parsed.success ? parsed.data : null
-  } catch { return null }
-}
-
 type Send = (command: OnlineCommand) => Promise<boolean>
 
-function LobbyView({ profile, queued, busy, connected, send, tell }: {
+function LobbyView({ profile, queued, busy, connected, send, tell, origin, inviteBase, invitation, openInvitation }: {
   profile: Guest | undefined; queued: boolean; busy: boolean; connected: boolean; send: Send; tell: (notice: string) => void;
+  origin: string | null; inviteBase: string; invitation: RoomInvitation | null; openInvitation: (invite: RoomInvitation) => void;
 }) {
   const [leaders, setLeaders] = useState<readonly Guest[] | null>(null)
-  const [code, setCode] = useState(() => new URLSearchParams(location.search).get('room') ?? '')
+  const [code, setCode] = useState(invitation?.code ?? '')
+  useEffect(() => setCode(invitation?.code ?? ''), [invitation])
   const disabled = busy || !connected
+  const incoming = parseRoomInvitation(code)
+  const opensServer = nativeApp && incoming !== null && incoming.server !== null && incoming.server !== origin
+  const joinDisabled = busy || (!connected && !opensServer)
+  const openAppLink = !nativeApp && invitation ? appRoomInvitation(inviteBase, invitation.code) : null
   const title = ranks.find(([rating]) => (profile?.eloRating ?? 1200) >= rating)?.[1]
   useEffect(() => {
     if (!connected) return
@@ -80,11 +72,11 @@ function LobbyView({ profile, queued, busy, connected, send, tell }: {
 
   function join(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault()
-    const room = parseInvitation(code)
-    if (!room) { tell('Nhập mã phòng sáu ký tự hoặc dán liên kết mời.'); return }
+    if (!incoming) { tell('Nhập mã phòng sáu ký tự hoặc dán liên kết mời.'); return }
+    if (opensServer) { openInvitation(incoming); return }
     const data = new FormData(event.currentTarget)
     const role = (event.nativeEvent as SubmitEvent).submitter?.getAttribute('value') === 'spectator' ? 'spectator' : 'player'
-    void send({ type: 'join', code: room, password: String(data.get('password') ?? ''), role })
+    void send({ type: 'join', code: incoming.code, password: String(data.get('password') ?? ''), role })
   }
 
   return <div className="online-lobby">
@@ -116,8 +108,9 @@ function LobbyView({ profile, queued, busy, connected, send, tell }: {
           <label>{t("Mã phòng hoặc liên kết")}<input value={code} maxLength={512} onChange={(event) => setCode(event.target.value)}
             placeholder={t("VD A7K2M9")} autoCapitalize="characters" spellCheck={false} required /></label>
           <label>{t("Mật khẩu phòng")}<input name="password" type="password" maxLength={64} placeholder={t("Nếu có")} autoComplete="off" /></label>
-          <button className="primary" type="submit" disabled={disabled}>{t("Vào chơi")}</button>
-          <button type="submit" value="spectator" disabled={disabled}>{t("Xem với tư cách khán giả")}</button>
+          <button className="primary" type="submit" disabled={joinDisabled}>{t("Vào chơi")}</button>
+          <button type="submit" value="spectator" disabled={joinDisabled}>{t("Xem với tư cách khán giả")}</button>
+          {openAppLink && <a className="account-link" href={openAppLink}>{t('Mở trong ứng dụng Caro')}</a>}
         </form>
       </section>
       <section className="online-card ranked" aria-labelledby="ranked-label">
@@ -183,14 +176,16 @@ function statusText(room: RoomSnapshot, game: GameState): string {
   return game.turn?.seat === room.role ? t("Đến lượt bạn") : game.turn?.stone === 2 ? t("Đến lượt quân O") : t("Đến lượt quân X")
 }
 
-function Invite({ code, waiting, lan, tell }: { code: string; waiting: boolean; lan: boolean; tell: (message: string) => void }) {
+function Invite({ code, waiting, lan, inviteBase, tell }: {
+  code: string; waiting: boolean; lan: boolean; inviteBase: string; tell: (message: string) => void;
+}) {
   const [expanded, setExpanded] = useState<boolean | null>(null)
   const show = expanded ?? waiting
   const codeInput = useRef<HTMLInputElement>(null)
   const linkInput = useRef<HTMLInputElement>(null)
   const [qr, setQr] = useState('')
   const [failed, setFailed] = useState(false)
-  const url = invitation(code)
+  const url = webRoomInvitation(inviteBase, code)
   useEffect(() => {
     if (!show) return
     let current = true
@@ -220,9 +215,10 @@ function Invite({ code, waiting, lan, tell }: { code: string; waiting: boolean; 
     <button type="button" onClick={() => setExpanded(!show)} aria-expanded={show}>{show ? t("Thu gọn lời mời") : t("Mời bạn vào phòng")}</button>
     {show && <div className="invite-detail">
       {lan && <p>{t("Kết nối hai thiết bị vào cùng Wi-Fi. Bạn có thể gửi link hoặc cho bạn chơi quét mã QR.")}</p>}
+      {localInviteHost(new URL(url)) && <p>{t('Dùng địa chỉ Wi-Fi hoặc HTTPS của máy chủ để mời thiết bị khác.')}</p>}
       <label>{t("Liên kết mời")}<input ref={linkInput} value={url} readOnly onFocus={(event) => event.currentTarget.select()} /></label>
       <button type="button" onClick={() => void copy(linkInput.current)}>{t("Sao chép liên kết")}</button>
-      {lan && <p>{t("Để vào bằng mã, mở")} <a href="?lan=1">{new URL('?lan=1', url).href}</a> {t("trên thiết bị thứ hai rồi nhập mã phòng.")}</p>}
+      {lan && <p>{t("Để vào bằng mã, mở")} <a href={new URL('?lan=1', url).href}>{new URL('?lan=1', url).href}</a> {t("trên thiết bị thứ hai rồi nhập mã phòng.")}</p>}
       <label>{t("Mã phòng")}<input ref={codeInput} value={code} readOnly onFocus={(event) => event.currentTarget.select()} /></label>
       <button type="button" onClick={() => void copy(codeInput.current)}>{t("Sao chép mã phòng")}</button>
       {qr && <img src={qr} width={192} height={192} alt={t("Mã QR mời vào phòng")} />}
@@ -263,8 +259,8 @@ function Chat({ room, opponent, disabled, send }: { room: RoomSnapshot; opponent
   </section>
 }
 
-function MatchView({ room, game, received, connected, busy, send, tell, lan }: {
-  lan: boolean;
+function MatchView({ room, game, received, connected, busy, send, tell, lan, inviteBase }: {
+  lan: boolean; inviteBase: string;
   room: RoomSnapshot; game: GameState; received: number; connected: boolean; busy: boolean; send: Send; tell: (message: string) => void;
 }) {
   const { theme, confirmTouch, sound } = useMatch()
@@ -315,7 +311,7 @@ function MatchView({ room, game, received, connected, busy, send, tell, lan }: {
     </section>
     <aside className="match-panel">
       <div className="panel-main">
-        <Invite code={room.code} waiting={room.status === 'waiting'} lan={lan} tell={tell} />
+        <Invite code={room.code} waiting={room.status === 'waiting'} lan={lan} inviteBase={inviteBase} tell={tell} />
         <div role="status"><h2>{statusText(room, game)}</h2></div>
         {room.reconnectUntil !== null && <p className="resume-info">{t('Còn {n} giây', { n: Math.ceil(Math.max(0, room.reconnectUntil - room.serverAt - elapsed) / 1000) })}</p>}
         {outcome && (outcome.reason === 'disconnect' || outcome.reason === 'resign' || outcome.reason === 'timeout') &&
@@ -355,9 +351,12 @@ function MatchView({ room, game, received, connected, busy, send, tell, lan }: {
   </div>
 }
 
-export default function OnlineApp({ exit }: { exit: () => void }) {
+export default function OnlineApp({ exit, invitation, openInvitation }: {
+  exit: () => void; invitation: RoomInvitation | null; openInvitation: (invite: RoomInvitation) => void;
+}) {
   const origin = useServerOrigin()
-  const { accounts, lan } = useLanLink()
+  const { accounts, lan, publicUrl } = useLanLink()
+  const inviteBase = publicUrl ?? origin ?? location.href
   const theme = useMatch((model) => model.theme)
   const ready = useMatch((model) => model.ready)
   const [settings, setSettings] = useState(false)
@@ -384,10 +383,15 @@ export default function OnlineApp({ exit }: { exit: () => void }) {
     {settings && <SettingsDialog close={() => setSettings(false)} allowServerChange={!room && !state?.sync.queued} />}
     {nativeApp && !origin && <div className="online-notice"><ServerSettings /></div>}
     {notice && <p className="notice online-notice" role="alert">{t(notice)}</p>}
+    {nativeApp && room && invitation && invitation.code !== room.code && <p className="notice online-notice" role="status">
+      {t('Rời phòng hiện tại để mở lời mời vào phòng {code}.', { code: invitation.code })}
+    </p>}
     {status === 'unavailable' && (!nativeApp || origin) &&
       <div className="online-notice"><button type="button" onClick={retry}>{t("Kết nối lại")}</button></div>}
     {room && game && state
-      ? <MatchView key={room.roomId} room={room} game={game} received={state.received} connected={online} busy={busy} send={send} tell={tell} lan={lan === true} />
-      : <LobbyView profile={state?.sync.profile} queued={state?.sync.queued ?? false} busy={busy} connected={online} send={send} tell={tell} />}
+      ? <MatchView key={room.roomId} room={room} game={game} received={state.received} connected={online} busy={busy}
+        send={send} tell={tell} lan={lan === true} inviteBase={inviteBase} />
+      : <LobbyView profile={state?.sync.profile} queued={state?.sync.queued ?? false} busy={busy} connected={online}
+        send={send} tell={tell} origin={origin} inviteBase={inviteBase} invitation={invitation} openInvitation={openInvitation} />}
   </main>
 }

@@ -11,6 +11,7 @@ import { LanguagePicker } from './language-picker'
 import { useLanLink } from './lan-link'
 import { useMatch } from './model'
 import { nativeApp, useServerOrigin } from './mobile-server'
+import { localInviteHost } from './room-invitation'
 
 export function ChallengeShare({ record, close }: { record: GameRecord; close: () => void }) {
   const [address, setAddress] = useState<string>()
@@ -23,7 +24,7 @@ export function ChallengeShare({ record, close }: { record: GameRecord; close: (
   let url: URL | undefined
   try { if (token) url = challengeUrl(base, token) } catch { /* Wait for a valid base URL. */ }
   const link = url?.href ?? ''
-  const loopback = url && ['localhost','127.0.0.1','[::1]'].includes(url.hostname)
+  const loopback = url && localInviteHost(url)
   useEffect(() => {
     let active = true
     void encodeChallenge(record).then(value => { if (active) setToken(value) })

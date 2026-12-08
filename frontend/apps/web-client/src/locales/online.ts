@@ -1,6 +1,14 @@
 import type { Translations } from './types'
 
 export const online = {
+  "Mở trong ứng dụng Caro": ["Open in the Caro app","Caro アプリで開く","Ouvrir dans l’application Caro","In der Caro-App öffnen","在 Caro 应用中打开"],
+  "Đổi máy chủ để mở lời mời?": ["Switch servers to open the invite?","サーバーを切り替えて招待を開きますか？","Changer de serveur pour ouvrir l’invitation ?","Server wechseln, um die Einladung zu öffnen?","切换服务器以打开邀请？"],
+  "Phòng {code} trên máy chủ": ["Room {code} on server","ルーム {code} のサーバー","Salon {code} sur le serveur","Raum {code} auf dem Server","房间 {code} 所在服务器"],
+  "Đổi máy chủ sẽ ngắt kết nối online hiện tại.": ["Switching servers will close the current online connection.","サーバーを切り替えると現在の接続が切れます。","Le changement de serveur fermera la connexion en cours.","Ein Serverwechsel trennt die aktuelle Onlineverbindung.","切换服务器会断开当前在线连接。"],
+  "Dùng máy chủ này": ["Use this server","このサーバーを使う","Utiliser ce serveur","Diesen Server verwenden","使用此服务器"],
+  "Không mở được lời mời": ["Could not open the invite","招待を開けませんでした","Impossible d’ouvrir l’invitation","Einladung konnte nicht geöffnet werden","无法打开邀请"],
+  "Rời phòng hiện tại để mở lời mời vào phòng {code}.": ["Leave your current room to open the invite to room {code}.","現在のルームを退出して、ルーム {code} への招待を開いてください。","Quittez le salon actuel pour ouvrir l’invitation au salon {code}.","Verlasse den aktuellen Raum, um die Einladung zu Raum {code} zu öffnen.","离开当前房间后即可打开房间 {code} 的邀请。"],
+  "Dùng địa chỉ Wi-Fi hoặc HTTPS của máy chủ để mời thiết bị khác.": ["Use the server’s Wi-Fi or HTTPS address to invite another device.","別の端末を招待するにはサーバーの Wi-Fi または HTTPS アドレスを使用してください。","Utilisez l’adresse Wi-Fi ou HTTPS du serveur pour inviter un autre appareil.","Nutze die WLAN- oder HTTPS-Adresse des Servers, um ein anderes Gerät einzuladen.","请使用服务器的 Wi-Fi 或 HTTPS 地址邀请其他设备。"],
   "Địa chỉ máy chủ online": ["Online server address","オンラインサーバーのアドレス","Adresse du serveur en ligne","Adresse des Onlineservers","在线服务器地址"],
   "Dùng HTTPS hoặc địa chỉ HTTP của máy chủ trong mạng nội bộ.": ["Use HTTPS or the HTTP address of a server on your local network.","HTTPS またはローカルネットワーク内のサーバーの HTTP アドレスを使用してください。","Utilisez HTTPS ou l’adresse HTTP d’un serveur de votre réseau local.","Verwende HTTPS oder die HTTP-Adresse eines Servers in deinem lokalen Netzwerk.","请使用 HTTPS 或局域网中服务器的 HTTP 地址。"],
   "Nhập địa chỉ HTTPS của máy chủ Caro.": ["Enter the HTTPS address of the Caro server.","Caro サーバーの HTTPS アドレスを入力してください。","Saisissez l’adresse HTTPS du serveur Caro.","Gib die HTTPS-Adresse des Caro-Servers ein.","请输入 Caro 服务器的 HTTPS 地址。"],
