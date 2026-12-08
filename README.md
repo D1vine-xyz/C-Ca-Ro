@@ -1,5 +1,48 @@
 # Caro Omni
 
+## Chạy bản Android cùng một người chơi trên web
+
+App dùng React, TypeScript, Canvas và AI Worker từ cùng mã nguồn với bản web. Capacitor chép giao diện vào gói cài đặt. Ngay lần mở đầu, chế độ **Hai người cùng máy** và **Đấu máy** dùng được khi điện thoại ngắt mạng. Tài khoản, chat, ghép trận và phòng riêng cần máy chủ Fastify đang chạy.
+
+### Mở máy chủ demo
+
+Trên máy Windows có SQL Server, ODBC Driver 17 và `sqlcmd`, chạy ở thư mục gốc. Giữ cửa sổ PowerShell này mở.
+
+```powershell
+pnpm install --frozen-lockfile
+pnpm mobile:server
+```
+
+Lệnh tự tìm IPv4 Wi-Fi, in địa chỉ cho điện thoại và mở cổng 4192. Trên máy chủ có thể vào [bàn cờ cục bộ](http://127.0.0.1:4192/). Trên điện thoại và máy tính khác, mở địa chỉ Wi-Fi vừa in. Cả hai thiết bị cần cùng truy cập được `/api/caro/health` với `accounts: true`. Mã phòng thuộc máy chủ đã tạo ra nó. Dùng cùng cổng 4192 cho cả hai người trong buổi demo SQL.
+
+Để chọn cổng, địa chỉ mời hoặc SQL instance khác, sao chép [mẫu cấu hình](.env.mobile-demo.example) thành `.env.mobile-demo` ở thư mục gốc. Đặt `CARO_PUBLIC_URL` thành origin người nhận mở được. `VITE_CARO_SERVER_URL` là địa chỉ mặc định lúc đóng gói app. Bạn cũng có thể đổi **Cài đặt → Địa chỉ máy chủ online** ngay trong app. Điện thoại thật dùng IPv4 Wi-Fi của máy chủ. Android Emulator có thể dùng `http://10.0.2.2:4192` để truy cập máy đang chạy giả lập. Máy chủ vẫn tạo QR với IPv4 Wi-Fi từ `CARO_PUBLIC_URL`. Khi triển khai ra ngoài LAN, dùng một origin HTTPS và chuyển tiếp WebSocket Upgrade trên `/socket.io/`. Khóa ký và tệp cấu hình chứa mật khẩu được giữ ngoài Git.
+
+### Build và cài APK
+
+Bản Android được build trên Windows bằng Node.js 24.21.0, pnpm 11.25.0, Capacitor 8.6.3, Oracle JDK 22.0.2, Gradle Wrapper 8.14.3, Android SDK Platform 36 và Build Tools 35.0.0. App đặt `minSdk=24`, `targetSdk=36`. Cần Android SDK Platform 36, Platform Tools, Build Tools và JDK hỗ trợ Java 21. Đặt `JAVA_HOME` và `ANDROID_HOME` nếu bộ công cụ nằm ngoài đường dẫn thông thường.
+
+```powershell
+pnpm mobile:apk
+$apk = 'frontend/apps/mobile-app/android/app/build/outputs/apk/debug/app-debug.apk'
+$adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
+& $adb devices -l
+& $adb install -r $apk
+& $adb shell am start -n vn.caro.omni/.MainActivity
+```
+
+APK debug cho phép người dùng chọn HTTP trong mạng nội bộ. Bản phát hành dùng HTTPS. `pnpm mobile:sync` build giao diện mobile và đồng bộ hai dự án native. `pnpm mobile:android` mở Android Studio. Để đồng bộ bundle phục vụ phát triển trong IDE, đặt `$env:CARO_MOBILE_DEBUG='1'` trước lệnh sync. Xóa biến đó trước khi đồng bộ bản phát hành. `pnpm mobile:apk` tự chọn chế độ debug.
+
+Dự án iOS dùng Swift Package Manager, deployment target iOS 15. Trên macOS có Xcode, chạy `pnpm install --frozen-lockfile` rồi `pnpm mobile:ios`, chọn simulator hoặc cấu hình signing team để chạy trên iPhone. Phiên app dùng Android Keystore hoặc iOS Keychain, lưu riêng theo origin của máy chủ. Nguồn native nằm trong [frontend/apps/mobile-app](frontend/apps/mobile-app).
+
+### Kịch bản hai người
+
+1. Cài APK, ngắt Wi-Fi và dữ liệu di động trước lần mở đầu. Chọn **Đấu máy**, đánh một nước và đợi bot trả lời. Bật Wi-Fi, chọn địa chỉ máy chủ và đăng nhập bằng tài khoản thử.
+2. Từ app, tạo phòng riêng có đồng hồ. Ở trình duyệt trên máy thứ hai, mở liên kết, quét QR hoặc nhập mã sáu ký tự. Khi mở liên kết trong trình duyệt điện thoại có Caro, chọn **Mở trong ứng dụng** để chuyển lời mời sang app.
+3. Hai bên đánh luân phiên và gửi một tin chat. Sau một nước đã xác nhận, ngắt mạng của điện thoại. Bật lại trong vòng 60 giây. Đối chiếu nước cuối, người đến lượt và đồng hồ rồi thử thêm một lần bằng cách đưa app xuống nền và mở lại.
+4. Kết thúc ván. Để kiểm tra Elo, cho hai tài khoản chọn **Tìm trận** rồi chơi một ván xếp hạng. Kiểm tra SQL theo ID ván với truy vấn trong tài liệu giao thức. Đóng hẳn app, mở lại, kiểm tra tên tài khoản rồi đăng xuất.
+
+[Sơ đồ Client ↔ Server ↔ SQL Server, trình tự gửi nước và mẫu JSON](docs/mobile-network.md) · [Kết quả thực nghiệm và ảnh](docs/mobile-qa/README.md).
+
 ## Chạy thử nhanh
 
 Mở PowerShell ở thư mục dự án và chạy:
@@ -31,6 +74,7 @@ pnpm test:coverage
 
 ```text
 frontend/
+  apps/mobile-app/     Capacitor, Android Studio và Xcode
   apps/web-client/     React, Canvas, AI Worker và chơi ngoại tuyến
   packages/ui-kit/     Chủ đề, hình học và renderer bàn cờ
   legacy/              Client desktop Python và client web của bản demo
