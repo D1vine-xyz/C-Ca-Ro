@@ -6,7 +6,12 @@
 	<string>$(CAPACITOR_DEBUG)</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
-	<key>CFBundleDisplayName</key>
+	<key>CFBundleURLTypes</key><array><dict>
+        <key>CFBundleURLName</key><string>vn.caro.omni.invite</string>
+        <key>CFBundleURLSchemes</key><array><string>caro</string></array>
+    </dict></array>
+    <key>NSLocalNetworkUsageDescription</key><string>Kết nối với máy chủ Caro bạn chọn trên cùng Wi-Fi.</string>
+    <key>CFBundleDisplayName</key>
         <string>Caro Omni</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
