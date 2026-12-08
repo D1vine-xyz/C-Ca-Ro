@@ -1,0 +1,5 @@
+android/local.properties
+*.jks
+*.keystore
+.env*
+!.env.example

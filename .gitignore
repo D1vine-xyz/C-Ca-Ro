@@ -9,3 +9,5 @@ coverage/
 *.tsbuildinfo
 __pycache__/
 *.pyc
+
+frontend/apps/web-client/dist-mobile/

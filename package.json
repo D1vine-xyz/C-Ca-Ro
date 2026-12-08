@@ -3,7 +3,9 @@
   "private": true,
   "version": "0.1.0",
   "packageManager": "pnpm@11.25.0",
-  "engines": { "node": ">=22.13.0" },
+  "engines": {
+    "node": ">=22.13.0"
+  },
   "scripts": {
     "build": "turbo run build",
     "typecheck": "turbo run typecheck",
@@ -16,7 +18,11 @@
     "build:pwa": "turbo run build --filter=@caro/web-client",
     "setup:neural": "node backend/packages/ai-engine/training/setup.mjs",
     "setup:cuda": "node backend/apps/cuda-server/native/setup.mjs",
-    "dev:cuda": "pnpm build:pwa && pnpm exec turbo run build --filter=@caro/cuda-server && pnpm --filter @caro/cuda-server dev"
+    "dev:cuda": "pnpm build:pwa && pnpm exec turbo run build --filter=@caro/cuda-server && pnpm --filter @caro/cuda-server dev",
+    "mobile:sync": "pnpm build:pwa && pnpm --filter @caro/mobile-app run sync",
+    "mobile:apk": "pnpm build:pwa && pnpm --filter @caro/mobile-app run apk",
+    "mobile:android": "pnpm mobile:sync && pnpm --filter @caro/mobile-app exec cap open android",
+    "mobile:ios": "pnpm mobile:sync && pnpm --filter @caro/mobile-app exec cap open ios"
   },
   "devDependencies": {
     "@types/node": "22.15.30",

@@ -1,0 +1,19 @@
+{
+  "name": "@caro/mobile-app",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "sync": "node scripts/build-mobile.mjs",
+    "apk": "node scripts/build-mobile.mjs --apk"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.6.3",
+    "@capacitor/app": "8.1.2",
+    "@capacitor/core": "8.6.3",
+    "@capacitor/ios": "8.6.3",
+    "@caro/web-client": "workspace:*"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.6.3"
+  }
+}

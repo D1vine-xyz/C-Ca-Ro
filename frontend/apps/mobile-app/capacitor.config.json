@@ -1,0 +1,11 @@
+{
+  "appId": "vn.caro.omni",
+  "appName": "Caro Omni",
+  "webDir": "../web-client/dist-mobile",
+  "server": {
+    "androidScheme": "https"
+  },
+  "ios": {
+    "contentInset": "never"
+  }
+}
