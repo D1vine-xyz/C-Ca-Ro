@@ -1,0 +1,74 @@
+:root[data-caro-platform="native"] {
+  --caro-safe-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --caro-safe-right: var(--safe-area-inset-right, env(safe-area-inset-right, 0px));
+  --caro-safe-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+  --caro-safe-left: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
+  overscroll-behavior: none;
+}
+
+:root[data-caro-platform="native"] body::before,
+:root[data-caro-platform="native"] body::after {
+  content: '';
+  position: fixed;
+  inset-inline: 0;
+  z-index: 20;
+  background: var(--bg);
+  pointer-events: none;
+}
+:root[data-caro-platform="native"] body::before { top: 0; height: var(--caro-safe-top); }
+:root[data-caro-platform="native"] body::after { bottom: 0; height: var(--caro-safe-bottom); }
+
+:root[data-caro-platform="native"] .app { padding-bottom: max(20px, var(--caro-safe-bottom)); }
+:root[data-caro-platform="native"] .play-shell {
+  padding-inline-start: calc(var(--rail) + clamp(16px, 3vw, 48px) + var(--caro-safe-left));
+  padding-inline-end: max(clamp(16px, 3vw, 48px), var(--caro-safe-right));
+}
+:root[data-caro-platform="native"] .play-nav {
+  width: calc(var(--rail) + var(--caro-safe-left));
+  padding: calc(12px + var(--caro-safe-top)) 12px max(18px, var(--caro-safe-bottom)) calc(12px + var(--caro-safe-left));
+}
+:root[data-caro-platform="native"] .auth-page {
+  padding: var(--caro-safe-top) max(14px, var(--caro-safe-right)) var(--caro-safe-bottom) max(14px, var(--caro-safe-left));
+}
+:root[data-caro-platform="native"] .challenge-language {
+  padding: var(--caro-safe-top) max(12px, var(--caro-safe-right)) 0 max(12px, var(--caro-safe-left));
+}
+:root[data-caro-platform="native"] .board-stage:is(:fullscreen, [data-expanded-view="true"]) {
+  padding: max(14px, var(--caro-safe-top)) max(22px, var(--caro-safe-right))
+    max(14px, var(--caro-safe-bottom)) max(22px, var(--caro-safe-left));
+}
+
+:root[data-caro-platform="native"] dialog {
+  inset: var(--caro-safe-top) var(--caro-safe-right) var(--caro-safe-bottom) var(--caro-safe-left);
+  max-width: calc(100% - var(--caro-safe-left) - var(--caro-safe-right) - 24px);
+  max-height: min(90dvh, calc(100dvh - var(--caro-safe-top) - var(--caro-safe-bottom) - 24px));
+}
+:root[data-caro-platform="native"] dialog::backdrop {
+  background: linear-gradient(var(--bg) var(--caro-safe-top), #0008 var(--caro-safe-top) calc(100% - var(--caro-safe-bottom)),
+    var(--bg) calc(100% - var(--caro-safe-bottom)));
+}
+:root[data-caro-platform="native"] :is(button, .bar-link, .language-picker, .check-list label, .invite-detail input,
+  .form-stack input:not([type="checkbox"]), .form-stack select, .online-chat input,
+  .play-nav [aria-current="page"]) { min-height: 44px; }
+:root[data-caro-platform="native"] :is(.fullscreen-btn, .bar-link, .language-picker, .board-tools button, .dialog-head button,
+  .nav-utilities button) { min-width: 44px; }
+:root[data-caro-platform="native"] :is(.invite-detail input, .form-stack input:not([type="checkbox"]), .form-stack select,
+  .online-chat input) { font-size: 1rem; }
+
+@media (min-width: 721px) {
+  :root[data-caro-platform="native"] .play-shell { padding-block-start: var(--caro-safe-top); }
+}
+
+@media (max-width: 720px) {
+  :root[data-caro-platform="native"] .play-shell {
+    --caro-play-left: max(12px, var(--caro-safe-left));
+    --caro-play-right: max(12px, var(--caro-safe-right));
+    padding-inline: var(--caro-play-left) var(--caro-play-right);
+  }
+  :root[data-caro-platform="native"] .play-nav {
+    width: auto;
+    margin-inline: calc(-1 * var(--caro-play-left)) calc(-1 * var(--caro-play-right));
+    padding: calc(8px + var(--caro-safe-top)) var(--caro-play-right) 8px var(--caro-play-left);
+  }
+  :root[data-caro-platform="native"] :is(.nav-modes, .nav-utilities) { max-width: 100%; flex-wrap: wrap; }
+}
