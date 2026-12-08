@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
+import { App as CapacitorApp } from '@capacitor/app'
 import { io } from 'socket.io-client'
-import type { Socket } from 'socket.io-client'
+import type { ManagerOptions, Socket, SocketOptions } from 'socket.io-client'
 import { applyCommand, replay } from '@caro/game-core'
 import type { GameState } from '@caro/game-core'
 import { accountResponseSchema, guestTicketSchema, onlineAckSchema, onlineSyncSchema } from '@caro/shared-types/online'
@@ -52,6 +53,7 @@ export function useOnline(origin: string | null) {
   const snapshot = useRef<State | null>(null)
   const link = useRef<Link | null>(null)
   const pending = useRef(false)
+  const synchronized = useRef(false)
 
   useEffect(() => {
     if (nativeApp && !origin) {
@@ -60,7 +62,69 @@ export function useOnline(origin: string | null) {
     }
     const controller = new AbortController()
     let activeLink: Link | null = null
+    let foreground = true
+    let bootstrapping = true
+    let resyncing = false
+    let refreshQueued = false
+    let syncVersion = 0
+    synchronized.current = false
     setStatus('connecting')
+
+    function refresh(): void {
+      if (controller.signal.aborted || !foreground || !navigator.onLine) return
+      if (resyncing) { refreshQueued = true; return }
+      const socket = activeLink
+      if (!socket) {
+        if (!bootstrapping) setRetry(value => value + 1)
+        return
+      }
+      synchronized.current = false
+      setStatus('reconnecting')
+      if (!socket.connected) {
+        socket.connect()
+        return
+      }
+      resyncing = true
+      const before = syncVersion
+      void socket.timeout(timeout).emitWithAck('caro:resync').then(() => {
+        if (syncVersion === before) throw new Error('No current snapshot received')
+      }).catch(() => {
+        if (!controller.signal.aborted && foreground && socket.connected) socket.disconnect().connect()
+      }).finally(() => {
+        resyncing = false
+        if (refreshQueued) {
+          refreshQueued = false
+          refresh()
+        }
+      })
+    }
+
+    function offline(): void {
+      synchronized.current = false
+      setStatus('reconnecting')
+    }
+
+    let receivedAppState = false
+    function setAppActive(isActive: boolean): void {
+      if (controller.signal.aborted || foreground === isActive) return
+      foreground = isActive
+      if (isActive) refresh()
+      else offline()
+    }
+
+    const activity = nativeApp ? CapacitorApp.addListener('appStateChange', ({ isActive }) => {
+      receivedAppState = true
+      setAppActive(isActive)
+    }) : undefined
+    if (activity) {
+      void activity.then(async () => {
+        const { isActive } = await CapacitorApp.getState()
+        if (!receivedAppState) setAppActive(isActive)
+      }).catch(() => { /* The socket still reconnects on transport changes. */ })
+      window.addEventListener('online', refresh)
+      window.addEventListener('offline', offline)
+    }
+
     async function connect(): Promise<void> {
       try {
         const sessionToken = await loadIdentity('session', origin)
@@ -90,10 +154,11 @@ export function useOnline(origin: string | null) {
           if (token) await saveIdentity('guest', token, origin)
         }
         if (controller.signal.aborted) return
-        const options = {
+        const options: Partial<ManagerOptions & SocketOptions> = {
           auth: sessionToken ? { sessionToken } : { token }, autoConnect: false, timeout: 5500,
           reconnectionDelay: 350, reconnectionDelayMax: 2500, randomizationFactor: .25,
           path: '/socket.io/',
+          ...(nativeApp ? { transports: ['websocket'] } : {}),
         }
         const socket: Link = origin ? io(origin, options) : io(options)
         activeLink = link.current = socket
@@ -106,15 +171,25 @@ export function useOnline(origin: string | null) {
           try {
             const next = { sync, received: performance.now(), game: project(sync.room, snapshot.current) }
             snapshot.current = next
+            syncVersion += 1
             setState(next)
-            setStatus('connected')
+            if (foreground && (!nativeApp || navigator.onLine)) {
+              synchronized.current = true
+              setStatus('connected')
+              if (nativeApp) setNotice(message => message === 'Không kết nối được máy chủ online.'
+                || message === 'Máy chủ chưa nhận kết nối.' ? '' : message)
+            }
           } catch { setNotice('Không khôi phục được biên bản ván.'); }
         })
         socket.on('disconnect', reason => {
-          if (reason === 'io server disconnect') {
+          synchronized.current = false
+          if (reason === 'io server disconnect' && !nativeApp) {
             setNotice('Phiên đã kết thúc. Kết nối lại để tiếp tục.')
             setStatus('unavailable')
-          } else setStatus('reconnecting')
+          } else {
+            setStatus('reconnecting')
+            if (reason === 'io server disconnect' && foreground && navigator.onLine) socket.connect()
+          }
         })
         socket.on('connect_error', (error) => {
           if (error.message === 'invalid-session' && (sessionToken || token)) {
@@ -141,11 +216,17 @@ export function useOnline(origin: string | null) {
           setStatus('unavailable')
           setNotice('Không kết nối được máy chủ online.')
         }
-      }
+      } finally { bootstrapping = false }
     }
     void connect()
     return () => {
       controller.abort()
+      synchronized.current = false
+      if (activity) {
+        window.removeEventListener('online', refresh)
+        window.removeEventListener('offline', offline)
+        void activity.then(handle => handle.remove()).catch(() => {})
+      }
       if (link.current === activeLink) link.current = null
       activeLink?.removeAllListeners()
       activeLink?.disconnect()
@@ -154,7 +235,7 @@ export function useOnline(origin: string | null) {
 
   async function send(command: OnlineCommand): Promise<boolean> {
     const socket = link.current
-    if (!socket?.connected || pending.current) return false
+    if (!socket?.connected || !synchronized.current || pending.current) return false
     pending.current = true
     setBusy(true)
     setNotice('')
