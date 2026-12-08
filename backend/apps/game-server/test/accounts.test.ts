@@ -1,6 +1,7 @@
 import { randomBytes, randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, expect, it, describe } from 'vitest'
-import { accountResponseSchema, guestTicketSchema } from '@caro/shared-types/online'
+import { accountResponseSchema, guestTicketSchema, nativeAccountResponseSchema, onlineSyncSchema } from '@caro/shared-types/online'
+import { io } from 'socket.io-client'
 import { Timeline } from '@caro/game-core'
 import { gameServer } from '../src/app.js'
 import { openQueue } from '../src/queue.js'
@@ -88,6 +89,53 @@ describe.skipIf(!url)('accounts in Microsoft SQL Server', () => {
       }
     } finally {
       for (const id of createdIds) await repo.database?.query('DELETE FROM dbo.users WHERE id=?', id)
+    }
+  })
+
+  it('uses the same revocable SQL session for native REST and WebSocket', async () => {
+    const origin = 'capacitor://localhost'
+    const key = randomUUID()
+    const email = 'native_' + key + '@example.test'
+    const username = 'App ' + key.slice(0, 12).replace(/\d/g, digit => String.fromCharCode(97 + Number(digit)))
+    const password = randomBytes(18).toString('hex')
+    const headers = { origin, 'x-caro-session': 'bearer' }
+    const address = await app.listen({ host: '127.0.0.1', port: 0 })
+    const socket = io(address, { autoConnect: false, reconnection: false, transports: ['websocket'], extraHeaders: { origin } })
+    try {
+      const registered = await app.inject({ method: 'POST', url: '/api/caro/auth/register', headers, payload: { email, password, username } })
+      expect(registered.statusCode).toBe(201)
+      expect(registered.headers['set-cookie']).toBeUndefined()
+      const signup = nativeAccountResponseSchema.parse(registered.json())
+      const login = await app.inject({ method: 'POST', url: '/api/caro/auth/login', headers, payload: { email, password } })
+      const { sessionToken } = nativeAccountResponseSchema.parse(login.json())
+      expect(login.headers['set-cookie']).toBeUndefined()
+      expect(sessionToken).not.toBe(signup.sessionToken)
+      const authorization = 'Bearer ' + sessionToken
+      const session = async (headers: Record<string, string>) => accountResponseSchema.parse(
+        (await app.inject({ url: '/api/caro/auth/session', headers })).json()).account
+      expect(await session({ origin, authorization })).toEqual({ email, username })
+      expect(await session({ origin, cookie: 'caro_session=' + sessionToken })).toBeNull()
+      expect(await session({ authorization: 'invalid', cookie: 'caro_session=' + sessionToken })).toBeNull()
+      socket.auth = { sessionToken }
+      const sync = new Promise<unknown>(resolve => socket.once('caro:sync', resolve))
+      socket.connect()
+      const snapshot = await sync
+      expect(onlineSyncSchema.parse(snapshot).profile.username).toBe(username)
+      const disconnected = new Promise<void>(resolve => socket.once('disconnect', () => resolve()))
+      const logout = await app.inject({ method: 'POST', url: '/api/caro/auth/logout', headers: { origin, authorization }, payload: {} })
+      expect(logout.statusCode).toBe(200)
+      await disconnected
+      expect(await session({ origin, authorization })).toBeNull()
+      const guest = guestTicketSchema.parse((await app.inject({ method: 'POST', url: '/api/caro/guest' })).json())
+      try {
+        socket.auth = { sessionToken, token: guest.token }
+        const failure = new Promise<Error>(resolve => socket.once('connect_error', resolve))
+        socket.connect()
+        expect(await failure).toMatchObject({ message: 'invalid-session' })
+      } finally { await repo.database!.query('DELETE FROM dbo.users WHERE id=?', guest.profile.id) }
+    } finally {
+      socket.disconnect()
+      await repo.database!.query('DELETE FROM dbo.users WHERE email=?', email)
     }
   })
 

@@ -3,6 +3,7 @@ import { promisify } from 'node:util'
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import { z } from 'zod'
 import type { Database } from './database.js'
+import { sameOrigin } from './origin.js'
 import type { Guest } from '@caro/shared-types/online'
 import { accountAvatarSchema, avatarMaxLength, avatarPrefix, playerNameSchema, tokenSchema } from '@caro/shared-types/online'
 
@@ -25,9 +26,14 @@ function isJpegAvatar(avatar: string): boolean {
 }
 const randomToken = () => randomBytes(32).toString('base64url')
 export const tokenDigest = (token: string) => createHash('sha256').update(token).digest('hex')
-export function cookieHash(header: string | undefined): string | undefined {
-  const token = header?.split(';').map(item => item.trim()).find(item => item.startsWith('caro_session='))?.slice(13)
-  return tokenSchema.safeParse(token).success && token ? tokenDigest(token) : undefined
+export function sessionHash(headers: FastifyRequest['headers']): string | undefined {
+  let token: string | undefined
+  if (headers.authorization !== undefined) {
+    token = /^Bearer ([A-Za-z0-9_-]{43})$/i.exec(headers.authorization)?.[1]
+  } else if (sameOrigin(headers.origin, headers.host)) {
+    token = headers.cookie?.split(';').map(item => item.trim()).find(item => item.startsWith('caro_session='))?.slice(13)
+  }
+  return token && tokenSchema.safeParse(token).success ? tokenDigest(token) : undefined
 }
 export async function accountSession(db: Database | undefined, hash: string | undefined) {
   if (!db || !hash) return null
@@ -48,6 +54,11 @@ function cookie(request: FastifyRequest, reply: FastifyReply, value: string, age
   const secure = request.protocol === 'https' || process.env.NODE_ENV === 'production'
   reply.header('Set-Cookie', 'caro_session=' + value + '; Path=/; HttpOnly; SameSite=Lax; Max-Age=' + age + (secure ? '; Secure' : ''))
 }
+function loginResponse(request: FastifyRequest, reply: FastifyReply, token: string, account: { username: string; email: string }) {
+  if (request.headers['x-caro-session'] === 'bearer') return { account, sessionToken: token }
+  cookie(request, reply, token, week)
+  return { account }
+}
 export function accountRoutes(app: FastifyInstance, db: Database | undefined, revoke: (hash: string) => void) {
   const limited = { config: { rateLimit: { max: 15, timeWindow: '1 minute' } } }
   app.addHook('onRequest', async (request, reply) => {
@@ -59,12 +70,12 @@ export function accountRoutes(app: FastifyInstance, db: Database | undefined, re
     }
   })
   app.get('/api/caro/auth/session', async request => {
-    const session = await accountSession(db, cookieHash(request.headers.cookie))
+    const session = await accountSession(db, sessionHash(request.headers))
     return { account: session ? { username: session.user.username, email: session.user.email } : null }
   })
   app.get('/api/caro/auth/avatar', async (request, reply) => {
     if (!db) return reply.code(503).send({ error: 'database-offline' })
-    const hash = cookieHash(request.headers.cookie)
+    const hash = sessionHash(request.headers)
     if (!hash) return reply.code(401).send({ error: 'session-required' })
     const [profile] = await db.query<{ avatar: string | null }>(
       `SELECT u.avatar FROM dbo.users AS u JOIN dbo.account_sessions AS s ON s.userId=u.id
@@ -73,7 +84,7 @@ export function accountRoutes(app: FastifyInstance, db: Database | undefined, re
   })
   app.patch('/api/caro/auth/avatar', { ...limited, bodyLimit: avatarMaxLength + 64 }, async (request, reply) => {
     if (!db) return reply.code(503).send({ error: 'database-offline' })
-    const hash = cookieHash(request.headers.cookie)
+    const hash = sessionHash(request.headers)
     if (!hash) return reply.code(401).send({ error: 'session-required' })
     const parsed = accountAvatarSchema.safeParse(request.body)
     if (!parsed.success || (parsed.data.avatar !== null && !isJpegAvatar(parsed.data.avatar))) {
@@ -87,7 +98,7 @@ export function accountRoutes(app: FastifyInstance, db: Database | undefined, re
   })
   app.patch('/api/caro/auth/profile', limited, async (request, reply) => {
     if (!db) return reply.code(503).send({ error: 'database-offline' })
-    const hash = cookieHash(request.headers.cookie)
+    const hash = sessionHash(request.headers)
     if (!hash) return reply.code(401).send({ error: 'session-required' })
     const parsed = renameProfile.safeParse(request.body)
     if (!parsed.success) return reply.code(400).send({ error: 'invalid-input' })
@@ -143,8 +154,7 @@ export function accountRoutes(app: FastifyInstance, db: Database | undefined, re
       throw error
     }
     if (guestToken) revoke(tokenDigest(guestToken))
-    cookie(request, reply, token, week)
-    return reply.code(201).send({ account: { username, email } })
+    return reply.code(201).send(loginResponse(request, reply, token, { username, email }))
   })
   app.post('/api/caro/auth/login', limited, async (request, reply) => {
     if (!db) return reply.code(503).send({ error: 'database-offline' })
@@ -161,13 +171,12 @@ export function accountRoutes(app: FastifyInstance, db: Database | undefined, re
       await query('INSERT INTO dbo.account_sessions (userId,tokenHash,expiresAt) VALUES (?,?,?)',
         user.id, tokenDigest(token), new Date(Date.now() + week * 1000))
     })
-    cookie(request, reply, token, week)
-    return { account: { username: user.username, email: user.email } }
+    return loginResponse(request, reply, token, { username: user.username, email: user.email })
   })
   app.post('/api/caro/auth/logout', async (request, reply) => {
-    const hash = cookieHash(request.headers.cookie)
+    const hash = sessionHash(request.headers)
     if (hash && db) { await db.query('DELETE FROM dbo.account_sessions WHERE tokenHash=?', hash); revoke(hash) }
-    cookie(request, reply, '', 0)
+    if (!request.headers.authorization && sameOrigin(request.headers.origin, request.headers.host)) cookie(request, reply, '', 0)
     return { account: null }
   })
 }

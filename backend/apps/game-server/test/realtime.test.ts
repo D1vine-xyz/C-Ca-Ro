@@ -66,6 +66,25 @@ async function host() {
 }
 
 describe('real-time server', () => {
+  it('accepts native API preflights without exposing cookie credentials', async () => {
+    const { app } = await host()
+    for (const origin of ['https://localhost', 'capacitor://localhost']) {
+      const preflight = await app.inject({ method: 'OPTIONS', url: '/api/caro/auth/login', headers: {
+        origin, 'access-control-request-method': 'POST', 'access-control-request-headers': 'content-type,x-caro-session',
+      } })
+      expect(preflight.statusCode).toBe(204)
+      expect(preflight.headers['access-control-allow-origin']).toBe(origin)
+      expect(preflight.headers['access-control-allow-headers']).toContain('Authorization')
+      expect(preflight.headers['access-control-allow-credentials']).toBeUndefined()
+      const health = await app.inject({ url: '/api/caro/health', headers: { origin } })
+      expect(health.headers['access-control-allow-origin']).toBe(origin)
+      expect(health.json()).toMatchObject({ online: true, accounts: false })
+    }
+    const denied = await app.inject({ url: '/api/caro/health', headers: { origin: 'https://localhost.example' } })
+    expect(denied.statusCode).toBe(403)
+    expect(denied.headers['access-control-allow-origin']).toBeUndefined()
+  })
+
   it('protects private rooms, checks turns/sequence, broadcasts chat and supports spectators', async () => {
     const { client, elapse } = await host()
     const [first, second, watcher] = await Promise.all([client(), client(), client()])

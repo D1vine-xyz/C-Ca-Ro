@@ -23,6 +23,9 @@ export const guestTicketSchema = z.strictObject({ token: tokenSchema, profile: g
 export const accountResponseSchema = z.strictObject({
   account: z.strictObject({ username: z.string(), email: z.email() }).nullable(),
 })
+export const nativeAccountResponseSchema = z.strictObject({
+  account: accountResponseSchema.shape.account.unwrap(), sessionToken: tokenSchema,
+})
 export const avatarPrefix = 'data:image/jpeg;base64,'
 export const avatarMaxLength = 96 * 1024
 export const accountAvatarSchema = z.strictObject({

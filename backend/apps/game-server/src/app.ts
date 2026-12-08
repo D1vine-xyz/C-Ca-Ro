@@ -1,5 +1,5 @@
 import { createNeuralEngine } from '@caro/ai-engine/neural-server'
-import { createHash, randomBytes, randomUUID } from 'node:crypto'
+import { randomBytes, randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import rateLimit from '@fastify/rate-limit'
 import staticFiles from '@fastify/static'
@@ -11,7 +11,8 @@ import { Lobby } from './lobby.js'
 import { now, rejected } from './room.js'
 import type { QueueIndex } from './queue.js'
 import type { Repository } from './repository.js'
-import { accountRoutes, accountSession, cookieHash } from './accounts.js'
+import { accountRoutes, accountSession, sessionHash, tokenDigest } from './accounts.js'
+import { allowedOrigin, nativeOrigins, sameOrigin } from './origin.js'
 
 interface SocketData { guest: Guest; session: string; expiresAt?: number }
 interface Options {
@@ -23,13 +24,6 @@ interface Options {
   readonly lanUrl?: string | undefined
   readonly lan?: { allowsPeer: (address: string) => boolean } | undefined
 }
-const digest = (token: string): string => createHash('sha256').update(token).digest('hex')
-
-function sameOrigin(origin: string | undefined, host: string | undefined): boolean {
-  if (!origin) return true
-  try { return new URL(origin).host === host } catch { return false }
-}
-
 export async function gameServer(options: Options) {
   const clock = options.clock ?? now
   const app = Fastify({ logger: options.logger ?? false, bodyLimit: 16 * 1024 })
@@ -40,22 +34,37 @@ export async function gameServer(options: Options) {
     if (options.lan && !options.lan.allowsPeer(request.ip)) {
       return reply.code(403).send({ error: 'lan-only' })
     }
-    if (request.url.startsWith('/api/caro/') && !sameOrigin(request.headers.origin, request.headers.host)) {
+    if (!request.url.startsWith('/api/caro/')) return
+    const { origin, host } = request.headers
+    reply.header('Vary', 'Origin')
+    if (!allowedOrigin(origin, host)) {
       return reply.code(403).send({ error: 'same-origin' })
     }
+    if (origin && nativeOrigins.includes(origin)) reply.header('Access-Control-Allow-Origin', origin)
+    if (origin && !sameOrigin(origin, host) && request.method === 'POST'
+      && ['/api/caro/auth/login', '/api/caro/auth/register'].includes(request.routeOptions.url ?? '')
+      && request.headers['x-caro-session'] !== 'bearer') {
+      return reply.code(400).send({ error: 'bearer-session-required' })
+    }
   })
+  app.options('/api/caro/*', async (_request, reply) => reply
+    .header('Access-Control-Allow-Methods', 'GET, POST, PATCH, OPTIONS')
+    .header('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Caro-Session')
+    .code(204).send())
   const neural = createNeuralEngine()
   app.addHook('onClose', async () => neural.close())
   app.post('/api/caro/neural-move', { bodyLimit: 192 * 1024, config: { rateLimit: { max: 35, timeWindow: '1 minute' } } }, async (request, reply) => {
     const result = await neural.respond(request.body)
     return reply.code(result.status).send(result.body)
   })
-  app.get('/api/caro/health', async (_request, reply) => reply.header('Cache-Control', 'no-store').send({ online: true, lan: !!options.lan, lanUrl: options.lanUrl }))
+  app.get('/api/caro/health', async (_request, reply) => reply.header('Cache-Control', 'no-store').send({
+    online: true, lan: !!options.lan, accounts: !!options.repository.database, lanUrl: options.lanUrl,
+  }))
   app.post('/api/caro/guest', { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, async (_request, reply) => {
     const id = randomUUID()
     const token = randomBytes(32).toString('base64url')
     const guest: Guest = { id, username: 'Guest_' + id.replaceAll('-', '').slice(0, 12).toUpperCase(), eloRating: 1200, wins: 0, losses: 0, draws: 0 }
-    await options.repository.create(guest, digest(token))
+    await options.repository.create(guest, tokenDigest(token))
     return reply.code(201).header('Cache-Control', 'no-store').send({ token, profile: guest })
   })
   app.get('/api/caro/leaderboard', async (_request, reply) =>
@@ -70,8 +79,9 @@ export async function gameServer(options: Options) {
     maxHttpBufferSize: 16 * 1024,
     pingInterval: 5000,
     pingTimeout: 5000,
+    cors: { origin: nativeOrigins },
     allowRequest: (request, callback) => callback(null, (!options.lan || options.lan.allowsPeer(request.socket.remoteAddress ?? ''))
-      && sameOrigin(request.headers.origin, request.headers.host)),
+      && allowedOrigin(request.headers.origin, request.headers.host)),
     serveClient: false,
   })
   accountRoutes(app, options.repository.database, hash => io.in('session:' + hash).disconnectSockets(true))
@@ -80,7 +90,10 @@ export async function gameServer(options: Options) {
     const token = typeof auth === 'object' && auth !== null && 'token' in auth ? auth.token : undefined
     const parsed = tokenSchema.safeParse(token)
     try {
-      const hash = cookieHash(socket.handshake.headers.cookie)
+      const nativeToken = typeof auth === 'object' && auth !== null && 'sessionToken' in auth
+        ? tokenSchema.safeParse(auth.sessionToken) : undefined
+      if (nativeToken && !nativeToken.success) { next(new Error('invalid-session')); return }
+      const hash = nativeToken ? tokenDigest(nativeToken.data) : sessionHash(socket.handshake.headers)
       const session = await accountSession(options.repository.database, hash)
       if (session && hash) {
         const { email: _email, ...profile } = session.user
@@ -90,11 +103,12 @@ export async function gameServer(options: Options) {
         next()
         return
       }
-      if (!parsed.success) { next(new Error('invalid-session')); return }
-      const guest = await options.repository.verify(digest(parsed.data))
+      if (nativeToken || !parsed.success) { next(new Error('invalid-session')); return }
+      const guestHash = tokenDigest(parsed.data)
+      const guest = await options.repository.verify(guestHash)
       if (!guest) { next(new Error('invalid-session')); return }
       socket.data.guest = guest
-      socket.data.session = digest(parsed.data)
+      socket.data.session = guestHash
       next()
     } catch {
       next(new Error('session-unavailable'))
