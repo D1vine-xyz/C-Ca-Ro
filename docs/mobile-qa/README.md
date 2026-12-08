@@ -1,0 +1,33 @@
+# Kiểm thử Caro Omni Mobile
+
+## Kết quả theo môi trường
+
+Các ván dưới đây dùng dữ liệu thử trên SQL Server CaroOmni. Hai phiên Edge có danh tính riêng. Trong lần thử qua địa chỉ Wi-Fi, cả hai phiên chạy trên cùng máy Windows.
+
+| Môi trường | Thao tác và kết quả |
+| --- | --- |
+| Web desktop và viewport cảm ứng 390 × 844 | Hai trình duyệt mở `http://192.168.1.16:4192`. Phòng hiển thị mã, link và QR trỏ về IP Wi-Fi. Hai phía thấy nước F6 và hai đồng hồ 5:03 / 5:00. [Ảnh mời vào phòng](lan-browser-invite.png). |
+| Web qua địa chỉ Wi-Fi, nối lại | Ngắt mạng phiên O, X nhận mốc chờ 60 giây. O nối lại, đánh H8 và sau một lần ngắt/nối nữa đánh I8. Khung WebSocket của O ghi `seqId=1, position=1` rồi `seqId=2, position=3`. F6 và lượt O đã được khôi phục sau lần ngắt đầu. [Ảnh ván đã nối lại](lan-browser-resumed.png). |
+| Web, phòng riêng và chat | Hai người vào cùng phòng bằng mã, đánh H8/I8 và nhận được tin nhắn của nhau. Khi ngắt một bên, đồng hồ tạm dừng. Khi kết nối lại, nước cuối, lượt và chat được khôi phục. [Ảnh màn hình](web-reconnect.png). |
+| Web, ghép trận và kết quả SQL | Hai tài khoản khách được ghép cùng phòng xếp hạng. Ở ván riêng YGVHRP, hai bên thấy thắng/thua sau chín nước. Truy vấn `dbo.matches` theo mã phòng cho một dòng có `endReason = 'five'`. [Ảnh ghép trận](web-matchmaking.png) · [Ảnh kết quả](web-finished.png). |
+| Web, tài khoản | Đăng ký, mở lại trang tài khoản, đăng xuất và đăng nhập lại thành công với một email thử nghiệm. |
+| Android thật | ADB chưa phát hiện điện thoại đã cấp quyền USB debugging. Còn thiếu ván APK ↔ web giữa hai thiết bị trên Wi-Fi và phép thử đóng/mở app với Android Keystore thật. |
+| Android Emulator | Đã tạo CaroQA, Android 35 x86_64. `emulator -accel-check` báo mã 6, thiếu driver tăng tốc. Chạy một lõi với `-accel off -show-kernel` gặp lỗi khởi động với SwiftShader. Với `-gpu off`, ADB vẫn báo `offline`, chưa có đầu ra kernel. Cài đặt, mở APK và chuyển nền trên Android còn chờ thiết bị hoạt động. |
+| iOS | Đã đồng bộ bundle và plugin sang dự án Xcode/Swift Package Manager. Cần macOS và Xcode để build, ký và chạy trên iPhone. |
+
+## Chạy lại bài thử trên Android
+
+1. Chạy `pnpm mobile:server` trên máy có SQL Server, ghi lại IPv4 Wi-Fi mà terminal in ra. Trên điện thoại thật, mở `http://<IPv4>:4192/api/caro/health` và kiểm tra `accounts: true`.
+2. Build và cài theo lệnh dưới đây. Dòng thiết bị trong `adb devices -l` phải có trạng thái `device`. Nếu dùng giả lập, chờ `adb shell getprop sys.boot_completed` trả về `1`.
+
+```powershell
+pnpm mobile:apk
+$adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
+& $adb devices -l
+& $adb install -r frontend/apps/mobile-app/android/app/build/outputs/apk/debug/app-debug.apk
+& $adb shell am start -n vn.caro.omni/.MainActivity
+```
+
+3. Để kiểm tra lần mở đầu offline, tắt Wi-Fi và dữ liệu di động **trước lệnh mở app** trên thiết bị thử vừa cài mới. Đánh một nước ở chế độ đấu máy rồi chờ nước trả lời. Bật Wi-Fi để tiếp tục.
+4. Đăng nhập trong app, tạo phòng có đồng hồ, mở link bằng trình duyệt trên máy thứ hai và gửi tin nhắn. Ngắt mạng app sau một nước, kết nối lại trong 60 giây, so nước cuối, lượt, đồng hồ và tiếp tục ván. Từ màn hình chính của Android, mở lại app đang chạy nền và kiểm tra phòng cũ. Đối chiếu duy nhất một kết quả bằng [truy vấn theo ID ván](../mobile-network.md).
+5. Dùng `adb shell am force-stop vn.caro.omni`, mở lại bằng lệnh trên rồi kiểm tra tên trong **Tài khoản**. Đăng xuất, mở lại lần nữa và kiểm tra form đăng nhập.
