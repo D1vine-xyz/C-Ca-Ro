@@ -9,6 +9,8 @@ const web = resolve(mobile, '../web-client')
 const android = join(mobile, 'android')
 const nativeRequire = createRequire(import.meta.url)
 const webRequire = createRequire(join(web, 'package.json'))
+const configFile = resolve(mobile, '../../../.env.mobile-demo')
+if (existsSync(configFile)) process.loadEnvFile(configFile)
 const apk = process.argv.includes('--apk')
 const debug = apk || process.env.CARO_MOBILE_DEBUG === '1'
 const env = { ...process.env, VITE_CARO_ALLOW_HTTP: debug ? '1' : '0' }
