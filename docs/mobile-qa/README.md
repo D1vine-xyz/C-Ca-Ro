@@ -11,9 +11,18 @@ Các ván dưới đây dùng dữ liệu thử trên SQL Server CaroOmni. Hai p
 | Web, phòng riêng và chat | Hai người vào cùng phòng bằng mã, đánh H8/I8 và nhận được tin nhắn của nhau. Khi ngắt một bên, đồng hồ tạm dừng. Khi kết nối lại, nước cuối, lượt và chat được khôi phục. [Ảnh màn hình](web-reconnect.png). |
 | Web, ghép trận và kết quả SQL | Hai tài khoản khách được ghép cùng phòng xếp hạng. Ở ván riêng YGVHRP, hai bên thấy thắng/thua sau chín nước. Truy vấn `dbo.matches` theo mã phòng cho một dòng có `endReason = 'five'`. [Ảnh ghép trận](web-matchmaking.png) · [Ảnh kết quả](web-finished.png). |
 | Web, tài khoản | Đăng ký, mở lại trang tài khoản, đăng xuất và đăng nhập lại thành công với một email thử nghiệm. |
+| Bundle APK trong Chromium, cầu nối Capacitor mô phỏng | Trích đúng bundle từ APK bàn giao. Mở lần đầu khi offline, đánh một nước và nhận nước trả lời từ AI Worker. Đăng ký (201), đăng xuất (200), đăng nhập (200) qua CORS thực, máy chủ xác nhận tài khoản qua WebSocket. Khi mô phỏng trở về foreground, client nhận snapshot mới trên cùng socket. Khi mở tiến trình Chrome mới, kho phiên mô phỏng khôi phục cùng tài khoản và phòng. |
+| Lời mời từ bundle sang trình duyệt khác | Host kết nối qua alias giả lập `10.0.2.2` và tạo lời mời dùng `192.168.1.16:4192`. Trình duyệt web riêng mở URL LAN, nhận đúng mã và vào cùng phòng. [Ảnh bên tạo phòng](apk-bundle-invite.png) · [Ảnh bên nhận](apk-bundle-web-recipient.png). |
+| Giao diện và chế độ offline | 78 kiểm tra Playwright ở chiều rộng 320, 390 và 1280 px, gồm web và insets native mô phỏng. Đã thử sáu ngôn ngữ, mười chủ đề và nhận nước trả lời ở cả năm mức AI. |
 | Android thật | ADB chưa phát hiện điện thoại đã cấp quyền USB debugging. Còn thiếu ván APK ↔ web giữa hai thiết bị trên Wi-Fi và phép thử đóng/mở app với Android Keystore thật. |
 | Android Emulator | Đã tạo CaroQA, Android 35 x86_64. `emulator -accel-check` báo mã 6, thiếu driver tăng tốc. Chạy một lõi với `-accel off -show-kernel` gặp lỗi khởi động với SwiftShader. Với `-gpu off`, ADB vẫn báo `offline`, chưa có đầu ra kernel. Cài đặt, mở APK và chuyển nền trên Android còn chờ thiết bị hoạt động. |
 | iOS | Đã đồng bộ bundle và plugin sang dự án Xcode/Swift Package Manager. Cần macOS và Xcode để build, ký và chạy trên iPhone. |
+
+### Bản đã kiểm tra
+
+APK debug `vn.caro.omni` dung lượng 4.473.450 byte, chữ ký APK Signature Scheme v2 hợp lệ. SHA-256 của tệp bàn giao là `0d1d79458b831086af2ed6548bb3f447c5ab2df5e383511156692a139f719303`. Mỗi lần build trên máy khác có thể dùng khóa debug khác.
+
+`pnpm typecheck`, `pnpm test`, `pnpm build:pwa` và `pnpm mobile:apk` đều thành công. Tổng cộng 108 test đạt, trong đó có 13 test game-server với SQL Server thật. Đã bật cả bài kiểm tra neural trên GPU. Bản CUDA cục bộ khởi động thành công trên NVIDIA GeForce RTX 3050 Laptop GPU.
 
 ## Chạy lại bài thử trên Android
 
