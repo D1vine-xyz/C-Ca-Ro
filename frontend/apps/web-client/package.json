@@ -4,6 +4,7 @@
     "dev": "vite",
     "build": "vite build && node scripts/build-offline.mjs",
     "typecheck": "tsc --noEmit",
+    "test": "vitest run test",
     "preview": "vite preview"
   },
   "dependencies": {
