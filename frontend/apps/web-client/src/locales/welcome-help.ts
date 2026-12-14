@@ -56,12 +56,12 @@ export const welcomeHelp = {
     '打开「新对局」，选择「同机双人」，然后点击「开始对局」。两人在同一台设备上轮流落子。',
   ],
   'Mời bạn vào phòng online bằng cách nào?': ['How do I invite a friend to an online room?', '友だちをオンラインの部屋に招待するには？', 'Comment inviter un ami dans un salon en ligne ?', 'Wie lade ich jemanden in einen Onlineraum ein?', '如何邀请好友加入在线房间？'],
-  'Chọn Chơi online và tạo phòng, rồi gửi mã phòng, link hoặc mã QR. Hai bạn đăng nhập bằng hai tài khoản và kết nối đến cùng máy chủ. Nếu dùng link Wi-Fi nội bộ, hãy kết nối cùng mạng.': [
-    'Choose Play online, create a room, and share its code, link or QR code. Sign in with separate accounts on the same server. For a local Wi-Fi link, join the same network.',
-    '「オンライン対局」で部屋を作り、部屋コード、リンク、またはQRコードを共有します。別々のアカウントで同じサーバーに接続してください。ローカルWi-Fi用リンクでは、同じネットワークを使います。',
-    'Ouvrez Jouer en ligne, créez un salon et partagez son code, son lien ou son code QR. Connectez-vous au même serveur avec deux comptes distincts. Un lien Wi-Fi local exige le même réseau.',
-    'Wähle Online spielen, erstelle einen Raum und teile Code, Link oder QR-Code. Meldet euch mit getrennten Konten am selben Server an. Für einen lokalen WLAN-Link nutzt ihr dasselbe Netzwerk.',
-    '选择「在线对弈」并创建房间，然后分享房间码、链接或二维码。两人用各自的账号连接同一服务器。使用局域网链接时须连接同一个 Wi-Fi 网络。',
+  'Chọn Chơi online và tạo phòng, rồi gửi link mời hoặc mã phòng. Hai bạn đăng nhập bằng hai tài khoản và kết nối đến cùng máy chủ. Nếu dùng link Wi-Fi nội bộ, hãy kết nối cùng mạng.': [
+    'Choose Play online, create a room, and share its invite link or room code. Sign in with separate accounts on the same server. For a local Wi-Fi link, join the same network.',
+    '「オンライン対局」で部屋を作り、招待リンクまたは部屋コードを共有します。別々のアカウントで同じサーバーに接続してください。ローカルWi-Fi用リンクでは、同じネットワークを使います。',
+    'Ouvrez Jouer en ligne, créez un salon et partagez le lien d’invitation ou le code du salon. Connectez-vous au même serveur avec deux comptes distincts. Un lien Wi-Fi local exige le même réseau.',
+    'Wähle Online spielen, erstelle einen Raum und teile den Einladungslink oder Raumcode. Meldet euch mit getrennten Konten am selben Server an. Für einen lokalen WLAN-Link nutzt ihr dasselbe Netzwerk.',
+    '选择「在线对弈」并创建房间，然后分享邀请链接或房间码。两人用各自的账号连接同一服务器。使用局域网链接时须连接同一个 Wi-Fi 网络。',
   ],
   'Có chơi được trên điện thoại không?': ['Can I play on my phone?', 'スマートフォンでも遊べますか？', 'Puis-je jouer sur mon téléphone ?', 'Kann ich auf dem Handy spielen?', '可以在手机上玩吗？'],
   'Có. Mở Caro Omni bằng trình duyệt trên điện thoại, chạm ô để chọn và xác nhận theo cài đặt chạm.': [

@@ -95,7 +95,7 @@ function WelcomeRules() {
 const questions = [
   ['Có cần tài khoản để chơi không?', 'Bạn có thể xem ván minh họa và đọc luật ngay. Khi muốn vào bàn chơi, hãy đăng nhập hoặc tạo tài khoản.'],
   ['Hai người chơi trên cùng một máy thế nào?', 'Mở Ván mới, chọn Hai người cùng máy rồi bấm Bắt đầu ván. Hai bạn thay phiên đặt quân trên cùng thiết bị.'],
-  ['Mời bạn vào phòng online bằng cách nào?', 'Chọn Chơi online và tạo phòng, rồi gửi mã phòng, link hoặc mã QR. Hai bạn đăng nhập bằng hai tài khoản và kết nối đến cùng máy chủ. Nếu dùng link Wi-Fi nội bộ, hãy kết nối cùng mạng.'],
+  ['Mời bạn vào phòng online bằng cách nào?', 'Chọn Chơi online và tạo phòng, rồi gửi link mời hoặc mã phòng. Hai bạn đăng nhập bằng hai tài khoản và kết nối đến cùng máy chủ. Nếu dùng link Wi-Fi nội bộ, hãy kết nối cùng mạng.'],
   ['Có chơi được trên điện thoại không?', 'Có. Mở Caro Omni bằng trình duyệt trên điện thoại, chạm ô để chọn và xác nhận theo cài đặt chạm.'],
   ['Có thể chơi với bot không?', 'Trong Ván mới, chọn Đấu máy và chọn một trong 5 mức, từ Tập sự đến Đại kiện tướng.'],
   ['Đổi luật cho ván mới ở đâu?', 'Chọn Luật trong hộp Ván mới hoặc khi tạo phòng riêng. Caro Omni có Caro Việt Nam, Gomoku tự do, Gomoku chuẩn và Swap2.'],

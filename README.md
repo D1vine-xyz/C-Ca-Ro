@@ -37,7 +37,7 @@ Dự án iOS dùng Swift Package Manager, deployment target iOS 15. Trên macOS 
 ### Kịch bản hai người
 
 1. Cài APK, kết nối Wi-Fi, nhập địa chỉ máy chủ rồi đăng nhập. Chọn **Đấu máy**, ngắt mạng khi bàn cờ đang mở và kiểm tra bot vẫn trả lời. Bật lại Wi-Fi trước khi vào sảnh online.
-2. Từ app, tạo phòng riêng có đồng hồ. Ở trình duyệt trên máy thứ hai, mở liên kết, quét QR hoặc nhập mã sáu ký tự. Khi mở liên kết trong trình duyệt điện thoại có Caro, chọn **Mở trong ứng dụng** để chuyển lời mời sang app.
+2. Từ app, tạo phòng riêng có đồng hồ. Ở trình duyệt trên máy thứ hai, mở liên kết mời hoặc nhập mã phòng sáu ký tự. Khi mở liên kết trong trình duyệt điện thoại có Caro, chọn **Mở trong ứng dụng** để chuyển lời mời sang app.
 3. Hai bên đánh luân phiên và gửi một tin chat. Sau một nước đã xác nhận, ngắt mạng của điện thoại. Bật lại trong vòng 60 giây. Đối chiếu nước cuối, người đến lượt và đồng hồ rồi thử thêm một lần bằng cách đưa app xuống nền và mở lại.
 4. Kết thúc ván. Để kiểm tra Elo, cho hai tài khoản chọn **Tìm trận** rồi chơi một ván xếp hạng. Kiểm tra SQL theo ID ván với truy vấn trong tài liệu giao thức. Đóng hẳn app, mở lại, kiểm tra tên tài khoản rồi đăng xuất.
 

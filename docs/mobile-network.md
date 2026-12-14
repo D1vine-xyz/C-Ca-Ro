@@ -25,7 +25,7 @@ $env:CARO_PUBLIC_URL = 'http://192.168.1.20:4190'
 pnpm dev:online
 ```
 
-Trong **Địa chỉ máy chủ online**, nhập `http://192.168.1.20:4190` trên bản debug của điện thoại. Android Emulator có thể kết nối qua `http://10.0.2.2:4190`. Khi máy chủ công bố `publicUrl`, mã QR và liên kết phòng dùng địa chỉ đó, ví dụ `http://192.168.1.20:4190/?room=ABCD23`. Nếu bỏ trống cấu hình này, hãy dùng IPv4 Wi-Fi hoặc tên miền dùng chung trên các thiết bị tạo lời mời. Khi triển khai bản phát hành, cấu hình cùng một origin HTTPS cho REST và WebSocket, với reverse proxy chuyển tiếp cả `/api/caro/` và WebSocket Upgrade trên `/socket.io/`.
+Trong **Địa chỉ máy chủ online**, nhập `http://192.168.1.20:4190` trên bản debug của điện thoại. Android Emulator có thể kết nối qua `http://10.0.2.2:4190`. Khi máy chủ công bố `publicUrl`, liên kết mời vào phòng dùng địa chỉ đó, ví dụ `http://192.168.1.20:4190/?room=ABCD23`. Nếu bỏ trống cấu hình này, hãy dùng IPv4 Wi-Fi hoặc tên miền dùng chung trên các thiết bị tạo lời mời. Khi triển khai bản phát hành, cấu hình cùng một origin HTTPS cho REST và WebSocket, với reverse proxy chuyển tiếp cả `/api/caro/` và WebSocket Upgrade trên `/socket.io/`.
 
 Kiểm tra trên một thiết bị thứ hai bằng `GET /api/caro/health`. Máy chủ demo có SQL sẽ trả về dữ liệu như sau.
 

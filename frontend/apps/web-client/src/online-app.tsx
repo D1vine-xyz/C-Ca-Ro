@@ -183,17 +183,7 @@ function Invite({ code, waiting, lan, inviteBase, tell }: {
   const show = expanded ?? waiting
   const codeInput = useRef<HTMLInputElement>(null)
   const linkInput = useRef<HTMLInputElement>(null)
-  const [qr, setQr] = useState('')
-  const [failed, setFailed] = useState(false)
   const url = webRoomInvitation(inviteBase, code)
-  useEffect(() => {
-    if (!show) return
-    let current = true
-    void import('qrcode').then(({ toDataURL }) => toDataURL(url, { margin: 4, width: 192 }))
-      .then((data) => { if (current) { setQr(data); setFailed(false) } })
-      .catch(() => { if (current) setFailed(true) })
-    return () => { current = false }
-  }, [show, url])
   async function copy(input: HTMLInputElement | null): Promise<void> {
     if (!input) return
     try {
@@ -214,15 +204,13 @@ function Invite({ code, waiting, lan, inviteBase, tell }: {
     {show ? <h3>{t("Mời bạn vào phòng")}</h3> : <span>{t("Mã phòng")} <strong aria-label={t("Mã phòng")}>{code}</strong></span>}
     <button type="button" onClick={() => setExpanded(!show)} aria-expanded={show}>{show ? t("Thu gọn lời mời") : t("Mời bạn vào phòng")}</button>
     {show && <div className="invite-detail">
-      {lan && <p>{t("Kết nối hai thiết bị vào cùng Wi-Fi. Bạn có thể gửi link hoặc cho bạn chơi quét mã QR.")}</p>}
+      {lan && <p>{t("Kết nối cả hai thiết bị vào cùng Wi-Fi.")}</p>}
       {localInviteHost(new URL(url)) && <p>{t('Dùng địa chỉ Wi-Fi hoặc HTTPS của máy chủ để mời thiết bị khác.')}</p>}
       <label>{t("Liên kết mời")}<input ref={linkInput} value={url} readOnly onFocus={(event) => event.currentTarget.select()} /></label>
       <button type="button" onClick={() => void copy(linkInput.current)}>{t("Sao chép liên kết")}</button>
       {lan && <p>{t("Để vào bằng mã, mở")} <a href={new URL('?lan=1', url).href}>{new URL('?lan=1', url).href}</a> {t("trên thiết bị thứ hai rồi nhập mã phòng.")}</p>}
       <label>{t("Mã phòng")}<input ref={codeInput} value={code} readOnly onFocus={(event) => event.currentTarget.select()} /></label>
       <button type="button" onClick={() => void copy(codeInput.current)}>{t("Sao chép mã phòng")}</button>
-      {qr && <img src={qr} width={192} height={192} alt={t("Mã QR mời vào phòng")} />}
-      {failed && <p>{t("Không tạo được mã QR.")}</p>}
     </div>}
   </div>
 }
