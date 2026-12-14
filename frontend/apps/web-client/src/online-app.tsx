@@ -226,7 +226,7 @@ function Chat({ room, opponent, disabled, send }: { room: RoomSnapshot; opponent
     const message: ChatInput = { kind: 'text', text: text.trim() }
     void send({ type: 'chat', message }).then((ok) => { if (ok) setText(draft => draft === text ? '' : draft) })
   }
-  return <section className="history-box online-chat" aria-label={t("Chat riêng")}>
+  return <section id="match-chat" className="history-box online-chat" tabIndex={-1} aria-label={t("Chat riêng")}>
     <h2>{t('Chat với {name}', { name: opponent.username })}</h2>
     <div role="log" className="chat-log" aria-label={t("Tin nhắn trong phòng")} ref={log}>
       {room.chat.length ? room.chat.map(({ id, sender, message }) =>
@@ -234,16 +234,16 @@ function Chat({ room, opponent, disabled, send }: { room: RoomSnapshot; opponent
           <strong>{sender === opponent.username ? sender : t("Bạn")}</strong>
           {message.kind === 'text' ? message.text : t(emotes[message.emote])}
         </p>)
-        : <p>{t("Chưa có tin nhắn.")}</p>}
+        : <p className="chat-empty">{t("Chưa có tin nhắn.")}</p>}
     </div>
+    <form onSubmit={submit} className="chat-form">
+      <input aria-label={t("Tin nhắn")} placeholder={t("Nhắn cho đối thủ…")} maxLength={200} value={text} onChange={(event) => setText(event.target.value)} />
+      <button type="submit" className="primary" disabled={disabled || !text.trim()}>{t("Gửi")}</button>
+    </form>
     <div className="chat-emotes">{Object.entries(emotes).map(([key, label]) =>
       <button type="button" key={key} disabled={disabled} onClick={() => void send({
         type: 'chat', message: { kind: 'emote', emote: key as keyof typeof emotes },
       })}>{t(label)}</button>)}</div>
-    <form onSubmit={submit} className="chat-form">
-      <input aria-label={t("Tin nhắn")} placeholder={t("Nhắn cho đối thủ…")} maxLength={200} value={text} onChange={(event) => setText(event.target.value)} />
-      <button type="submit" disabled={disabled || !text.trim()}>{t("Gửi")}</button>
-    </form>
   </section>
 }
 
@@ -290,7 +290,10 @@ function MatchView({ room, game, received, connected, busy, send, tell, lan, inv
 
   return <div className="game-layout online-match">
     <section className="board-stage" aria-label={t("Bàn cờ online")}>
-      <div className="board-header"><div><h1>{t("Cờ Caro")}</h1><p>{t(ruleLabels[game.config.rules.kind])} · {room.mode === 'ranked' ? t("Xếp hạng") : t("Phòng riêng")}{room.role === 'spectator' ? ' ' + t("· Đang xem") : ''}</p></div></div>
+      <div className="board-header">
+        <div><h1>{t("Cờ Caro")}</h1><p>{t(ruleLabels[game.config.rules.kind])} · {room.mode === 'ranked' ? t("Xếp hạng") : t("Phòng riêng")}{room.role === 'spectator' ? ' ' + t("· Đang xem") : ''}</p></div>
+        {opponent && <a className="online-chat-jump" href="#match-chat">{t('Nhắn tin')}</a>}
+      </div>
       <RoomPlayer room={room} game={game} seat={room.role === 'second' ? 'first' : 'second'} elapsed={elapsed} mobile />
       <BoardCanvas game={game} round={0} theme={theme} enabled={canPlace || canGuess} confirmTouch={confirmTouch}
         aim={aim} hints={emptyHints} heatmap={emptyHints} markers={voteMarkers} onAim={setAim} onMove={pick} />
@@ -298,8 +301,7 @@ function MatchView({ room, game, received, connected, busy, send, tell, lan, inv
       {aim && (canPlace || canGuess) && <button type="button" className="primary confirm" onClick={() => pick(aim)}>{canGuess ? t("Đoán") + ' ' : t("Đánh") + ' '}{positionName(aim)}</button>}
     </section>
     <aside className="match-panel">
-      <div className="panel-main">
-        <Invite code={room.code} waiting={room.status === 'waiting'} lan={lan} inviteBase={inviteBase} tell={tell} />
+      <div className="panel-main online-match-status">
         <div role="status"><h2>{statusText(room, game)}</h2></div>
         {room.reconnectUntil !== null && <p className="resume-info">{t('Còn {n} giây', { n: Math.ceil(Math.max(0, room.reconnectUntil - room.serverAt - elapsed) / 1000) })}</p>}
         {outcome && (outcome.reason === 'disconnect' || outcome.reason === 'resign' || outcome.reason === 'timeout') &&
@@ -309,6 +311,10 @@ function MatchView({ room, game, received, connected, busy, send, tell, lan, inv
           <RoomPlayer room={room} game={game} seat="second" elapsed={elapsed} />
         </div>
         <p className="spectator-count">{room.spectators} {t("đang xem")}{newest ? ' ' + t("· Nước cuối") + ' ' + positionName(newest) : ''}</p>
+      </div>
+      {opponent && <Chat room={room} opponent={opponent.profile} disabled={!connected || busy} send={send} />}
+      <div className="panel-main online-match-controls">
+        <Invite code={room.code} waiting={room.status === 'waiting'} lan={lan} inviteBase={inviteBase} tell={tell} />
         {enabled && active?.stone === null && <div className="opening-actions">
           <button type="button" onClick={() => move({ type: 'choose-color', stone: 1 })}>{t("Chọn X")}</button>
           <button type="button" onClick={() => move({ type: 'choose-color', stone: 2 })}>{t("Chọn O")}</button>
@@ -334,7 +340,6 @@ function MatchView({ room, game, received, connected, busy, send, tell, lan, inv
       {share && <ChallengeShare record={share} close={() => setShare(null)} />}
       {recap && <MatchRecap game={game} theme={theme} result={statusText(room, game)} close={() => setRecap(false)} />}
       {review && <PostgameReview {...review} difficulty="tactical" close={() => setReview(null)} />}
-      {opponent && <Chat room={room} opponent={opponent.profile} disabled={!connected || busy} send={send} />}
     </aside>
   </div>
 }

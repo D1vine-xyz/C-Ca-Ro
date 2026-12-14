@@ -43,8 +43,12 @@
 .play-shell .match-panel { padding: 0; gap: 0; background: var(--paper); border: 1px solid var(--line); border-radius: 14px; }
 .play-shell .match-panel > :is(.panel-main,.history-box) { padding: clamp(14px, 2vw, 22px); border: none; background: transparent; }
 .play-shell .match-panel > .history-box { border-top: 1px solid var(--line); border-radius: 0; }
+.play-shell .match-panel > .online-match-controls { border-top: 1px solid var(--line); border-radius: 0; }
+.play-shell .online-match-controls .online-invite { margin-bottom: 10px; }
 .play-shell .mode-label { font-size: .81rem; font-weight: 600; }
 .play-shell .panel-main h2 { letter-spacing: -.035em; margin-block: 5px 16px; }
+.play-shell .online-match-status h2 { margin-block: 0 8px; }
+.play-shell .online-match-status .desktop-players { margin-bottom: 6px; }
 .play-shell .desktop-players { gap: 2px; }
 .play-shell .player { background: transparent; border: 0; padding: 7px 0; }
 .play-shell .player.active { font-weight: 700; }

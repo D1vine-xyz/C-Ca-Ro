@@ -68,6 +68,7 @@ export const online = {
   "trên thiết bị thứ hai rồi nhập mã phòng.": ["on the second device and enter the room code.","を別の端末で開き、コードを入力してください。","sur le second appareil et saisissez le code.","auf dem zweiten Gerät und gib den Code ein.","并在另一台设备上输入房间码。"],
   "Sao chép mã phòng": ["Copy room code","コードをコピー","Copier le code","Raumcode kopieren","复制房间码"],
   "Chat riêng": ["Private chat","個別チャット","Discussion privée","Privater Chat","私聊"],
+  "Nhắn tin": ["Chat","チャット","Discussion","Chat","聊天"],
   "Tin nhắn trong phòng": ["Room messages","ルームのメッセージ","Messages du salon","Raumnachrichten","房间消息"],
   "Chưa có tin nhắn.": ["No messages yet.","まだメッセージはありません。","Aucun message.","Noch keine Nachrichten.","暂无消息。"],
   "Tin nhắn": ["Message","メッセージ","Message","Nachricht","消息"],
