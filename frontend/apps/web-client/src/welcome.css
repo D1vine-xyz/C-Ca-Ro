@@ -168,6 +168,40 @@
 }
 .welcome-rules p { margin: 0; color: #545454; line-height: 1.62; }
 
+.welcome-faq { display: grid; gap: 10px; margin-top: 23px; }
+.welcome-faq details {
+  --faq-inset: clamp(15px, 2.8vw, 26px);
+  border: 1px solid #dedede;
+  border-radius: 13px;
+  background: #fff;
+}
+.welcome-faq details[open] { border-color: #999; }
+.welcome-faq summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 56px;
+  gap: 14px;
+  padding: 12px var(--faq-inset);
+  border-radius: 12px;
+  cursor: pointer;
+  list-style: none;
+  font-weight: 690;
+  line-height: 1.35;
+}
+.welcome-faq summary::-webkit-details-marker { display: none; }
+.welcome-faq summary:hover { background: #f4f4f4; }
+.welcome-faq summary:focus-visible { outline: 2px solid #111; outline-offset: 2px; }
+.welcome-faq summary svg { flex: none; color: #535353; }
+.welcome-faq details[open] .welcome-faq-plus { visibility: hidden; }
+.welcome-faq p {
+  max-width: 74ch;
+  margin: 0;
+  padding: 0 var(--faq-inset) 18px;
+  color: #545454;
+  line-height: 1.65;
+}
+
 @media (max-width: 850px) {
   .welcome-hero { grid-template-columns: minmax(0, 1fr); max-width: 510px; gap: 24px; padding-top: 27px; }
   .welcome-copy { padding-bottom: 0; }

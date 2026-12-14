@@ -96,6 +96,32 @@ function WelcomeRules() {
   </section>
 }
 
+const questions = [
+  ['Có cần tài khoản để chơi không?', 'Bạn có thể xem ván minh họa và đọc luật ngay. Khi muốn vào bàn chơi, hãy đăng nhập hoặc tạo tài khoản.'],
+  ['Hai người chơi trên cùng một máy thế nào?', 'Mở Ván mới, chọn Hai người cùng máy rồi bấm Bắt đầu ván. Hai bạn thay phiên đặt quân trên cùng thiết bị.'],
+  ['Mời bạn vào phòng online bằng cách nào?', 'Chọn Chơi online và tạo phòng, rồi gửi mã phòng, link hoặc mã QR. Hai bạn đăng nhập bằng hai tài khoản và kết nối đến cùng máy chủ. Nếu dùng link Wi-Fi nội bộ, hãy kết nối cùng mạng.'],
+  ['Có chơi được trên điện thoại không?', 'Có. Mở Caro Omni bằng trình duyệt trên điện thoại, chạm ô để chọn và xác nhận theo cài đặt chạm.'],
+  ['Có thể chơi với bot không?', 'Trong Ván mới, chọn Đấu máy và chọn một trong 5 mức, từ Tập sự đến Đại kiện tướng.'],
+  ['Đổi luật cho ván mới ở đâu?', 'Chọn Luật trong hộp Ván mới hoặc khi tạo phòng riêng. Caro Omni có Caro Việt Nam, Gomoku tự do, Gomoku chuẩn và Swap2.'],
+] as const
+
+function WelcomeFaq() {
+  return <section className="welcome-section" id="hoi-dap" aria-labelledby="welcome-faq-title">
+    <h2 id="welcome-faq-title">{t('Câu hỏi thường gặp')}</h2>
+    <div className="welcome-faq">
+      {questions.map(([question, answer], index) => <details key={question} name="caro-faq" open={index === 0}>
+        <summary>
+          <span>{t(question)}</span>
+          <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
+            <path d="M4 10h12" /><path className="welcome-faq-plus" d="M10 4v12" />
+          </svg>
+        </summary>
+        <p>{t(answer)}</p>
+      </details>)}
+    </div>
+  </section>
+}
+
 export function WelcomePage() {
   return <div className="welcome-page">
     <header className="welcome-header">
@@ -119,6 +145,7 @@ export function WelcomePage() {
         <WelcomeReplay />
       </div>
       <WelcomeRules />
+      <WelcomeFaq />
     </main>
   </div>
 }
