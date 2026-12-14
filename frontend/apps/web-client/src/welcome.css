@@ -128,6 +128,46 @@
 .welcome-replay button:hover { background: #303a33; }
 .welcome-replay button:focus-visible { outline-color: #eff4ed; }
 
+.welcome-section {
+  max-width: 960px;
+  margin-inline: auto;
+  padding-block: clamp(38px, 6.2vw, 80px);
+  border-top: 1px solid #e1e1e1;
+  scroll-margin-top: 18px;
+}
+.welcome-section h2 {
+  margin: 0;
+  font-size: clamp(2rem, 5vw, 3rem);
+  line-height: 1.12;
+  font-weight: 750;
+  letter-spacing: -.045em;
+  text-wrap: balance;
+}
+.welcome-section-intro {
+  margin: 13px 0 0;
+  max-width: 65ch;
+  color: #545454;
+  line-height: 1.65;
+}
+.welcome-rules {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 24px;
+}
+.welcome-rules article {
+  padding: clamp(16px, 2.5vw, 28px);
+  border: 1px solid #dedede;
+  border-radius: 13px;
+  background: #fff;
+}
+.welcome-rules h3 {
+  margin: 0 0 6px;
+  font-size: 1.12rem;
+  font-weight: 700;
+}
+.welcome-rules p { margin: 0; color: #545454; line-height: 1.62; }
+
 @media (max-width: 850px) {
   .welcome-hero { grid-template-columns: minmax(0, 1fr); max-width: 510px; gap: 24px; padding-top: 27px; }
   .welcome-copy { padding-bottom: 0; }
@@ -137,6 +177,7 @@
   .welcome-header { min-height: 64px; }
   .welcome-header .play-brand > span { display: inline; }
 }
+@media (max-width: 600px) { .welcome-rules { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 380px) {
   .welcome-account { padding-inline: 9px; }
   .welcome-hero { gap: 17px; padding-top: 23px; }

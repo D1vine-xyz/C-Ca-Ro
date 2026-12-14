@@ -25,6 +25,7 @@ const grid = Array.from({ length: 16 }, (_, index) => {
   const line = cell(index) - 15
   return `M${line} 29V479 M29 ${line}H479`
 }).join(' ')
+
 function WelcomeReplay() {
   const [playing, setPlaying] = useState(true)
   const [count, setCount] = useState(firstFrame)
@@ -75,6 +76,26 @@ function WelcomeReplay() {
   </figure>
 }
 
+const rules = [
+  ['Caro Việt Nam', 'Mặc định, đúng 5 quân liền thắng nếu không bị chặn cả hai đầu. Trong cài đặt ván, bạn có thể cho phép chuỗi dài hơn hoặc tính mép bàn là đầu chặn.'],
+  ['Gomoku tự do', 'Nối từ 5 quân trở lên là thắng, kể cả khi hai đầu của hàng bị chặn.'],
+  ['Gomoku chuẩn', 'Chỉ đúng 5 quân liền mới thắng. Chuỗi 6 quân trở lên không tính.'],
+  ['Swap2', 'Người đầu đặt 2 X và 1 O. Người thứ hai chọn màu hoặc đặt thêm 1 X và 1 O rồi để người đầu chọn. Sau khai cuộc, đúng 5 quân là thắng.'],
+] as const
+
+function WelcomeRules() {
+  return <section className="welcome-section" id="luat-choi" aria-labelledby="welcome-rules-title">
+    <h2 id="welcome-rules-title">{t('Luật chơi')}</h2>
+    <p className="welcome-section-intro">{t('Trong ván thường, X đi trước. Hai bên lần lượt đặt quân vào ô trống và tìm cách nối hàng ngang, dọc hoặc chéo.')}</p>
+    <div className="welcome-rules">
+      {rules.map(([name, description]) => <article key={name}>
+        <h3>{t(name)}</h3>
+        <p>{t(description)}</p>
+      </article>)}
+    </div>
+  </section>
+}
+
 export function WelcomePage() {
   return <div className="welcome-page">
     <header className="welcome-header">
@@ -84,17 +105,20 @@ export function WelcomePage() {
         <a className="welcome-account" href="?play=1&account=1">{t('Tài khoản')}</a>
       </nav>
     </header>
-    <main className="welcome-hero">
-      <div className="welcome-copy">
-        <h1>{t('Năm quân.')}<br />{t('Một nước hay.')}</h1>
-        <p>{t('Rủ bạn bè đấu Caro online hoặc thử sức với 5 mức bot.')}</p>
-        <a className="welcome-play" href="?play=1">{t('Chơi ngay')}
-          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
-            <path d="M4 12h15m-6-6 6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </a>
+    <main>
+      <div className="welcome-hero">
+        <div className="welcome-copy">
+          <h1>{t('Năm quân.')}<br />{t('Một nước hay.')}</h1>
+          <p>{t('Rủ bạn bè đấu Caro online hoặc thử sức với 5 mức bot.')}</p>
+          <a className="welcome-play" href="?play=1">{t('Chơi ngay')}
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
+              <path d="M4 12h15m-6-6 6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </a>
+        </div>
+        <WelcomeReplay />
       </div>
-      <WelcomeReplay />
+      <WelcomeRules />
     </main>
   </div>
 }
