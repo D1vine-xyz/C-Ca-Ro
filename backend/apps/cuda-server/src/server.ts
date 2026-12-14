@@ -9,13 +9,14 @@ import { CudaBoardError, searchCuda } from '@caro/ai-engine/cuda'
 import { aiRequestSchema } from '@caro/ai-engine/protocol'
 import { refineInWorker } from './refine.js'
 import { openCuda } from './native.js'
+import { accountClient, supportsAuthRoute } from './account-client.js'
 
 const dist = fileURLToPath(new URL('../../../../frontend/apps/web-client/dist/', import.meta.url))
 const route = '/__caro/cuda'
 const maxBody = 192 * 1024
 const mime: Readonly<Record<string, string>> = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8',
-  '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png',
+  '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp',
 }
 
 function json(response: ServerResponse, status: number, body: unknown): void {
@@ -56,6 +57,11 @@ async function assets() {
 async function main(): Promise<void> {
   const port = Number(process.env.CARO_CUDA_PORT ?? 4180)
   if (!Number.isInteger(port) || port < 0 || port > 65_535) throw new RangeError('Invalid CARO_CUDA_PORT')
+  const authPort = Number(process.env.CARO_CUDA_AUTH_PORT ?? process.env.CARO_ONLINE_PORT ?? 4192)
+  if (!Number.isInteger(authPort) || authPort < 1 || authPort > 65_535 || authPort === port) {
+    throw new RangeError('CARO_CUDA_AUTH_PORT must point to the local Caro Online server')
+  }
+  const accounts = accountClient(authPort)
   const files = await assets()
   const cuda = await openCuda()
   const neural = createNeuralEngine()
@@ -74,6 +80,38 @@ async function main(): Promise<void> {
       return
     }
     const path = request.url?.split('?')[0]
+    if (path && supportsAuthRoute(path, request.method)) {
+      let body: unknown
+      if (request.method !== 'GET') {
+        if (request.headers['content-type']?.split(';')[0] !== 'application/json') {
+          json(response, 415, { error: 'invalid-input' })
+          return
+        }
+        try { body = await payload(request) }
+        catch (error) {
+          json(response, error instanceof RangeError ? 413 : 400, { error: 'invalid-input' })
+          return
+        }
+      }
+      try {
+        const upstream = await accounts.forward(path, request, body)
+        const cookies = upstream.headers.getSetCookie()
+        if (cookies.length) response.setHeader('Set-Cookie', cookies)
+        json(response, upstream.status, await upstream.json())
+      } catch { json(response, 503, { error: 'database-offline' }) }
+      return
+    }
+    if (request.method === 'POST' && (path === route || path === '/api/caro/neural-move')) {
+      try {
+        if (!await accounts.signedIn(request)) {
+          json(response, 401, { error: 'session-required' })
+          return
+        }
+      } catch {
+        json(response, 503, { error: 'database-offline' })
+        return
+      }
+    }
     if (path === '/api/caro/neural-move' && request.method === 'POST') {
       if (!request.headers['content-type']?.startsWith('application/json')) {
         json(response, 415, { error: 'json-required' })
