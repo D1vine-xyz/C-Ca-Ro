@@ -6,8 +6,6 @@ export const board = {
   "Rủ bạn bè đấu Caro online hoặc thử sức với 5 mức bot.": ["Play Gomoku online with friends or try five computer levels.","友だちと五目並べをオンラインで対戦。コンピューターは5段階の強さから選べます。","Jouez au gomoku en ligne entre amis ou défiez l’ordinateur sur cinq niveaux.","Spiele Gomoku online mit Freunden oder teste fünf Computerstufen.","和朋友在线下五子棋，或挑战五种电脑难度。"],
   "Chơi ngay": ["Play now","今すぐプレイ","Jouer","Jetzt spielen","立即开始"],
   "Ván minh họa": ["Demo game","デモ対局","Partie de démonstration","Beispielpartie","演示对局"],
-  "Tạm dừng ván minh họa": ["Pause demo","デモを一時停止","Mettre la démo en pause","Beispielpartie pausieren","暂停演示"],
-  "Phát ván minh họa": ["Play demo","デモを再生","Lire la démo","Beispielpartie abspielen","播放演示"],
   "Điều hướng": ["Navigation","ナビゲーション","Navigation","Navigation","导航"],
   "Bàn cờ": ["Board","盤面","Plateau","Spielbrett","棋盘"],
   "Chơi online": ["Play online","オンライン対局","Jouer en ligne","Online spielen","在线对弈"],

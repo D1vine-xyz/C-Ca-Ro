@@ -124,25 +124,11 @@
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  margin: 4px 3px 0;
+  margin: 9px 3px 2px;
   color: #c5cec8;
   font-size: .83rem;
   font-weight: 600;
 }
-.welcome-replay button {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 44px;
-  height: 44px;
-  border: 0;
-  border-radius: 7px;
-  background: transparent;
-  color: #e1e8e2;
-}
-.welcome-replay button:hover { background: #303a33; }
-.welcome-replay button:focus-visible { outline-color: #eff4ed; }
-
 .welcome-section {
   max-width: 960px;
   margin-inline: auto;

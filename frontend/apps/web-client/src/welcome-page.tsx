@@ -27,20 +27,13 @@ const grid = Array.from({ length: 16 }, (_, index) => {
 }).join(' ')
 
 function WelcomeReplay() {
-  const [playing, setPlaying] = useState(true)
   const [count, setCount] = useState(firstFrame)
   const finished = count === moves.length
 
   useEffect(() => {
-    if (!playing) return
     const handle = window.setTimeout(() => setCount(finished ? firstFrame : count + 1), finished ? 2500 : 630)
     return () => window.clearTimeout(handle)
-  }, [count, finished, playing])
-
-  function togglePlayback() {
-    if (!playing && finished) setCount(firstFrame)
-    setPlaying(!playing)
-  }
+  }, [count, finished])
 
   return <figure className="welcome-replay">
     <svg className="welcome-board" viewBox="0 0 508 508" aria-hidden="true" focusable="false">
@@ -57,7 +50,7 @@ function WelcomeReplay() {
         x1={cell(winningLine.start.col)} y1={cell(winningLine.start.row)} x2={cell(winningLine.end.col)} y2={cell(winningLine.end.row)} />}
       {moves.slice(0, count).map(({ row, col, player, moveIndex }) => <g key={moveIndex} className="welcome-stone"
         transform={`translate(${cell(col)} ${cell(row)})`}>
-        <g className={moveIndex === count && playing ? 'welcome-stone-in' : undefined}
+        <g className={moveIndex === count ? 'welcome-stone-in' : undefined}
           stroke={player === 1 ? themes.midnight.first : themes.midnight.second}>
           {moveIndex === count && !finished && <rect className="welcome-last-tile" x="-14" y="-14" width="28" height="28" rx="4" />}
           {player === 1 ? <path d="M-7 -7 7 7 M7 -7 -7 7" /> : <circle r="8" />}
@@ -66,12 +59,6 @@ function WelcomeReplay() {
     </svg>
     <figcaption>
       <span>{t('Ván minh họa')}</span>
-      <button type="button" aria-label={t(playing ? 'Tạm dừng ván minh họa' : 'Phát ván minh họa')}
-        title={t(playing ? 'Tạm dừng ván minh họa' : 'Phát ván minh họa')} onClick={togglePlayback}>
-        <svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="currentColor">
-          {playing ? <path d="M5 4h3v12H5zm7 0h3v12h-3z" /> : <path d="m6 3 11 7-11 7z" />}
-        </svg>
-      </button>
     </figcaption>
   </figure>
 }
