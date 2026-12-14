@@ -22,17 +22,21 @@ interface Props {
   children?: ReactNode
 }
 
+export function CaroBrand() {
+  return <div className="play-brand" aria-label="Caro Omni">
+    <svg viewBox="0 0 36 36" width="36" height="36" aria-hidden="true">
+      <rect x="1" y="1" width="34" height="34" rx="9" fill="currentColor" />
+      <g stroke="#111" fill="none" strokeWidth="2.2" strokeLinecap="round">
+        <path d="m9 9 6 6m0-6-6 6m12 12 6 6m0-6-6 6" /><circle cx="23.5" cy="11.5" r="3.5" />
+        <circle cx="12.5" cy="23.5" r="3.5" />
+      </g>
+    </svg><span>Caro <b>Omni</b></span>
+  </div>
+}
+
 export function PlayNav({ online = false, switchScreen, settings, account, children }: Props) {
   return <nav className="play-nav" aria-label={t("Điều hướng")}>
-    <div className="play-brand" aria-label="Caro Omni">
-      <svg viewBox="0 0 36 36" width="36" height="36" aria-hidden="true">
-        <rect x="1" y="1" width="34" height="34" rx="9" fill="currentColor" />
-        <g stroke="#111" fill="none" strokeWidth="2.2" strokeLinecap="round">
-          <path d="m9 9 6 6m0-6-6 6m12 12 6 6m0-6-6 6" /><circle cx="23.5" cy="11.5" r="3.5" />
-          <circle cx="12.5" cy="23.5" r="3.5" />
-        </g>
-      </svg><span>Caro <b>Omni</b></span>
-    </div>
+    <CaroBrand />
     <div className="nav-modes">
       {online ? <button onClick={switchScreen} type="button"><Icon name="board" />{t("Bàn cờ")}</button>
         : <span aria-current="page"><Icon name="board" />{t("Bàn cờ")}</span>}

@@ -223,6 +223,7 @@ export default function AccountPage({ onSignedIn, onSignedOut, loginRequired, se
 
   const back = new URL(location.href)
   back.searchParams.delete('account')
+  back.searchParams.set('play', '1')
   const registering = mode === 'register'
   const passwordType = visiblePassword ? 'text' : 'password'
   const submitLabel = account ? editingName ? t("Lưu tên") : t("Đăng xuất") : registering ? t("Tạo tài khoản") : t("Đăng nhập")

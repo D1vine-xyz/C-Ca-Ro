@@ -147,7 +147,7 @@ function Puzzle({game, record}: Awaited<ReturnType<typeof decodeChallenge>>) {
         <p>{wins.length || defenses.length ? t("Chọn ô trống để kiểm tra đáp án.") : t("Chọn một trong ba nước máy ưu tiên ở thế cờ này.")}</p>
         <p role="status">{pending ? t("Đang kiểm tra…") : t(feedback)}</p>
         {solution && <button type="button" onClick={() => { setSolution(null); setFeedback('') }}>{t("Giải lại")}</button>}
-        <a className="account-link challenge-home" href={location.pathname}>{t("Về bàn cờ")}</a>
+        <a className="account-link challenge-home" href="?play=1">{t("Về bàn cờ")}</a>
       </aside>
     </div>
   </main>
@@ -163,5 +163,5 @@ export default function ChallengePage({ token }: { token: string }) {
   }, [token])
   return <><div className="challenge-language"><LanguagePicker /></div>
     {data ? <Puzzle {...data} /> : <main className="app"><p role="status">{failed ? t("Liên kết thử thách bị thiếu hoặc không hợp lệ.") : t("Đang mở thử thách…")}</p>
-    <a href={location.pathname}>{t("Về bàn cờ")}</a></main>}</>
+    <a href="?play=1">{t("Về bàn cờ")}</a></main>}</>
 }

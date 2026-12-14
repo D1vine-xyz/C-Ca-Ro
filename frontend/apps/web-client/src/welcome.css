@@ -1,0 +1,144 @@
+.welcome-page {
+  min-height: 100dvh;
+  padding-inline: max(clamp(16px, 4.7vw, 70px), env(safe-area-inset-left)) max(clamp(16px, 4.7vw, 70px), env(safe-area-inset-right));
+  background: #fafafa;
+  color: #111;
+}
+
+.welcome-header, .welcome-hero { max-width: 1160px; margin-inline: auto; }
+.welcome-header {
+  min-height: 76px;
+  padding-block: max(10px, env(safe-area-inset-top)) 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid #e5e5e5;
+}
+.welcome-header .play-brand { padding: 0; }
+.welcome-header .play-brand svg { color: #111; }
+.welcome-header .play-brand svg g { stroke: #fafafa; }
+.welcome-header .play-brand b { color: #585858; }
+.welcome-header nav { display: flex; align-items: center; gap: clamp(4px, 1.3vw, 18px); }
+.welcome-account {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  color: #222;
+  font-size: .88rem;
+  font-weight: 650;
+  border: 1px solid #d8d8d8;
+  border-radius: 8px;
+  text-align: center;
+  text-decoration: none;
+}
+.welcome-account:hover, .welcome-header .language-picker:hover { background: #efefef; }
+
+.welcome-hero {
+  display: grid;
+  grid-template-columns: minmax(0, .96fr) minmax(0, 1.04fr);
+  align-items: center;
+  gap: clamp(26px, 5.3vw, 72px);
+  padding-block: clamp(38px, 7vh, 80px) max(48px, env(safe-area-inset-bottom));
+}
+.welcome-copy { padding-bottom: clamp(0px, 3vh, 24px); }
+.welcome-copy h1 {
+  margin: 0;
+  font-size: clamp(2.85rem, 6.1vw, 5.25rem);
+  line-height: 1.025;
+  letter-spacing: -.057em;
+  font-weight: 780;
+  text-wrap: balance;
+}
+.welcome-copy p {
+  margin: clamp(15px, 2.5vw, 27px) 0 clamp(20px, 3.2vw, 36px);
+  max-width: 35ch;
+  color: #545454;
+  font-size: clamp(1rem, 1.65vw, 1.2rem);
+  line-height: 1.6;
+}
+.welcome-play {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  min-height: 58px;
+  min-width: min(222px, 100%);
+  padding: 10px 19px 10px 22px;
+  color: #fafafa;
+  background: #111;
+  border-radius: 9px;
+  text-decoration: none;
+  font-size: 1.06rem;
+  font-weight: 700;
+}
+.welcome-play:hover { background: #313131; }
+.welcome-play svg { flex: none; }
+
+.welcome-replay {
+  min-width: 0;
+  margin: 0;
+  padding: clamp(8px, 1.25vw, 15px);
+  border: 1px solid #303731;
+  border-radius: clamp(13px, 1.8vw, 23px);
+  background: #161a18;
+  color: #e3e6e3;
+  box-shadow: 0 2px 4px #1014101a, 0 25px 50px -26px #15241d69;
+}
+.welcome-board {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 10px;
+  background: radial-gradient(ellipse at 45% 37%, #26362d, #1b231e 67%);
+  pointer-events: none;
+  user-select: none;
+}
+.welcome-board-bed { fill: #131d17; fill-opacity: .16; }
+.welcome-grid { fill: none; stroke: #52655a; stroke-opacity: .65; stroke-width: 1; }
+.welcome-star { fill: #93a69b; fill-opacity: .76; }
+.welcome-coordinates { fill: #a0b0a5; font: 550 11px ui-monospace, monospace; }
+.welcome-stone { fill: none; stroke-linecap: round; stroke-width: 4.5; }
+.welcome-last-tile { fill: #ffffff0d; stroke-opacity: .62; stroke-width: 1; }
+.welcome-winning-line { stroke-width: 12; stroke-linecap: round; opacity: .25; }
+.welcome-stone-in { animation: welcome-place .26s ease-out both; }
+@keyframes welcome-place { from { transform: scale(.67); opacity: .38; } to { transform: scale(1); opacity: 1; } }
+.welcome-replay figcaption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin: 4px 3px 0;
+  color: #c5cec8;
+  font-size: .83rem;
+  font-weight: 600;
+}
+.welcome-replay button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #e1e8e2;
+}
+.welcome-replay button:hover { background: #303a33; }
+.welcome-replay button:focus-visible { outline-color: #eff4ed; }
+
+@media (max-width: 850px) {
+  .welcome-hero { grid-template-columns: minmax(0, 1fr); max-width: 510px; gap: 24px; padding-top: 27px; }
+  .welcome-copy { padding-bottom: 0; }
+  .welcome-copy h1 { font-size: clamp(2.55rem, 9.5vw, 4.6rem); }
+  .welcome-copy p { margin-block: 13px 18px; }
+  .welcome-play { min-height: 50px; }
+  .welcome-header { min-height: 64px; }
+  .welcome-header .play-brand > span { display: inline; }
+}
+@media (max-width: 380px) {
+  .welcome-account { padding-inline: 9px; }
+  .welcome-hero { gap: 17px; padding-top: 23px; }
+}
+@media (prefers-reduced-motion: reduce) { .welcome-stone-in { animation: none; } }

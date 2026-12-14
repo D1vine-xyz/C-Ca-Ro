@@ -9,6 +9,7 @@ import { nativeApp, parseServerOrigin, saveServerOrigin, useServerOrigin } from 
 import { parseRoomInvitation, roomCode } from './room-invitation'
 import type { RoomInvitation } from './room-invitation'
 import { Dialog } from './dialogs'
+import { WelcomePage } from './welcome-page'
 
 const OnlineApp = lazy(() => import('./online-app'))
 const AccountPage = lazy(() => import('./account'))
@@ -38,17 +39,36 @@ function initialInvitation(): RoomInvitation | null {
 function returnAfterSignIn(): void {
   const url = new URL(location.href)
   url.searchParams.delete('account')
+  url.searchParams.set('play', '1')
   location.replace(url.href)
+}
+
+function showsWelcome(): boolean {
+  const parameters = new URLSearchParams(location.search)
+  return !nativeApp && challengeToken(location.hash) === null
+    && !['play', 'account', 'room', 'lan'].some(key => parameters.has(key))
 }
 
 export function RootApp() {
   const locale = useLocale()
-  const serverOrigin = useServerOrigin()
-  const { access, requireLogin } = useGameAccess(serverOrigin)
   useEffect(() => {
     document.documentElement.lang = locale
     document.querySelector('meta[name="description"]')?.setAttribute('content', t('Chơi cờ Caro với bạn bè trên cùng máy hoặc đấu AI, kể cả khi mất mạng.'))
   }, [locale])
+  const [welcome, setWelcome] = useState(showsWelcome)
+  useEffect(() => {
+    if (!welcome) return
+    const updatePage = () => setWelcome(showsWelcome())
+    window.addEventListener('hashchange', updatePage)
+    return () => window.removeEventListener('hashchange', updatePage)
+  }, [welcome])
+
+  return welcome ? <WelcomePage /> : <GameApp />
+}
+
+function GameApp() {
+  const serverOrigin = useServerOrigin()
+  const { access, requireLogin } = useGameAccess(serverOrigin)
   const [online, setOnline] = useState(initialScreen)
   const [token, setToken] = useState(() => challengeToken(location.hash))
   const [invitation, setInvitation] = useState(initialInvitation)
@@ -68,6 +88,7 @@ export function RootApp() {
     const url = new URL(location.href)
     url.searchParams.delete('room')
     url.searchParams.delete('lan')
+    url.searchParams.set('play', '1')
     history.replaceState(null, '', url)
     setInvitation(null)
     setOnline(false)
