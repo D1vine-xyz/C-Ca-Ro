@@ -2,6 +2,7 @@ import type { Translations } from './types'
 
 export const welcomeHelp = {
   'Luật chơi': ['How to play', '遊び方', 'Règles du jeu', 'Spielregeln', '游戏规则'],
+  'Hỏi đáp': ['FAQ', 'よくある質問', 'FAQ', 'FAQ', '常见问题'],
   'Trong ván thường, X đi trước. Hai bên lần lượt đặt quân vào ô trống và tìm cách nối hàng ngang, dọc hoặc chéo.': [
     'In a regular game, X goes first. Take turns placing a mark in an empty square and try to form a horizontal, vertical or diagonal line.',
     '通常はXが先手です。交互に空いているマスに印を置き、縦・横・斜めに並べます。',

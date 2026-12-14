@@ -1,3 +1,5 @@
+:root:has(.welcome-page) { scroll-behavior: smooth; }
+
 .welcome-page {
   min-height: 100dvh;
   padding-inline: max(clamp(16px, 4.7vw, 70px), env(safe-area-inset-left)) max(clamp(16px, 4.7vw, 70px), env(safe-area-inset-right));
@@ -9,8 +11,8 @@
 .welcome-header {
   min-height: 76px;
   padding-block: max(10px, env(safe-area-inset-top)) 10px;
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 8px;
   border-bottom: 1px solid #e5e5e5;
@@ -19,7 +21,20 @@
 .welcome-header .play-brand svg { color: #111; }
 .welcome-header .play-brand svg g { stroke: #fafafa; }
 .welcome-header .play-brand b { color: #585858; }
-.welcome-header nav { display: flex; align-items: center; gap: clamp(4px, 1.3vw, 18px); }
+.welcome-header nav, .welcome-header-actions { display: flex; align-items: center; gap: clamp(4px, 1.3vw, 18px); }
+.welcome-header nav { justify-content: center; flex-wrap: wrap; }
+.welcome-header nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 12px;
+  border-radius: 8px;
+  color: #383838;
+  font-size: .94rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+.welcome-header nav a:hover { background: #efefef; color: #111; }
 .welcome-account {
   display: inline-flex;
   align-items: center;
@@ -211,9 +226,17 @@
   .welcome-header { min-height: 64px; }
   .welcome-header .play-brand > span { display: inline; }
 }
-@media (max-width: 600px) { .welcome-rules { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 600px) {
+  .welcome-header { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; padding-bottom: 5px; }
+  .welcome-header nav { grid-area: 2 / 1 / 3 / -1; justify-content: start; }
+  .welcome-header nav a:first-child { margin-left: -4px; }
+  .welcome-rules { grid-template-columns: minmax(0, 1fr); }
+}
 @media (max-width: 380px) {
   .welcome-account { padding-inline: 9px; }
   .welcome-hero { gap: 17px; padding-top: 23px; }
 }
-@media (prefers-reduced-motion: reduce) { .welcome-stone-in { animation: none; } }
+@media (prefers-reduced-motion: reduce) {
+  :root:has(.welcome-page) { scroll-behavior: auto; }
+  .welcome-stone-in { animation: none; }
+}

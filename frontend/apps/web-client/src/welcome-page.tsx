@@ -127,9 +127,13 @@ export function WelcomePage() {
     <header className="welcome-header">
       <CaroBrand />
       <nav aria-label={t('Điều hướng')}>
+        <a href="#luat-choi">{t('Luật chơi')}</a>
+        <a href="#hoi-dap">{t('Hỏi đáp')}</a>
+      </nav>
+      <div className="welcome-header-actions">
         <LanguagePicker />
         <a className="welcome-account" href="?play=1&account=1">{t('Tài khoản')}</a>
-      </nav>
+      </div>
     </header>
     <main>
       <div className="welcome-hero">
