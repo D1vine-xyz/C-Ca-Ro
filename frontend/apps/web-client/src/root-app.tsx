@@ -43,6 +43,11 @@ function returnAfterSignIn(): void {
   location.replace(url.href)
 }
 
+function returnAfterSignOut(): void {
+  clearOnlineScreen()
+  location.replace(location.pathname)
+}
+
 function showsWelcome(): boolean {
   const parameters = new URLSearchParams(location.search)
   return !nativeApp && challengeToken(location.hash) === null
@@ -162,7 +167,7 @@ function GameApp() {
   if (access === 'checking') screen = <main className="app" role="status">{t("Đang kiểm tra phiên…")}</main>
   else if (access !== 'signed-in' || new URLSearchParams(location.search).has('account')) {
     screen = <Suspense fallback={<main className="app">{t("Đang mở tài khoản…")}</main>}>
-      <AccountPage key={serverOrigin} onSignedIn={returnAfterSignIn} onSignedOut={requireLogin}
+      <AccountPage key={serverOrigin} onSignedIn={returnAfterSignIn} onSignedOut={nativeApp ? requireLogin : returnAfterSignOut}
         loginRequired={access !== 'signed-in'} serverUnavailable={access === 'unreachable'} />
     </Suspense>
   } else if (token !== null) screen = <ChallengePage key={token} token={token} />
