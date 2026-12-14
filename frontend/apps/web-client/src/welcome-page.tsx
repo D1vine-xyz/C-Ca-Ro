@@ -25,11 +25,9 @@ const grid = Array.from({ length: 16 }, (_, index) => {
   const line = cell(index) - 15
   return `M${line} 29V479 M29 ${line}H479`
 }).join(' ')
-const motionPreference = '(prefers-reduced-motion: reduce)'
-
 function WelcomeReplay() {
-  const [playing, setPlaying] = useState(() => !window.matchMedia(motionPreference).matches)
-  const [count, setCount] = useState(playing ? firstFrame : moves.length)
+  const [playing, setPlaying] = useState(true)
+  const [count, setCount] = useState(firstFrame)
   const finished = count === moves.length
 
   useEffect(() => {
@@ -37,15 +35,6 @@ function WelcomeReplay() {
     const handle = window.setTimeout(() => setCount(finished ? firstFrame : count + 1), finished ? 2500 : 630)
     return () => window.clearTimeout(handle)
   }, [count, finished, playing])
-
-  useEffect(() => {
-    const media = window.matchMedia(motionPreference)
-    function followPreference(event: MediaQueryListEvent) {
-      if (event.matches) setPlaying(false)
-    }
-    media.addEventListener('change', followPreference)
-    return () => media.removeEventListener('change', followPreference)
-  }, [])
 
   function togglePlayback() {
     if (!playing && finished) setCount(firstFrame)
