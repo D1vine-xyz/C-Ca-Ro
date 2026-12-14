@@ -33,7 +33,7 @@ Kiểm tra trên một thiết bị thứ hai bằng `GET /api/caro/health`. Má
 {"online":true,"lan":false,"accounts":true,"publicUrl":"http://192.168.1.20:4190"}
 ```
 
-Cổng 4193 của `pnpm dev:lan` phục vụ một sảnh khách riêng trong bộ nhớ. Cổng này trả `lan: true` và `accounts: false`. Mã phòng có hiệu lực trong tiến trình đã tạo phòng. Biến `CARO_LAN_URL` dùng cho liên kết thử thách thế cờ. Xem hướng dẫn cài đặt SQL Server và chạy các bản ứng dụng trong [README](../README.md).
+Cổng 4193 của `pnpm dev:lan` mở sảnh Wi-Fi riêng và dùng chung tài khoản SQL Server. Health trả `lan: true` và `accounts: true`. Mã phòng có hiệu lực trong tiến trình đã tạo phòng. Biến `CARO_LAN_URL` dùng cho liên kết thử thách thế cờ. Xem hướng dẫn cài đặt SQL Server và chạy các bản ứng dụng trong [README](../README.md).
 
 ## REST và danh tính
 
@@ -42,7 +42,7 @@ Các đường dẫn dưới đây có tiền tố `/api/caro`. Yêu cầu ghi d
 | Phương thức và đường dẫn | Dữ liệu gửi | Giá trị trả về |
 | --- | --- | --- |
 | `GET /health` | — | `online`, `lan`, `accounts`, có thể có `publicUrl` và `lanUrl` |
-| `POST /guest` | Không cần body | HTTP 201 với `token` và `profile` gồm ID, tên, Elo, số thắng/thua/hòa |
+| `POST /guest` | — | HTTP 401 với `session-required` |
 | `POST /auth/register` | `email`, `username`, `password`, có thể thêm `guestToken` để giữ ID và thành tích khách | HTTP 201 với `account` và `sessionToken` trên di động |
 | `POST /auth/login` | `email`, `password` | HTTP 200 với `account` và `sessionToken` trên di động |
 | `GET /auth/session` | Phiên tài khoản | `account` có `username`, `email`, hoặc `null` khi phiên hết hiệu lực |
@@ -63,11 +63,11 @@ Ví dụ body đăng nhập và phản hồi thành công. Chuỗi token minh h�
 
 Các lần gọi REST có xác thực dùng `Authorization: Bearer <sessionToken>`. Thiết bị lưu token trong kho bảo mật theo origin máy chủ. Phiên tài khoản có thời hạn bảy ngày, SQL lưu băm SHA-256 của token và mật khẩu được băm bằng scrypt với salt riêng. Trên web cùng origin, máy chủ cấp cookie HttpOnly. Di động dùng `credentials: 'omit'`. API và WebSocket chấp nhận origin của WebView `https://localhost`, `capacitor://localhost` và thêm `http://localhost` trong môi trường phát triển.
 
-Đăng nhập sai trả HTTP 401 với `invalid-login`. Đăng ký trùng tên hoặc email trả 409 với `account-conflict` và mảng `fields`. Yêu cầu đăng nhập tới dịch vụ chỉ dành cho khách trả 503 với `database-offline`.
+Đăng nhập sai trả HTTP 401 với `invalid-login`. Đăng ký trùng tên hoặc email trả 409 với `account-conflict` và mảng `fields`. Khi máy chủ tài khoản chưa sẵn sàng, giao diện hiển thị trạng thái mất kết nối.
 
 ## Socket.IO và luồng một ván
 
-Máy khách kết nối Socket.IO tại `/socket.io/`. Tài khoản gửi `auth: { sessionToken }`, khách gửi `auth: { token }`. Máy chủ suy ra người gửi từ phiên đã xác minh. Phiên không hợp lệ phát `connect_error` với thông báo `invalid-session`.
+Máy khách kết nối Socket.IO tại `/socket.io/`. App gửi `auth: { sessionToken }`. Trình duyệt gửi cookie phiên cùng origin. Máy chủ suy ra người gửi từ phiên đã xác minh. Phiên không hợp lệ phát `connect_error` với thông báo `invalid-session`.
 
 ```mermaid
 sequenceDiagram

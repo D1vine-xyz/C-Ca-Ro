@@ -2,7 +2,7 @@
 
 ## Chạy bản Android cùng một người chơi trên web
 
-App dùng React, TypeScript, Canvas và AI Worker từ cùng mã nguồn với bản web. Capacitor chép giao diện vào gói cài đặt. Ngay lần mở đầu, chế độ **Hai người cùng máy** và **Đấu máy** dùng được khi điện thoại ngắt mạng. Tài khoản, chat, ghép trận và phòng riêng cần máy chủ Fastify đang chạy.
+App dùng React, TypeScript, Canvas và AI Worker từ cùng mã nguồn với bản web. Capacitor chép giao diện vào gói cài đặt. Caro yêu cầu tài khoản cho mọi chế độ. Khi mở trang hoặc app, kết nối tới máy chủ để xác thực phiên. Sau khi vào bàn, chế độ **Hai người cùng máy** và **Đấu máy** bằng AI Worker có thể tiếp tục nếu mất mạng tạm thời.
 
 ### Mở máy chủ demo
 
@@ -15,7 +15,7 @@ pnpm mobile:server
 
 Lệnh tự tìm IPv4 Wi-Fi, in địa chỉ cho điện thoại và mở cổng 4192. Trên máy chủ có thể vào [bàn cờ cục bộ](http://127.0.0.1:4192/). Trên điện thoại và máy tính khác, mở địa chỉ Wi-Fi vừa in. Cả hai thiết bị cần cùng truy cập được `/api/caro/health` với `accounts: true`. Mã phòng thuộc máy chủ đã tạo ra nó. Dùng cùng cổng 4192 cho cả hai người trong buổi demo SQL.
 
-Để chọn cổng, địa chỉ mời hoặc SQL instance khác, sao chép [mẫu cấu hình](.env.mobile-demo.example) thành `.env.mobile-demo` ở thư mục gốc. Đặt `CARO_PUBLIC_URL` thành origin người nhận mở được. `VITE_CARO_SERVER_URL` là địa chỉ mặc định lúc đóng gói app. Bạn cũng có thể đổi **Cài đặt → Địa chỉ máy chủ online** ngay trong app. Điện thoại thật dùng IPv4 Wi-Fi của máy chủ. Android Emulator có thể dùng `http://10.0.2.2:4192` để truy cập máy đang chạy giả lập. Máy chủ vẫn tạo QR với IPv4 Wi-Fi từ `CARO_PUBLIC_URL`. Khi triển khai ra ngoài LAN, dùng một origin HTTPS và chuyển tiếp WebSocket Upgrade trên `/socket.io/`. Khóa ký và tệp cấu hình chứa mật khẩu được giữ ngoài Git.
+Để chọn cổng, địa chỉ mời hoặc SQL instance khác, sao chép [mẫu cấu hình](.env.mobile-demo.example) thành `.env.mobile-demo` ở thư mục gốc. Đặt `CARO_PUBLIC_URL` thành origin người nhận mở được. `VITE_CARO_SERVER_URL` là địa chỉ mặc định lúc đóng gói app. Bạn có thể nhập **Địa chỉ máy chủ online** ngay trên màn hình đăng nhập của app. Điện thoại thật dùng IPv4 Wi-Fi của máy chủ. Android Emulator có thể dùng `http://10.0.2.2:4192` để truy cập máy đang chạy giả lập. Máy chủ vẫn tạo QR với IPv4 Wi-Fi từ `CARO_PUBLIC_URL`. Khi triển khai ra ngoài LAN, dùng một origin HTTPS và chuyển tiếp WebSocket Upgrade trên `/socket.io/`. Khóa ký và tệp cấu hình chứa mật khẩu được giữ ngoài Git.
 
 ### Build và cài APK
 
@@ -36,7 +36,7 @@ Dự án iOS dùng Swift Package Manager, deployment target iOS 15. Trên macOS 
 
 ### Kịch bản hai người
 
-1. Cài APK, ngắt Wi-Fi và dữ liệu di động trước lần mở đầu. Chọn **Đấu máy**, đánh một nước và đợi bot trả lời. Bật Wi-Fi, chọn địa chỉ máy chủ và đăng nhập bằng tài khoản thử.
+1. Cài APK, kết nối Wi-Fi, nhập địa chỉ máy chủ rồi đăng nhập. Chọn **Đấu máy**, ngắt mạng khi bàn cờ đang mở và kiểm tra bot vẫn trả lời. Bật lại Wi-Fi trước khi vào sảnh online.
 2. Từ app, tạo phòng riêng có đồng hồ. Ở trình duyệt trên máy thứ hai, mở liên kết, quét QR hoặc nhập mã sáu ký tự. Khi mở liên kết trong trình duyệt điện thoại có Caro, chọn **Mở trong ứng dụng** để chuyển lời mời sang app.
 3. Hai bên đánh luân phiên và gửi một tin chat. Sau một nước đã xác nhận, ngắt mạng của điện thoại. Bật lại trong vòng 60 giây. Đối chiếu nước cuối, người đến lượt và đồng hồ rồi thử thêm một lần bằng cách đưa app xuống nền và mở lại.
 4. Kết thúc ván. Để kiểm tra Elo, cho hai tài khoản chọn **Tìm trận** rồi chơi một ván xếp hạng. Kiểm tra SQL theo ID ván với truy vấn trong tài liệu giao thức. Đóng hẳn app, mở lại, kiểm tra tên tài khoản rồi đăng xuất.
@@ -52,7 +52,7 @@ pnpm install --frozen-lockfile
 pnpm dev:online
 ```
 
-Giữ cửa sổ PowerShell mở và vào [Caro Omni trên máy này](http://127.0.0.1:4190). Bạn có thể đấu máy hoặc chơi hai người cùng máy ở màn hình đầu. Để thử chơi mạng, tạo phòng ở cửa sổ thường và nhập mã phòng trong một cửa sổ ẩn danh để có hai phiên khách riêng. Nhấn Ctrl+C trong PowerShell để dừng máy chủ.
+Giữ cửa sổ PowerShell mở và vào [Caro Omni trên máy này](http://127.0.0.1:4190). Bạn có thể đấu máy hoặc chơi hai người cùng máy ở màn hình đầu. Để thử chơi mạng, đăng nhập hai tài khoản khác nhau ở cửa sổ thường và cửa sổ ẩn danh. Tạo phòng ở cửa sổ đầu rồi nhập mã phòng ở cửa sổ còn lại. Nhấn Ctrl+C trong PowerShell để dừng máy chủ.
 
 ### Tài khoản người chơi
 
@@ -115,7 +115,7 @@ Chạy `pnpm bench:ai` để đo thời gian và tỷ lệ chọn đúng trên s
 
 ## Web ngoại tuyến · Giai đoạn 3
 
-Chạy `pnpm dev:web` để phát triển frontend và server online. Để thử cache ngoại tuyến, chạy `pnpm build:pwa` rồi `pnpm --filter @caro/web-client preview`. Mở địa chỉ localhost được in ra một lần khi có kết nối để Service Worker lưu HTML, CSS, JavaScript và AI Worker. Sau đó có thể ngắt mạng, tải lại trang và tiếp tục ván. Máy chủ có thể phục vụ `frontend/apps/web-client/dist` dưới HTTPS hoặc localhost.
+Chạy `pnpm dev:web` để phát triển frontend và server online. Để thử chơi khi mất mạng, chạy máy chủ có SQL Server, đăng nhập và mở ván trước khi ngắt kết nối. Service Worker lưu giao diện và AI Worker. Nếu tải lại trang, cần kết nối lại máy chủ để xác thực phiên. Máy chủ có thể phục vụ `frontend/apps/web-client/dist` dưới HTTPS hoặc localhost.
 
 - Chơi hai người cùng máy hoặc đấu AI. Trình duyệt tự lưu ván và cài đặt vào IndexedDB. Chế độ đấu AI có ba lần gợi ý mỗi ván.
 - Chuột rê để ngắm, bấm để đánh, cuộn để zoom. Giữ chuột phải hoặc Space trong lúc kéo để di chuyển bàn đã zoom. Mũi tên chọn ô, Enter đánh, Ctrl+Z đi lại, Ctrl+Shift+Z tiến tới, F phóng bàn, Esc thoát và M bật hoặc tắt tiếng. Trình duyệt hỗ trợ Fullscreen API sẽ dùng chế độ toàn màn hình.
@@ -127,9 +127,9 @@ Chạy `pnpm dev:web` để phát triển frontend và server online. Để th�
 Chạy `pnpm dev:online`, mở [Caro Online](http://127.0.0.1:4190) từ hai trình duyệt hoặc hai hồ sơ trình duyệt rồi chọn **Chơi online**. Dùng **Tạo phòng riêng** để lấy mã sáu ký tự, liên kết hoặc QR. Người nhận nhập mã và mật khẩu nếu có. Người chơi cũng có thể chọn **Tìm trận** để ghép theo Elo.
 
 - Máy chủ xác thực lượt, luật và đồng hồ. Lệnh đặt quân có số thứ tự theo người chơi để một lệnh gửi lại chỉ được áp dụng một lần.
-- Khi máy chủ phát hiện một bên rớt mạng, ván tạm dừng tối đa 60 giây. Trình duyệt giữ phiên khách trong tab và tự kết nối lại. Máy chủ gửi lại toàn bộ biên bản, lượt và đồng hồ. Người còn kết nối thắng khi đối thủ hết thời gian quay lại. Ván bị hủy nếu cả hai đều vắng mặt khi hết hạn.
+- Khi máy chủ phát hiện một bên rớt mạng, ván tạm dừng tối đa 60 giây. Client dùng phiên tài khoản để tự kết nối lại. Máy chủ gửi lại toàn bộ biên bản, lượt và đồng hồ. Người còn kết nối thắng khi đối thủ hết thời gian quay lại. Ván bị hủy nếu cả hai đều vắng mặt khi hết hạn.
 - Phòng riêng có mật khẩu tùy chọn, khán giả, chat giới hạn một tin mỗi giây và biểu cảm nhanh. Elo thay đổi sau ván xếp hạng. Biên độ ghép trận tăng sau mỗi 5 giây đợi.
-- Máy chủ lưu tài khoản, ván đã kết thúc và Elo trong SQL Server. Lệnh `pnpm --filter @caro/game-server start` khi thiếu `DATABASE_URL` chạy chế độ thử chỉ dành cho khách trong bộ nhớ. Đặt `REDIS_URL` để dùng Redis Sorted Set cho hàng đợi. Ván đang chơi thuộc một tiến trình máy chủ và phục hồi được sau khi mất mạng phía người chơi, miễn là tiến trình máy chủ còn chạy.
+- Máy chủ lưu tài khoản, ván đã kết thúc và Elo trong SQL Server. Lệnh `pnpm --filter @caro/game-server start` cần chuỗi kết nối `DATABASE_URL`. Để khởi tạo SQL Server cục bộ trên Windows, dùng `pnpm dev:online`. Đặt `REDIS_URL` để dùng Redis Sorted Set cho hàng đợi. Ván đang chơi thuộc một tiến trình máy chủ và phục hồi được sau khi mất mạng phía người chơi, miễn là tiến trình máy chủ còn chạy.
 
 Với instance khác, chạy cùng script trong SSMS trên instance đó, rồi đặt `DATABASE_URL` thành chuỗi kết nối ODBC trỏ tới CaroOmni (ví dụ `Driver={ODBC Driver 17 for SQL Server};Server=localhost;Database=CaroOmni;Trusted_Connection=Yes;`). Để chạy kiểm thử tích hợp, đặt `CARO_AUTH_TEST_DATABASE_URL` thành chuỗi kết nối của database kiểm thử đã có các bảng rồi chạy `pnpm --filter @caro/game-server test`. Có thể bật hàng đợi Redis bằng `docker compose -f backend/apps/game-server/compose.yaml up -d` và `REDIS_URL=redis://127.0.0.1:6379`.
 
@@ -137,7 +137,7 @@ Với instance khác, chạy cùng script trong SSMS trên instance đó, rồi 
 
 ## Đấu máy bằng CUDA
 
-Chế độ CUDA chạy trên máy có GPU NVIDIA, driver tương thích CUDA 12.8 và Python 3 với pip. Từ thư mục gốc, chạy một lần `pnpm setup:cuda`, sau đó chạy `pnpm dev:cuda` và mở [localhost cổng 4180](http://127.0.0.1:4180). Chọn **Ván mới → Đấu máy**. Nếu máy có nhiều bản Python hoặc lệnh `python` mở Microsoft Store, đặt biến `CARO_CUDA_PYTHON` thành đường dẫn tuyệt đối tới Python thật trước khi chạy setup.
+Chế độ CUDA chạy trên máy có GPU NVIDIA, driver tương thích CUDA 12.8 và Python 3 với pip. Chạy `pnpm mobile:server` trong một cửa sổ để cung cấp tài khoản qua cổng 4192. Trong cửa sổ khác, chạy `pnpm setup:cuda` một lần, rồi `pnpm dev:cuda`. Mở [localhost cổng 4180](http://127.0.0.1:4180), đăng nhập và chọn **Ván mới → Đấu máy**. Nếu máy chủ tài khoản dùng cổng khác, đặt `CARO_CUDA_AUTH_PORT` trước khi bật CUDA. Nếu máy có nhiều bản Python hoặc lệnh `python` mở Microsoft Store, đặt biến `CARO_CUDA_PYTHON` thành đường dẫn tuyệt đối tới Python thật trước khi chạy setup.
 
 - Setup cài NVRTC vào `.cuda-runtime` với phiên bản và SHA-256 đã khóa. Máy chủ chỉ lắng nghe trên `127.0.0.1` và chỉ khởi động sau khi kernel CUDA chạy qua phép thử trên GPU. [NVIDIA NVRTC](https://docs.nvidia.com/cuda/archive/12.8.0/nvrtc/index.html)
 - Với bot CUDA cục bộ dự phòng, GPU chấm song song các nước ứng viên và phản hồi của đối thủ. Lõi TypeScript chọn nước hợp lệ, giữ các nước chặn bắt buộc và xử lý luật. API trả `source: "cuda"` và `gpuMs` cho các lượt đặt quân. Khi GPU hoặc máy chủ gặp lỗi, giao diện CUDA báo lỗi để người chơi thử lại.
@@ -184,17 +184,17 @@ Sau bốn quân khai cuộc, trong mỗi nhóm mười lượt của từng màu
 
 ## Thử thách, khán giả và chơi qua Wi-Fi
 
-Trong một ván đang đánh, chọn **Tạo thử thách QR** để chia sẻ chính thế cờ hiện tại. Người nhận mở liên kết, chọn một ô và nhận kết quả ngay. Nếu có nước thắng hoặc cần chặn nước thắng, đáp án theo luật của ván. Các thế khác dùng gợi ý của bot. Sau trận, chọn **Bản tin sau trận → Tải ảnh PNG**. Trong phòng online, khán giả có thể chọn một ô để dự đoán mỗi lượt. Các ô đoán và số người đoán trúng hiện sau khi có nước đi.
+Trong một ván đang đánh, chọn **Tạo thử thách QR** để chia sẻ chính thế cờ hiện tại. Người nhận mở liên kết, đăng nhập, rồi chọn một ô để nhận kết quả. Nếu có nước thắng hoặc cần chặn nước thắng, đáp án theo luật của ván. Các thế khác dùng gợi ý của bot. Sau trận, chọn **Bản tin sau trận → Tải ảnh PNG**. Trong phòng online, khán giả có thể chọn một ô để dự đoán mỗi lượt. Các ô đoán và số người đoán trúng hiện sau khi có nước đi.
 
-Kết nối hai thiết bị vào cùng Wi-Fi. Chạy `pnpm dev:lan` trên máy chủ, mở địa chỉ Wi-Fi in trong terminal rồi chọn **Tạo phòng**. Trong phòng chờ, chủ phòng có ba cách mời người thứ hai.
+Kết nối hai thiết bị vào cùng Wi-Fi. Chạy `pnpm dev:lan` trên máy chủ, mở địa chỉ Wi-Fi in trong terminal, đăng nhập rồi chọn **Tạo phòng**. Trong phòng chờ, chủ phòng có ba cách mời người thứ hai.
 
 - **Link** — Chọn **Sao chép liên kết** và gửi cho bạn. Mở link sẽ điền sẵn mã phòng.
 - **Mã phòng** — Mở địa chỉ sảnh Wi-Fi ghi trong lời mời trên thiết bị thứ hai, rồi nhập mã phòng sáu ký tự.
 - **QR** — Dùng camera điện thoại quét mã trong phòng chờ và mở liên kết hiện ra.
 
-Người được mời nhập mật khẩu nếu chủ phòng đã đặt, rồi chọn **Vào chơi**. Giữ máy chủ chạy trong suốt ván.
+Người được mời đăng nhập, nhập mật khẩu nếu chủ phòng đã đặt, rồi chọn **Vào chơi**. Giữ máy chủ chạy trong suốt ván.
 
-Máy chủ LAN dùng phiên khách và lưu phòng trong bộ nhớ nên chơi được khi Wi-Fi mất Internet. Nếu cần chọn IPv4 hoặc cổng khác, đặt `CARO_LAN_IP` và `CARO_LAN_PORT` (mặc định 4193). Đặt `CARO_LAN_URL` trên máy chủ web chính để QR thử thách dùng địa chỉ đó mặc định.
+Máy chủ LAN dùng tài khoản trong SQL Server. Các máy có thể chơi qua Wi-Fi khi mất Internet nếu vẫn truy cập được máy chủ Caro. Nếu cần chọn IPv4 hoặc cổng khác, đặt `CARO_LAN_IP` và `CARO_LAN_PORT` (mặc định 4193). Đặt `CARO_LAN_URL` trên máy chủ web chính để QR thử thách dùng địa chỉ đó mặc định.
 
 ## Chiến thuật, Cao thủ và Đại kiện tướng trên GPU
 
