@@ -351,8 +351,9 @@ function MatchView({ room, game, received, connected, busy, send, tell, lan, inv
   </div>
 }
 
-export default function OnlineApp({ exit, invitation, openInvitation }: {
+export default function OnlineApp({ exit, invitation, openInvitation, onSessionExpired }: {
   exit: () => void; invitation: RoomInvitation | null; openInvitation: (invite: RoomInvitation) => void;
+  onSessionExpired: () => void
 }) {
   const origin = useServerOrigin()
   const { accounts, lan, publicUrl } = useLanLink()
@@ -360,7 +361,7 @@ export default function OnlineApp({ exit, invitation, openInvitation }: {
   const theme = useMatch((model) => model.theme)
   const ready = useMatch((model) => model.ready)
   const [settings, setSettings] = useState(false)
-  const { state, status, notice, send, tell, busy, retry } = useOnline(origin)
+  const { state, status, notice, send, tell, busy, retry } = useOnline(origin, onSessionExpired)
   const online = status === 'connected'
   const room = state?.sync.room ?? null
   const game = state?.game ?? null

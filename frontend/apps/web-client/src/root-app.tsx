@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { App as CapacitorApp } from '@capacitor/app'
 import { t, useLocale } from './i18n'
 import { App } from './app'
+import { useGameAccess } from './game-access'
 import { challengeToken } from './challenge-link'
 import ChallengePage from './challenge'
 import { nativeApp, parseServerOrigin, saveServerOrigin, useServerOrigin } from './mobile-server'
@@ -34,17 +35,16 @@ function initialInvitation(): RoomInvitation | null {
   return code ? { code, server: null } : null
 }
 
-function returnHomeAfterRegistration(): void {
-  clearOnlineScreen()
+function returnAfterSignIn(): void {
   const url = new URL(location.href)
-  url.search = ''
-  url.hash = ''
+  url.searchParams.delete('account')
   location.replace(url.href)
 }
 
 export function RootApp() {
   const locale = useLocale()
   const serverOrigin = useServerOrigin()
+  const { access, requireLogin } = useGameAccess(serverOrigin)
   useEffect(() => {
     document.documentElement.lang = locale
     document.querySelector('meta[name="description"]')?.setAttribute('content', t('Chơi cờ Caro với bạn bè trên cùng máy hoặc đấu AI, kể cả khi mất mạng.'))
@@ -138,14 +138,16 @@ export function RootApp() {
   }, [openInvitation])
 
   let screen
-  if (token !== null) screen = <ChallengePage key={token} token={token} />
-  else if (!cudaOrigin && new URLSearchParams(location.search).has('account')) {
+  if (access === 'checking') screen = <main className="app" role="status">{t("Đang kiểm tra phiên…")}</main>
+  else if (access !== 'signed-in' || new URLSearchParams(location.search).has('account')) {
     screen = <Suspense fallback={<main className="app">{t("Đang mở tài khoản…")}</main>}>
-      <AccountPage key={serverOrigin} onRegistered={returnHomeAfterRegistration} />
+      <AccountPage key={serverOrigin} onSignedIn={returnAfterSignIn} onSignedOut={requireLogin}
+        loginRequired={access !== 'signed-in'} serverUnavailable={access === 'unreachable'} />
     </Suspense>
-  } else if (online) {
+  } else if (token !== null) screen = <ChallengePage key={token} token={token} />
+  else if (online) {
     screen = <Suspense fallback={<main className="app online-loading">{t("Đang mở sảnh online…")}</main>}>
-      <OnlineApp key={serverOrigin} exit={leaveOnline} invitation={invitation} openInvitation={openInvitation} />
+      <OnlineApp key={serverOrigin} exit={leaveOnline} invitation={invitation} openInvitation={openInvitation} onSessionExpired={requireLogin} />
     </Suspense>
   } else screen = <App openOnline={cudaOrigin ? undefined : openOnline} />
 

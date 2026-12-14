@@ -31,6 +31,7 @@ export const account = {
   "Đăng xuất": ["Sign out","ログアウト","Se déconnecter","Abmelden","退出登录"],
   "Tạo tài khoản": ["Create account","アカウント作成","Créer un compte","Konto erstellen","创建账户"],
   "Đăng nhập": ["Sign in","ログイン","Se connecter","Anmelden","登录"],
+  "Bạn cần đăng nhập để chơi.": ["Sign in to play.","プレイするにはログインしてください。","Connectez-vous pour jouer.","Melde dich an, um zu spielen.","请登录后再开始游戏。"],
   "Đang kiểm tra phiên…": ["Checking session…","セッションを確認中…","Vérification de la session…","Sitzung wird geprüft…","正在验证登录状态…"],
   "Đang lưu tên…": ["Saving name…","名前を保存中…","Enregistrement du pseudo…","Name wird gespeichert…","正在保存名字…"],
   "Đang đăng xuất…": ["Signing out…","ログアウト中…","Déconnexion…","Abmeldung läuft…","正在退出…"],

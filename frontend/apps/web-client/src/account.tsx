@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { accountResponseSchema, nativeAccountResponseSchema, playerNameMaxLength, playerNameSchema } from '@caro/shared-types/online'
 import { LanguagePicker } from './language-picker'
 import { AccountAvatar } from './account-avatar'
+import { ServerSettings } from './server-settings'
 import { apiFetch, loadIdentity, nativeApp, saveIdentity, useServerOrigin } from './mobile-server'
 import './account.css'
 
@@ -46,12 +47,17 @@ function validateFields(email: string, password: string, registration?: { userna
   return errors
 }
 
-export default function AccountPage({ onRegistered }: { onRegistered: () => void }) {
+export default function AccountPage({ onSignedIn, onSignedOut, loginRequired, serverUnavailable }: {
+  onSignedIn: () => void
+  onSignedOut: () => void
+  loginRequired: boolean
+  serverUnavailable: boolean
+}) {
   const origin = useServerOrigin()
   const [account, setAccount] = useState<Account>(null)
   const [mode, setMode] = useState<'login' | 'register'>('login')
   const [editingName, setEditingName] = useState(false)
-  const [phase, setPhase] = useState<'checking' | 'ready' | 'submitting'>('checking')
+  const [phase, setPhase] = useState<'checking' | 'ready' | 'submitting'>(loginRequired ? 'ready' : 'checking')
   const [notice, setNotice] = useState<Notice | null>(null)
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
   const [visiblePassword, setVisiblePassword] = useState(false)
@@ -60,6 +66,11 @@ export default function AccountPage({ onRegistered }: { onRegistered: () => void
   const busy = phase !== 'ready'
 
   useEffect(() => {
+    if (loginRequired) {
+      setAccount(null)
+      setPhase('ready')
+      return
+    }
     const controller = new AbortController()
     apiFetch('/api/caro/auth/session', { signal: controller.signal }, { origin, authenticated: true })
       .then(async response => {
@@ -72,7 +83,7 @@ export default function AccountPage({ onRegistered }: { onRegistered: () => void
       })
       .finally(() => { if (!controller.signal.aborted) setPhase('ready') })
     return () => controller.abort()
-  }, [origin])
+  }, [origin, loginRequired])
 
   useEffect(() => {
     if (!focusTitle.current) return
@@ -151,8 +162,8 @@ export default function AccountPage({ onRegistered }: { onRegistered: () => void
         nextAccount = accountResponseSchema.parse(payload).account
         if (nativeApp && action === 'logout') await saveIdentity('session', null, origin)
       }
-      if (action === 'register' && !nextAccount) {
-        setNotice({ kind: 'error', text: 'Máy chủ chưa xác nhận tài khoản mới. Hãy thử đăng nhập.' })
+      if (signIn && !nextAccount) {
+        setNotice({ kind: 'error', text: 'Không tải được phiên đăng nhập.' })
         return
       }
       if (action === 'profile') {
@@ -167,16 +178,16 @@ export default function AccountPage({ onRegistered }: { onRegistered: () => void
         return
       }
       await saveIdentity('guest', null, origin)
-      if (action === 'register') {
-        onRegistered()
+      if (signIn) {
+        onSignedIn()
         return
       }
       focusTitle.current = true
       setAccount(nextAccount)
       setMode('login')
       setVisiblePassword(false)
-      const text = action === 'logout' ? 'Đã đăng xuất.' : 'Đã đăng nhập.'
-      setNotice({ kind: 'success', text })
+      setNotice({ kind: 'success', text: 'Đã đăng xuất.' })
+      onSignedOut()
     } catch { setNotice({ kind: 'error', text: 'Không liên lạc được với máy chủ tài khoản.' }) }
     finally { setPhase('ready') }
   }
@@ -221,11 +232,14 @@ export default function AccountPage({ onRegistered }: { onRegistered: () => void
     <header className="auth-header">
       <div className="brand auth-brand"><span aria-hidden="true">⌗</span>Caro <b>Omni</b></div>
       <LanguagePicker />
-      <a className="auth-back" href={back.href}><span aria-hidden="true">←</span> {t("Về bàn cờ")}</a>
+      {account && <a className="auth-back" href={back.href}><span aria-hidden="true">←</span> {t("Về bàn cờ")}</a>}
     </header>
     <main className="auth-layout">
       <section className="auth-panel" aria-labelledby="auth-title">
         <h1 id="auth-title" ref={title} tabIndex={-1}>{account ? t("Tài khoản") : registering ? t("Đăng ký") : t("Đăng nhập")}</h1>
+        {loginRequired && <p className="auth-switch">{t("Bạn cần đăng nhập để chơi.")}</p>}
+        {serverUnavailable && <p className="auth-notice auth-error" role="status">{t("Không tải được phiên đăng nhập.")}</p>}
+        {nativeApp && !account && <ServerSettings />}
         {account && <AccountAvatar key={account.email} username={account.username} />}
         <form className="auth-form" key={account ? editingName ? 'edit-name' : 'account' : mode} noValidate aria-busy={busy} onSubmit={event => void submit(event)}>
           {account ? <>
@@ -272,7 +286,7 @@ export default function AccountPage({ onRegistered }: { onRegistered: () => void
             </div>}
           </>}
           {notice?.kind === 'error' && <p role="alert" className="auth-notice auth-error">{t(notice.text)}</p>}
-          <button type="submit" disabled={busy} className={account && !editingName ? 'auth-secondary auth-signout' : 'auth-submit'}>
+          <button type="submit" disabled={busy || (nativeApp && !origin)} className={account && !editingName ? 'auth-secondary auth-signout' : 'auth-submit'}>
             {busy ? pendingLabel : submitLabel}
           </button>
           {editingName && <button type="button" className="auth-secondary" disabled={busy} onClick={() => editName(false)}>{t("Hủy")}</button>}
