@@ -10,7 +10,8 @@ if (!Number.isInteger(port) || port < 0 || port > 65_535) throw new RangeError('
 const lan = process.env.CARO_LAN === '1' ? lanInterface(process.env.CARO_LAN_IP) : undefined
 const host = lan?.address ?? process.env.CARO_ONLINE_HOST ?? '127.0.0.1'
 const publicUrl = lan ? undefined : publicServerOrigin(process.env.CARO_PUBLIC_URL)
-const databaseUrl = lan ? undefined : process.env.DATABASE_URL
+const databaseUrl = process.env.DATABASE_URL
+if (!databaseUrl) throw new Error('DATABASE_URL is required. Run pnpm dev:online or configure SQL Server.')
 const redisUrl = lan ? undefined : process.env.REDIS_URL
 const assetRoot = fileURLToPath(new URL('../../../../frontend/apps/web-client/dist/', import.meta.url))
 const repository = await openRepository(databaseUrl)

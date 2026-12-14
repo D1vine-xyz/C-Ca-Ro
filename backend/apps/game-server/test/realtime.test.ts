@@ -1,15 +1,26 @@
-import { randomUUID } from 'node:crypto'
-import { afterEach, describe, expect, it } from 'vitest'
+import { randomBytes, randomUUID } from 'node:crypto'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { io } from 'socket.io-client'
 import type { Socket } from 'socket.io-client'
 import { replay } from '@caro/game-core'
-import { guestTicketSchema, leaderboardSchema, onlineSyncSchema } from '@caro/shared-types/online'
+import { leaderboardSchema, onlineSyncSchema } from '@caro/shared-types/online'
 import type { Guest, OnlineCommand, OnlineConfig, OnlineSync, ToClientEvents, ToServerEvents } from '@caro/shared-types/online'
+import { tokenDigest } from '../src/accounts.js'
 import { gameServer } from '../src/app.js'
 import { memoryRepository } from '../src/repository.js'
 import { openQueue } from '../src/queue.js'
 import { Lobby } from '../src/lobby.js'
 import { publicServerOrigin } from '../src/origin.js'
+
+const sessions = vi.hoisted(() => new Map<string, Guest>())
+
+vi.mock(import('../src/accounts.js'), async (original) => ({
+  ...await original(),
+  accountSession: async (_db, hash) => {
+    const profile = hash ? sessions.get(hash) : undefined
+    return profile ? { user: { ...profile, email: 'fixture@example.test' }, expiresAt: new Date(Date.now() + 60_000) } : null
+  },
+}))
 
 const config: OnlineConfig = {
   board: { kind: 'fixed', size: 15 },
@@ -22,6 +33,7 @@ const cleanup: Array<() => Promise<void>> = []
 
 afterEach(async () => {
   for (const close of cleanup.splice(0).reverse()) await close()
+  sessions.clear()
 })
 
 async function host(publicUrl?: string) {
@@ -33,8 +45,15 @@ async function host(publicUrl?: string) {
   const url = await app.listen({ port: 0, host: '127.0.0.1' })
 
   async function client(existing?: string) {
-    const ticket = existing ?? guestTicketSchema.parse((await app.inject({ method: 'POST', url: '/api/caro/guest' })).json()).token
-    const socket: Wire = io(url, { auth: { token: ticket }, autoConnect: false, transports: ['websocket'], reconnection: false })
+    const ticket = existing ?? randomBytes(32).toString('base64url')
+    if (!existing) {
+      const id = randomUUID()
+      const profile = { id, username: 'Player_' + id.slice(0, 16), eloRating: 1200, wins: 0, losses: 0, draws: 0 }
+      const hash = tokenDigest(ticket)
+      sessions.set(hash, profile)
+      await repository.create(profile, hash)
+    }
+    const socket: Wire = io(url, { auth: { sessionToken: ticket }, autoConnect: false, transports: ['websocket'], reconnection: false })
     cleanup.push(async () => { socket.disconnect() })
     let last: OnlineSync | null = null
     socket.on('caro:sync', (input) => { last = onlineSyncSchema.parse(input) })
@@ -67,6 +86,15 @@ async function host(publicUrl?: string) {
 }
 
 describe('real-time server', () => {
+  it('rejects anonymous access to guest signup and server-side AI', async () => {
+    const { app } = await host()
+    for (const path of ['/api/caro/guest', '/api/caro/neural-move']) {
+      const result = await app.inject({ method: 'POST', url: path, payload: {} })
+      expect(result.statusCode).toBe(401)
+      expect(result.json()).toEqual({ error: 'session-required' })
+    }
+  })
+
   it('publishes a configured room origin independently of the incoming host', async () => {
     expect(publicServerOrigin(undefined)).toBeUndefined()
     for (const bad of ['ftp://host', 'https://name:secret@host', 'https://host/path', 'https://host/?x', 'https://host/#room']) {

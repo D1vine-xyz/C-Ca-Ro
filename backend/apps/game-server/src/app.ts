@@ -1,5 +1,4 @@
 import { createNeuralEngine } from '@caro/ai-engine/neural-server'
-import { randomBytes, randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import rateLimit from '@fastify/rate-limit'
 import staticFiles from '@fastify/static'
@@ -14,7 +13,7 @@ import type { Repository } from './repository.js'
 import { accountRoutes, accountSession, sessionHash, tokenDigest } from './accounts.js'
 import { allowedOrigin, nativeOrigins, sameOrigin } from './origin.js'
 
-interface SocketData { guest: Guest; session: string; expiresAt?: number }
+interface SocketData { guest: Guest; session: string; expiresAt: number }
 interface Options {
   readonly repository: Repository
   readonly queue: QueueIndex
@@ -55,19 +54,16 @@ export async function gameServer(options: Options) {
   const neural = createNeuralEngine()
   app.addHook('onClose', async () => neural.close())
   app.post('/api/caro/neural-move', { bodyLimit: 192 * 1024, config: { rateLimit: { max: 35, timeWindow: '1 minute' } } }, async (request, reply) => {
+    if (!await accountSession(options.repository.database, sessionHash(request.headers))) {
+      return reply.code(401).send({ error: 'session-required' })
+    }
     const result = await neural.respond(request.body)
     return reply.code(result.status).send(result.body)
   })
   app.get('/api/caro/health', async (_request, reply) => reply.header('Cache-Control', 'no-store').send({
     online: true, lan: !!options.lan, accounts: !!options.repository.database, lanUrl: options.lanUrl, publicUrl: options.publicUrl,
   }))
-  app.post('/api/caro/guest', { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, async (_request, reply) => {
-    const id = randomUUID()
-    const token = randomBytes(32).toString('base64url')
-    const guest: Guest = { id, username: 'Guest_' + id.replaceAll('-', '').slice(0, 12).toUpperCase(), eloRating: 1200, wins: 0, losses: 0, draws: 0 }
-    await options.repository.create(guest, tokenDigest(token))
-    return reply.code(201).header('Cache-Control', 'no-store').send({ token, profile: guest })
-  })
+  app.post('/api/caro/guest', async (_request, reply) => reply.code(401).send({ error: 'session-required' }))
   app.get('/api/caro/leaderboard', async (_request, reply) =>
     reply.header('Cache-Control', 'no-store').send(await options.repository.leaderboard()))
 
@@ -88,28 +84,17 @@ export async function gameServer(options: Options) {
   accountRoutes(app, options.repository.database, hash => io.in('session:' + hash).disconnectSockets(true))
   io.use(async (socket, next) => {
     const auth: unknown = socket.handshake.auth
-    const token = typeof auth === 'object' && auth !== null && 'token' in auth ? auth.token : undefined
-    const parsed = tokenSchema.safeParse(token)
     try {
       const nativeToken = typeof auth === 'object' && auth !== null && 'sessionToken' in auth
         ? tokenSchema.safeParse(auth.sessionToken) : undefined
       if (nativeToken && !nativeToken.success) { next(new Error('invalid-session')); return }
       const hash = nativeToken ? tokenDigest(nativeToken.data) : sessionHash(socket.handshake.headers)
       const session = await accountSession(options.repository.database, hash)
-      if (session && hash) {
-        const { email: _email, ...profile } = session.user
-        socket.data.guest = profile
-        socket.data.session = hash
-        socket.data.expiresAt = session.expiresAt.getTime()
-        next()
-        return
-      }
-      if (nativeToken || !parsed.success) { next(new Error('invalid-session')); return }
-      const guestHash = tokenDigest(parsed.data)
-      const guest = await options.repository.verify(guestHash)
-      if (!guest) { next(new Error('invalid-session')); return }
-      socket.data.guest = guest
-      socket.data.session = guestHash
+      if (!session || !hash) { next(new Error('invalid-session')); return }
+      const { email: _email, ...profile } = session.user
+      socket.data.guest = profile
+      socket.data.session = hash
+      socket.data.expiresAt = session.expiresAt.getTime()
       next()
     } catch {
       next(new Error('session-unavailable'))
@@ -118,10 +103,8 @@ export async function gameServer(options: Options) {
 
   io.on('connection', (socket) => {
     void socket.join('session:' + socket.data.session)
-    if (socket.data.expiresAt) {
-      const timer = setTimeout(() => socket.disconnect(true), Math.max(0, socket.data.expiresAt - Date.now()))
-      socket.once('disconnect', () => clearTimeout(timer))
-    }
+    const timer = setTimeout(() => socket.disconnect(true), Math.max(0, socket.data.expiresAt - Date.now()))
+    socket.once('disconnect', () => clearTimeout(timer))
     const link = lobby.attach(socket.data.guest, (snapshot) => socket.emit('caro:sync', snapshot))
     let allowed = 20
     let since = clock()

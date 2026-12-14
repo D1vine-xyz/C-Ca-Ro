@@ -1,11 +1,19 @@
 import { randomBytes, randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, expect, it, describe } from 'vitest'
-import { accountResponseSchema, guestTicketSchema, nativeAccountResponseSchema, onlineSyncSchema } from '@caro/shared-types/online'
+import { accountResponseSchema, nativeAccountResponseSchema, onlineSyncSchema } from '@caro/shared-types/online'
 import { io } from 'socket.io-client'
 import { Timeline } from '@caro/game-core'
+import { tokenDigest } from '../src/accounts.js'
 import { gameServer } from '../src/app.js'
 import { openQueue } from '../src/queue.js'
 import { openRepository } from '../src/repository.js'
+
+async function legacyGuest(repo: Awaited<ReturnType<typeof openRepository>>) {
+  const id = randomUUID()
+  const token = randomBytes(32).toString('base64url')
+  await repo.create({ id, username: 'QA_' + id.slice(0, 16), eloRating: 1200, wins: 0, losses: 0, draws: 0 }, tokenDigest(token))
+  return { id, token }
+}
 
 const url = process.env.CARO_AUTH_TEST_DATABASE_URL
 describe.skipIf(!url)('accounts in Microsoft SQL Server', () => {
@@ -22,8 +30,8 @@ describe.skipIf(!url)('accounts in Microsoft SQL Server', () => {
     } finally { await app?.close() }
   })
   it('upgrades the same guest, protects credentials, logs in and revokes the session', async () => {
-    const guest = guestTicketSchema.parse((await app.inject({ method: 'POST', url: '/api/caro/guest' })).json())
-    guestId = guest.profile.id
+    const guest = await legacyGuest(repo)
+    guestId = guest.id
     await repo.database!.query('UPDATE dbo.users SET eloRating=1250,wins=3 WHERE id=?', guestId)
     const key = randomUUID().slice(0, 8)
     const letters = key.replace(/\d/g, digit => String.fromCharCode(103 + Number(digit)))
@@ -126,13 +134,15 @@ describe.skipIf(!url)('accounts in Microsoft SQL Server', () => {
       expect(logout.statusCode).toBe(200)
       await disconnected
       expect(await session({ origin, authorization })).toBeNull()
-      const guest = guestTicketSchema.parse((await app.inject({ method: 'POST', url: '/api/caro/guest' })).json())
+      const guest = await legacyGuest(repo)
       try {
-        socket.auth = { sessionToken, token: guest.token }
-        const failure = new Promise<Error>(resolve => socket.once('connect_error', resolve))
-        socket.connect()
-        expect(await failure).toMatchObject({ message: 'invalid-session' })
-      } finally { await repo.database!.query('DELETE FROM dbo.users WHERE id=?', guest.profile.id) }
+        for (const auth of [{}, { token: guest.token }, { sessionToken }]) {
+          socket.auth = auth
+          const failure = new Promise<Error>(resolve => socket.once('connect_error', resolve))
+          socket.connect()
+          expect(await failure).toMatchObject({ message: 'invalid-session' })
+        }
+      } finally { await repo.database!.query('DELETE FROM dbo.users WHERE id=?', guest.id) }
     } finally {
       socket.disconnect()
       await repo.database!.query('DELETE FROM dbo.users WHERE email=?', email)
