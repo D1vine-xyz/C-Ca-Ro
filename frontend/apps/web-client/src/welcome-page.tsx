@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Timeline } from '@caro/game-core'
-import { themes } from '@caro/ui-kit'
+import { themeNames, themes } from '@caro/ui-kit'
 import { t } from './i18n'
 import { LanguagePicker } from './language-picker'
 import { CaroBrand } from './play-nav'
@@ -28,30 +28,38 @@ const grid = Array.from({ length: 16 }, (_, index) => {
 
 function WelcomeReplay() {
   const [count, setCount] = useState(firstFrame)
+  const [themeIndex, setThemeIndex] = useState(0)
   const finished = count === moves.length
+  const themeName = themeNames[themeIndex] ?? themeNames[0]
+  const theme = themes[themeName]
 
   useEffect(() => {
     const handle = window.setTimeout(() => setCount(finished ? firstFrame : count + 1), finished ? 2500 : 630)
     return () => window.clearTimeout(handle)
   }, [count, finished])
 
-  return <figure className="welcome-replay">
-    <svg className="welcome-board" viewBox="0 0 508 508" aria-hidden="true" focusable="false">
-      <rect className="welcome-board-bed" x="29" y="29" width="450" height="450" />
-      <path className="welcome-grid" d={grid} />
-      <g className="welcome-coordinates" textAnchor="middle" dominantBaseline="central">
+  useEffect(() => {
+    const handle = window.setInterval(() => setThemeIndex(index => (index + 1) % themeNames.length), 1500)
+    return () => window.clearInterval(handle)
+  }, [])
+
+  return <figure className="welcome-replay" data-theme={themeName} style={{ borderColor: theme.border }}>
+    <svg className="welcome-board" viewBox="0 0 508 508" style={{ backgroundColor: theme.base }} aria-hidden="true" focusable="false">
+      <rect className="welcome-board-bed" fill={theme.surface?.wash ?? theme.base} x="29" y="29" width="450" height="450" />
+      <path className="welcome-grid" stroke={theme.grid} d={grid} />
+      <g className="welcome-coordinates" fill={theme.labelColor} textAnchor="middle" dominantBaseline="central">
         {axis.map(index => <g key={index}>
           <text x={cell(index)} y="15">{String.fromCharCode(65 + index)}</text>
           <text x="15" y={cell(index)}>{index + 1}</text>
         </g>)}
       </g>
-      {[3, 7, 11].flatMap(row => [3, 7, 11].map(col => <circle key={`${row}-${col}`} className="welcome-star" cx={cell(col)} cy={cell(row)} r="2" />))}
-      {finished && winningLine && <line className="welcome-winning-line" stroke={themes.midnight.first}
+      {[3, 7, 11].flatMap(row => [3, 7, 11].map(col => <circle key={`${row}-${col}`} className="welcome-star" fill={theme.accent} cx={cell(col)} cy={cell(row)} r="2" />))}
+      {finished && winningLine && <line className="welcome-winning-line" stroke={theme.first}
         x1={cell(winningLine.start.col)} y1={cell(winningLine.start.row)} x2={cell(winningLine.end.col)} y2={cell(winningLine.end.row)} />}
       {moves.slice(0, count).map(({ row, col, player, moveIndex }) => <g key={moveIndex} className="welcome-stone"
         transform={`translate(${cell(col)} ${cell(row)})`}>
         <g className={moveIndex === count ? 'welcome-stone-in' : undefined}
-          stroke={player === 1 ? themes.midnight.first : themes.midnight.second}>
+          stroke={player === 1 ? theme.first : theme.second}>
           {moveIndex === count && !finished && <rect className="welcome-last-tile" x="-14" y="-14" width="28" height="28" rx="4" />}
           {player === 1 ? <path d="M-7 -7 7 7 M7 -7 -7 7" /> : <circle r="8" />}
         </g>
@@ -59,6 +67,7 @@ function WelcomeReplay() {
     </svg>
     <figcaption>
       <span>{t('Ván minh họa')}</span>
+      <span className="welcome-theme-name">{t(theme.label)}</span>
     </figcaption>
   </figure>
 }

@@ -100,21 +100,26 @@
   background: #161a18;
   color: #e3e6e3;
   box-shadow: 0 2px 4px #1014101a, 0 25px 50px -26px #15241d69;
+  transition: border-color .26s ease;
 }
 .welcome-board {
   display: block;
   width: 100%;
   height: auto;
   border-radius: 10px;
-  background: radial-gradient(ellipse at 45% 37%, #26362d, #1b231e 67%);
+  background-image: radial-gradient(ellipse at 45% 37%, #ffffff10, transparent 75%);
   pointer-events: none;
   user-select: none;
+  transition: background-color .26s ease;
 }
-.welcome-board-bed { fill: #131d17; fill-opacity: .16; }
-.welcome-grid { fill: none; stroke: #52655a; stroke-opacity: .65; stroke-width: 1; }
-.welcome-star { fill: #93a69b; fill-opacity: .76; }
-.welcome-coordinates { fill: #a0b0a5; font: 550 11px ui-monospace, monospace; }
+.welcome-board-bed { fill-opacity: .32; }
+.welcome-grid { fill: none; stroke-opacity: .9; stroke-width: 1; }
+.welcome-star { fill-opacity: .72; }
+.welcome-coordinates { font: 550 11px ui-monospace, monospace; }
 .welcome-stone { fill: none; stroke-linecap: round; stroke-width: 4.5; }
+.welcome-board :is(.welcome-board-bed, .welcome-grid, .welcome-star, .welcome-coordinates, .welcome-stone > g, .welcome-winning-line) {
+  transition: fill .26s ease, stroke .26s ease;
+}
 .welcome-last-tile { fill: #ffffff0d; stroke-opacity: .62; stroke-width: 1; }
 .welcome-winning-line { stroke-width: 12; stroke-linecap: round; opacity: .25; }
 .welcome-stone-in { animation: welcome-place .26s ease-out both; }
@@ -129,6 +134,8 @@
   font-size: .83rem;
   font-weight: 600;
 }
+.welcome-theme-name { color: #fafafa; text-align: end; }
+
 .welcome-section {
   max-width: 960px;
   margin-inline: auto;
@@ -225,4 +232,5 @@
 @media (prefers-reduced-motion: reduce) {
   :root:has(.welcome-page) { scroll-behavior: auto; }
   .welcome-stone-in { animation: none; }
+  .welcome-replay, .welcome-board, .welcome-board * { transition: none; }
 }
