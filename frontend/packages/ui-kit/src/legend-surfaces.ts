@@ -32,6 +32,47 @@ export function moonlitKitsune(ctx: CanvasRenderingContext2D): void {
   ctx.restore()
 }
 
+export function swordInStone(ctx: CanvasRenderingContext2D): void {
+  ctx.save()
+  // Receding firs frame the clearing without crossing the center of the grid.
+  const fir = new Path2D('M0 -46 9 -30 5 -30 15 -16 10 -16 20 0 H3 V8 H-3 V0 H-20 L-10 -16 H-15 L-5 -30 H-9 Z')
+  for (const [x, y, scale] of [[6, 562, 1.8], [40, 565, 1.45], [73, 575, .95], [105, 582, .7]] as const) {
+    ctx.save()
+    ctx.translate(x, y)
+    ctx.scale(scale, scale)
+    ctx.fillStyle = x < 60 ? '#446d5075' : '#6e896866'
+    ctx.fill(fir)
+    ctx.restore()
+  }
+  ctx.fillStyle = '#55775766'
+  ctx.fill(new Path2D('M0 550 Q61 548 109 572 T221 600 H0 Z'))
+
+  const light = ctx.createRadialGradient(546, 77, 5, 546, 77, 83)
+  light.addColorStop(0, '#fff0afcb')
+  light.addColorStop(1, '#fff0af00')
+  ctx.fillStyle = light
+  ctx.fillRect(463, 0, 137, 160)
+  ctx.fillStyle = '#577061'
+  ctx.fill(new Path2D('M490 143 L512 114 547 110 573 117 597 147 572 156 508 155 Z'))
+  ctx.fillStyle = '#899988'
+  ctx.fill(new Path2D('M490 143 L512 114 547 110 573 117 562 130 530 132 519 149 Z'))
+  ctx.strokeStyle = '#345043a8'
+  ctx.lineWidth = 1.5
+  ctx.stroke(new Path2D('M519 149 L530 132 548 127 542 115 M562 130 L573 140 572 156'))
+
+  ctx.translate(547, 111)
+  ctx.rotate(.23)
+  ctx.fillStyle = '#e9efe3'
+  ctx.fill(new Path2D('M-5 -69 H5 V-6 L0 6 -5 -6 Z'))
+  ctx.fillStyle = '#8da49c'
+  ctx.fill(new Path2D('M0 -69 H5 V-6 L0 6 Z'))
+  ctx.fillStyle = '#6b4730'
+  ctx.fillRect(-3.5, -87, 7, 16)
+  ctx.fillStyle = '#956b32'
+  ctx.fill(new Path2D('M-15 -74 Q0 -68 15 -74 L14 -67 Q0 -63 -14 -67 Z M0 -96 5 -92 3 -86 H-3 L-5 -92 Z'))
+  ctx.restore()
+}
+
 export function eclipsedKeep(ctx: CanvasRenderingContext2D): void {
   const halo = ctx.createRadialGradient(576, 47, 8, 576, 47, 110)
   halo.addColorStop(0, '#e790815e')

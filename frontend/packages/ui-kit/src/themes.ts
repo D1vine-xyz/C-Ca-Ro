@@ -1,9 +1,9 @@
 import { snowCrystals, mapleLeaves, oceanWaves, cherryBlossoms, registrationMarks, woodGrain, notebookPaper, nightSky } from './surfaces.js'
-import { eclipsedKeep, moonlitKitsune, roadwornShield } from './legend-surfaces.js'
+import { eclipsedKeep, moonlitKitsune, roadwornShield, swordInStone } from './legend-surfaces.js'
 
 export const classicThemes = ['midnight', 'notebook', 'goban', 'minimal'] as const
 export const seasonalThemes = ['spring', 'summer', 'autumn', 'winter'] as const
-export const legendThemes = ['eclipse', 'knight', 'kitsune'] as const
+export const legendThemes = ['eclipse', 'knight', 'kitsune', 'sword-in-stone'] as const
 export const themeNames = [...classicThemes, ...seasonalThemes, ...legendThemes] as const
 export type ThemeName = typeof themeNames[number]
 
@@ -36,6 +36,11 @@ export const themes: Record<ThemeName, BoardTheme> = {
     base: '#191d36', border: '#816a9a', grid: '#655980', labelColor: '#e0d2eb', accent: '#ffa898',
     surface: { wash: '#343052', draw: moonlitKitsune }, label: 'Hồ Ly Dưới Trăng',
     first: '#e3c8ff', second: '#ffae91', firstShade: '#aa80ce', secondShade: '#cc7c70', marks: 'ink',
+  },
+  'sword-in-stone': {
+    base: '#c4cdb4', border: '#849979', grid: '#768c76', labelColor: '#334a38', accent: '#785324',
+    surface: { wash: '#e8ddaf', draw: swordInStone }, label: 'Kiếm Trong Đá',
+    first: '#21483c', second: '#812f3f', firstShade: '#598171', secondShade: '#af6471', marks: 'ink',
   },
   eclipse: {
     base: '#1a1624', border: '#61485c', grid: '#59485f', labelColor: '#cdb9ce', accent: '#f0cf97',

@@ -38,6 +38,9 @@ button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible
 .app[data-theme="kitsune"] {
   --x: #e3c8ff; --o: #ffae91; --stone-paper: #27213d; --stone-outline: #54466c;
 }
+.app[data-theme="sword-in-stone"] {
+  --x: #21483c; --o: #812f3f;
+}
 .app[data-theme="notebook"] {
   --x: #2158b7; --o: #bc2d48;
 }
