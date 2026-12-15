@@ -52,11 +52,11 @@ pnpm install --frozen-lockfile
 pnpm dev:online
 ```
 
-Giữ cửa sổ PowerShell mở và vào [Caro Omni trên máy này](http://127.0.0.1:4190). Bạn có thể đấu máy hoặc chơi hai người cùng máy ở màn hình đầu. Để thử chơi mạng, đăng nhập hai tài khoản khác nhau ở cửa sổ thường và cửa sổ ẩn danh. Tạo phòng ở cửa sổ đầu rồi nhập mã phòng ở cửa sổ còn lại. Nhấn Ctrl+C trong PowerShell để dừng máy chủ.
+Giữ cửa sổ PowerShell mở và vào [Caro Omni trên máy này](http://127.0.0.1:4190). Chọn **Chơi ngay** rồi đăng nhập để vào bàn đấu máy hoặc chơi hai người cùng máy. Để thử chơi mạng, đăng nhập hai tài khoản khác nhau ở cửa sổ thường và cửa sổ ẩn danh. Tạo phòng ở cửa sổ đầu rồi nhập mã phòng ở cửa sổ còn lại. Nhấn Ctrl+C trong PowerShell để dừng máy chủ.
 
 ### Tài khoản người chơi
 
-Chọn **Tài khoản** trên thanh đầu trang để đăng ký bằng email, tên người chơi và mật khẩu từ 8 ký tự, hoặc đăng nhập và đăng xuất. Khi khách đăng ký ngay trong tab đang dùng, máy chủ giữ ID, điểm Elo và các ván của khách đó.
+Chọn **Tài khoản** trên thanh đầu trang để đăng ký bằng email, tên người chơi và mật khẩu từ 8 ký tự hoặc đăng nhập. Sau khi vào bàn, mở ảnh đại diện trên thanh đầu trang để đổi ảnh, sửa tên hoặc đăng xuất. Điểm Elo và kết quả xếp hạng gắn với tài khoản đã đăng nhập.
 
 Trên Windows với SQL Server, ODBC Driver 17 và `sqlcmd`, chạy `pnpm dev:online` hoặc `pnpm dev:web`. Máy chủ dùng Windows Authentication và tự tạo database **CaroOmni** trên instance mặc định cục bộ. Trong SQL Server Management Studio (SSMS), mở `backend/apps/game-server/sql/CaroOmni.sql` rồi nhấn F5 để khởi tạo hoặc kiểm tra lại ba bảng. Tài khoản Windows cần quyền tạo database ở lần đầu. Mật khẩu người chơi được băm bằng scrypt với salt riêng. Phiên đăng nhập dùng cookie HttpOnly bảy ngày và cần HTTPS khi triển khai với NODE_ENV=production.
 
