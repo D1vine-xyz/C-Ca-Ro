@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { appRoomInvitation, localInviteHost, parseRoomInvitation, webRoomInvitation } from '../src/room-invitation'
+import { appRoomInvitation, externalWebInvitation, localInviteHost, parseRoomInvitation, webRoomInvitation } from '../src/room-invitation'
 
 describe('room invitations', () => {
   it('keeps the same room code across the browser, app handoff and code entry', () => {
@@ -27,5 +27,17 @@ describe('room invitations', () => {
     expect(localInviteHost(new URL('http://10.0.2.2:4190/'))).toBe(true)
     expect(localInviteHost(new URL('http://127.0.0.1:4190/'))).toBe(true)
     expect(localInviteHost(new URL('http://192.168.1.20:4190/'))).toBe(false)
+  })
+
+  it('opens a pasted web invitation on its own server while accepting local codes and aliases', () => {
+    const origin = 'http://127.0.0.1:4192'
+    const publicUrl = 'http://192.168.1.20:4192/'
+    const external = 'http://192.168.1.20:4193/caro/?room=T9X7M2'
+    expect(externalWebInvitation(` ${external} `, origin, publicUrl)).toBe(external)
+    expect(externalWebInvitation(webRoomInvitation(origin, 'T9X7M2'), origin, publicUrl)).toBeNull()
+    expect(externalWebInvitation(webRoomInvitation(publicUrl, 'T9X7M2'), origin, publicUrl)).toBeNull()
+    expect(externalWebInvitation('T9X7M2', origin, publicUrl)).toBeNull()
+    expect(externalWebInvitation('https://player:secret@example.com/?room=T9X7M2', origin, publicUrl)).toBeNull()
+    expect(externalWebInvitation('caro://join?room=T9X7M2&server=https://example.com', origin, publicUrl)).toBeNull()
   })
 })

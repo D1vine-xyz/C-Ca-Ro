@@ -19,7 +19,7 @@ import { useOnline } from './online-connection'
 import { playStone, unlockAudio } from './audio'
 import { apiFetch, nativeApp, useServerOrigin } from './mobile-server'
 import { ServerSettings } from './server-settings'
-import { appRoomInvitation, localInviteHost, parseRoomInvitation, webRoomInvitation } from './room-invitation'
+import { appRoomInvitation, externalWebInvitation, localInviteHost, parseRoomInvitation, webRoomInvitation } from './room-invitation'
 import type { RoomInvitation } from './room-invitation'
 
 const emptyHints = [] as const
@@ -40,6 +40,7 @@ function LobbyView({ profile, queued, busy, connected, send, tell, origin, invit
   useEffect(() => setCode(invitation?.code ?? ''), [invitation])
   const disabled = busy || !connected
   const incoming = parseRoomInvitation(code)
+  const externalInvite = nativeApp ? null : externalWebInvitation(code, location.origin, inviteBase)
   const opensServer = nativeApp && incoming !== null && incoming.server !== null && incoming.server !== origin
   const joinDisabled = busy || (!connected && !opensServer)
   const openAppLink = !nativeApp && invitation ? appRoomInvitation(inviteBase, invitation.code) : null
@@ -72,6 +73,7 @@ function LobbyView({ profile, queued, busy, connected, send, tell, origin, invit
 
   function join(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault()
+    if (externalInvite) return
     if (!incoming) { tell('Nhập mã phòng sáu ký tự hoặc dán liên kết mời.'); return }
     if (opensServer) { openInvitation(incoming); return }
     const data = new FormData(event.currentTarget)
@@ -107,10 +109,12 @@ function LobbyView({ profile, queued, busy, connected, send, tell, origin, invit
         <form className="form-stack" onSubmit={join}>
           <label>{t("Mã phòng hoặc liên kết")}<input value={code} maxLength={512} onChange={(event) => setCode(event.target.value)}
             placeholder={t("VD A7K2M9")} autoCapitalize="characters" spellCheck={false} required /></label>
-          <label>{t("Mật khẩu phòng")}<input name="password" type="password" maxLength={64} placeholder={t("Nếu có")} autoComplete="off" /></label>
-          <button className="primary" type="submit" disabled={joinDisabled}>{t("Vào chơi")}</button>
-          <button type="submit" value="spectator" disabled={joinDisabled}>{t("Xem với tư cách khán giả")}</button>
-          {openAppLink && <a className="account-link" href={openAppLink}>{t('Mở trong ứng dụng Caro')}</a>}
+          {externalInvite ? <a className="bar-link primary" href={externalInvite}>{t('Mở liên kết mời')}</a> : <>
+            <label>{t("Mật khẩu phòng")}<input name="password" type="password" maxLength={64} placeholder={t("Nếu có")} autoComplete="off" /></label>
+            <button className="primary" type="submit" disabled={joinDisabled}>{t("Vào chơi")}</button>
+            <button type="submit" value="spectator" disabled={joinDisabled}>{t("Xem với tư cách khán giả")}</button>
+            {openAppLink && <a className="account-link" href={openAppLink}>{t('Mở trong ứng dụng Caro')}</a>}
+          </>}
         </form>
       </section>
       <section className="online-card ranked" aria-labelledby="ranked-label">

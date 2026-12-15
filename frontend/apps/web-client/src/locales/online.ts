@@ -2,6 +2,7 @@ import type { Translations } from './types'
 
 export const online = {
   "Mở trong ứng dụng Caro": ["Open in the Caro app","Caro アプリで開く","Ouvrir dans l’application Caro","In der Caro-App öffnen","在 Caro 应用中打开"],
+  "Mở liên kết mời": ["Open invitation link","招待リンクを開く","Ouvrir le lien d’invitation","Einladungslink öffnen","打开邀请链接"],
   "Đổi máy chủ để mở lời mời?": ["Switch servers to open the invite?","サーバーを切り替えて招待を開きますか？","Changer de serveur pour ouvrir l’invitation ?","Server wechseln, um die Einladung zu öffnen?","切换服务器以打开邀请？"],
   "Phòng {code} trên máy chủ": ["Room {code} on server","ルーム {code} のサーバー","Salon {code} sur le serveur","Raum {code} auf dem Server","房间 {code} 所在服务器"],
   "Đổi máy chủ sẽ ngắt kết nối online hiện tại.": ["Switching servers will close the current online connection.","サーバーを切り替えると現在の接続が切れます。","Le changement de serveur fermera la connexion en cours.","Ein Serverwechsel trennt die aktuelle Onlineverbindung.","切换服务器会断开当前在线连接。"],

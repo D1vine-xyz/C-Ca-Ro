@@ -34,6 +34,16 @@ export function webRoomInvitation(base: string, code: string): string {
   return url.href
 }
 
+export function externalWebInvitation(value: string, currentOrigin: string, inviteBase: string): string | null {
+  const invitation = parseRoomInvitation(value)
+  if (!invitation?.server) return null
+
+  const url = new URL(value)
+  if (url.protocol !== 'https:' && url.protocol !== 'http:') return null
+  if (url.origin === currentOrigin || url.origin === new URL(inviteBase).origin) return null
+  return url.href
+}
+
 export function appRoomInvitation(web: string, code: string): string {
   const parameters = new URLSearchParams({ room: code, server: new URL(web).origin })
   return `caro://join?${parameters.toString()}`
