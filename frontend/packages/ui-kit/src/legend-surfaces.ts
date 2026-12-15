@@ -1,4 +1,37 @@
 // The illustrations share the grid's 600 × 600 design space.
+export function moonlitKitsune(ctx: CanvasRenderingContext2D): void {
+  ctx.save()
+  const sky = ctx.createRadialGradient(531, 55, 9, 531, 55, 101)
+  sky.addColorStop(0, '#e3d9fa72')
+  sky.addColorStop(1, '#e3d9fa00')
+  ctx.fillStyle = sky
+  ctx.fillRect(423, 0, 177, 160)
+  ctx.fillStyle = '#e9def8'
+  ctx.beginPath()
+  ctx.arc(531, 55, 21, 0, 2 * Math.PI)
+  ctx.fill()
+
+  ctx.fillStyle = '#a95e75b2'
+  ctx.fill(new Path2D('M493 92 Q531 99 569 92 L565 99 Q533 105 497 99 Z M503 101 H510 L507 132 H501 Z M552 101 H559 L562 132 H556 Z M495 110 H567 V114 H495 Z'))
+  ctx.strokeStyle = '#ba94cd8c'
+  ctx.lineCap = 'round'
+  ctx.lineWidth = 1.5
+  // Nine tails spiral behind the fox. Both silhouettes stay at the edge of play.
+  for (let tail = 0; tail < 9; tail++) {
+    const tipX = 11 + tail * 10
+    const tipY = 514 + (tail - 4) ** 2 * 1.5
+    ctx.beginPath()
+    ctx.moveTo(109, 582)
+    ctx.bezierCurveTo(71, 584, tipX - 25, tipY + 32, tipX, tipY)
+    ctx.stroke()
+  }
+  ctx.fillStyle = '#c8a4dc'
+  ctx.fill(new Path2D('M71 589 Q78 577 95 574 L101 564 101 548 113 555 123 546 125 562 136 569 148 571 136 577 119 579 109 589 Z'))
+  ctx.fillStyle = '#272042'
+  ctx.fill(new Path2D('M119 564 L126 566 120 568 Z'))
+  ctx.restore()
+}
+
 export function eclipsedKeep(ctx: CanvasRenderingContext2D): void {
   const halo = ctx.createRadialGradient(576, 47, 8, 576, 47, 110)
   halo.addColorStop(0, '#e790815e')

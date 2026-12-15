@@ -104,6 +104,7 @@ export const board = {
   "Truyền thuyết": ["Legends","伝説","Légendes","Legenden","传说"],
   "Hắc Nguyệt": ["Black Moon","黒き月","Lune noire","Schwarzer Mond","黑月"],
   "Kỵ Sĩ Phong Trần": ["Roadworn Knight","旅塵の騎士","Chevalier errant","Fahrender Ritter","风尘骑士"],
+  "Hồ Ly Dưới Trăng": ["Moonlit Kitsune","月夜の狐","Kitsune au clair de lune","Kitsune im Mondlicht","月下狐灵"],
   "Đêm neon": ["Neon night","ネオンの夜","Nuit néon","Neonnacht","霓虹夜色"],
   "Giấy vở": ["Notebook","ノート","Cahier","Schulheft","练习本"],
   "Gỗ cổ điển": ["Classic wood","木目","Bois classique","Klassisches Holz","经典木纹"],
