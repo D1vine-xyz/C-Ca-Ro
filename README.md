@@ -15,7 +15,7 @@ pnpm mobile:server
 
 Lệnh tự tìm IPv4 Wi-Fi, in địa chỉ cho điện thoại và mở cổng 4192. Trên máy chủ có thể vào [bàn cờ cục bộ](http://127.0.0.1:4192/). Trên điện thoại và máy tính khác, mở địa chỉ Wi-Fi vừa in. Cả hai thiết bị cần cùng truy cập được `/api/caro/health` với `accounts: true`. Mã phòng thuộc máy chủ đã tạo ra nó. Dùng cùng cổng 4192 cho cả hai người trong buổi demo SQL.
 
-Để chọn cổng, địa chỉ mời hoặc SQL instance khác, sao chép [mẫu cấu hình](.env.mobile-demo.example) thành `.env.mobile-demo` ở thư mục gốc. Đặt `CARO_PUBLIC_URL` thành origin người nhận mở được. `VITE_CARO_SERVER_URL` là địa chỉ mặc định lúc đóng gói app. Bạn có thể nhập **Địa chỉ máy chủ online** ngay trên màn hình đăng nhập của app. Điện thoại thật dùng IPv4 Wi-Fi của máy chủ. Android Emulator có thể dùng `http://10.0.2.2:4192` để truy cập máy đang chạy giả lập. Máy chủ vẫn tạo QR với IPv4 Wi-Fi từ `CARO_PUBLIC_URL`. Khi triển khai ra ngoài LAN, dùng một origin HTTPS và chuyển tiếp WebSocket Upgrade trên `/socket.io/`. Khóa ký và tệp cấu hình chứa mật khẩu được giữ ngoài Git.
+Để chọn cổng, địa chỉ mời hoặc SQL instance khác, sao chép [mẫu cấu hình](.env.mobile-demo.example) thành `.env.mobile-demo` ở thư mục gốc. Đặt `CARO_PUBLIC_URL` thành origin người nhận mở được qua liên kết mời. `VITE_CARO_SERVER_URL` là địa chỉ mặc định lúc đóng gói app. Bạn có thể nhập **Địa chỉ máy chủ online** ngay trên màn hình đăng nhập của app. Điện thoại thật dùng IPv4 Wi-Fi của máy chủ. Android Emulator có thể dùng `http://10.0.2.2:4192` để truy cập máy đang chạy giả lập. Khi triển khai ra ngoài LAN, dùng một origin HTTPS và chuyển tiếp WebSocket Upgrade trên `/socket.io/`. Khóa ký và tệp cấu hình chứa mật khẩu được giữ ngoài Git.
 
 ### Build và cài APK
 
@@ -124,7 +124,7 @@ Chạy `pnpm dev:web` để phát triển frontend và server online. Để th�
 
 ## Chơi trực tuyến · Giai đoạn 4
 
-Chạy `pnpm dev:online`, mở [Caro Online](http://127.0.0.1:4190) từ hai trình duyệt hoặc hai hồ sơ trình duyệt rồi chọn **Chơi online**. Dùng **Tạo phòng riêng** để lấy mã sáu ký tự, liên kết hoặc QR. Người nhận nhập mã và mật khẩu nếu có. Người chơi cũng có thể chọn **Tìm trận** để ghép theo Elo.
+Chạy `pnpm dev:online`, mở [Caro Online](http://127.0.0.1:4190) từ hai trình duyệt hoặc hai hồ sơ trình duyệt rồi chọn **Chơi online**. Dùng **Tạo phòng riêng** để lấy mã sáu ký tự hoặc liên kết mời. Người nhận mở liên kết hoặc nhập mã, điền mật khẩu nếu có rồi chọn **Vào chơi**. Người chơi cũng có thể chọn **Tìm trận** để ghép theo Elo.
 
 - Máy chủ xác thực lượt, luật và đồng hồ. Lệnh đặt quân có số thứ tự theo người chơi để một lệnh gửi lại chỉ được áp dụng một lần.
 - Khi máy chủ phát hiện một bên rớt mạng, ván tạm dừng tối đa 60 giây. Client dùng phiên tài khoản để tự kết nối lại. Máy chủ gửi lại toàn bộ biên bản, lượt và đồng hồ. Người còn kết nối thắng khi đối thủ hết thời gian quay lại. Ván bị hủy nếu cả hai đều vắng mặt khi hết hạn.
@@ -186,11 +186,10 @@ Sau bốn quân khai cuộc, trong mỗi nhóm mười lượt của từng màu
 
 Trong một ván đang đánh, chọn **Tạo thử thách QR** để chia sẻ chính thế cờ hiện tại. Người nhận mở liên kết, đăng nhập, rồi chọn một ô để nhận kết quả. Nếu có nước thắng hoặc cần chặn nước thắng, đáp án theo luật của ván. Các thế khác dùng gợi ý của bot. Sau trận, chọn **Bản tin sau trận → Tải ảnh PNG**. Trong phòng online, khán giả có thể chọn một ô để dự đoán mỗi lượt. Các ô đoán và số người đoán trúng hiện sau khi có nước đi.
 
-Kết nối hai thiết bị vào cùng Wi-Fi. Chạy `pnpm dev:lan` trên máy chủ, mở địa chỉ Wi-Fi in trong terminal, đăng nhập rồi chọn **Tạo phòng**. Trong phòng chờ, chủ phòng có ba cách mời người thứ hai.
+Kết nối hai thiết bị vào cùng Wi-Fi. Chạy `pnpm dev:lan` trên máy chủ, mở địa chỉ Wi-Fi in trong terminal, đăng nhập rồi chọn **Tạo phòng**. Trong phòng chờ, chủ phòng có hai cách mời người thứ hai.
 
 - **Link** — Chọn **Sao chép liên kết** và gửi cho bạn. Mở link sẽ điền sẵn mã phòng.
 - **Mã phòng** — Mở địa chỉ sảnh Wi-Fi ghi trong lời mời trên thiết bị thứ hai, rồi nhập mã phòng sáu ký tự.
-- **QR** — Dùng camera điện thoại quét mã trong phòng chờ và mở liên kết hiện ra.
 
 Người được mời đăng nhập, nhập mật khẩu nếu chủ phòng đã đặt, rồi chọn **Vào chơi**. Giữ máy chủ chạy trong suốt ván.
 
