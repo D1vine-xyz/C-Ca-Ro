@@ -24,6 +24,15 @@
 .auth-back { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--dim); font-size: .9rem; }
 .auth-back span { font-size: 1.15rem; }
 .auth-back:hover, .auth-link:hover { text-decoration: underline; text-underline-offset: 4px; }
+.auth-intro-back {
+  margin-bottom: 14px;
+  padding-inline: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--txt);
+  font-weight: 650;
+}
+.auth-intro-back:hover { background: var(--soft); text-decoration: none; }
 .auth-page :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
 .auth-layout {

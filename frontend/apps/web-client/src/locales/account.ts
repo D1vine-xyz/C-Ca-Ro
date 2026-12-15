@@ -38,6 +38,7 @@ export const account = {
   "Đang tạo tài khoản…": ["Creating account…","アカウントを作成中…","Création du compte…","Konto wird erstellt…","正在创建账户…"],
   "Đang đăng nhập…": ["Signing in…","ログイン中…","Connexion…","Anmeldung läuft…","正在登录…"],
   "Về bàn cờ": ["Back to board","盤面に戻る","Retour au plateau","Zurück zum Brett","返回棋盘"],
+  "Về trang giới thiệu": ["Back to home","トップに戻る","Retour à l’accueil","Zurück zur Startseite","返回首页"],
   "Đăng ký": ["Sign up","新規登録","S’inscrire","Registrieren","注册"],
   "Tên người chơi": ["Player name","プレイヤー名","Pseudo","Spielername","玩家名"],
   "Email": ["Email","メールアドレス","Adresse e-mail","E-Mail","邮箱"],
