@@ -86,6 +86,23 @@ async function host(publicUrl?: string) {
 }
 
 describe('real-time server', () => {
+  it('gives the web bundle its own request budget without spending the API allowance', async () => {
+    const app = await gameServer({
+      repository: memoryRepository(),
+      queue: await openQueue(undefined),
+      assetRoot: import.meta.dirname,
+    })
+    cleanup.push(() => app.close())
+
+    const health = await app.inject('/api/caro/health')
+    const asset = await app.inject('/realtime.test.ts')
+    const leaderboard = await app.inject('/api/caro/leaderboard')
+    expect([health.statusCode, asset.statusCode, leaderboard.statusCode]).toEqual([200, 200, 200])
+    expect(health.headers['x-ratelimit-remaining']).toBe('119')
+    expect(asset.headers['x-ratelimit-limit']).toBe('600')
+    expect(leaderboard.headers['x-ratelimit-remaining']).toBe('118')
+  })
+
   it('rejects anonymous access to guest signup and server-side AI', async () => {
     const { app } = await host()
     for (const path of ['/api/caro/guest', '/api/caro/neural-move']) {

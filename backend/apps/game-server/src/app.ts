@@ -28,6 +28,10 @@ export async function gameServer(options: Options) {
   const clock = options.clock ?? now
   const app = Fastify({ logger: options.logger ?? false, bodyLimit: 16 * 1024 })
   const lobby = new Lobby(options.repository, options.queue, clock)
+  app.addHook('onRoute', route => {
+    // A fresh PWA loads and precaches several files, often from the same LAN address.
+    if (route.url === '/*') route.config = { ...route.config, rateLimit: { max: 600 } }
+  })
   await app.register(rateLimit, { max: 120, timeWindow: '1 minute' })
 
   app.addHook('onRequest', async (request, reply) => {
