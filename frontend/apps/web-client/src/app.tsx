@@ -238,7 +238,7 @@ export function App({ openOnline }: { openOnline?: (() => void) | undefined }) {
 
   return <main className="app play-shell" data-theme={theme}>
     <PlayNav switchScreen={openOnline} settings={ready ? () => setDialog('settings') : undefined}
-      account={!!openOnline && (!nativeApp || !!serverOrigin)} />
+      account={!nativeApp || !!serverOrigin} />
     <div className="game-layout">
       <section className="board-stage" data-expanded-view={expandedView} ref={boardFrame} aria-label={t("Ván đang chơi")}>
         <div className="board-header">
