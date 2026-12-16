@@ -35,6 +35,18 @@
 .network-details :is(dt, dd) { padding-block: 10px; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
 .network-details dt { color: var(--dim); padding-inline-end: 8px; }
 .network-details dd { margin: 0; text-align: end; font-variant-numeric: tabular-nums; font-weight: 650; }
+.match-history { width: min(540px, calc(100vw - 24px)); }
+.history-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: 12px; overflow-wrap: anywhere; }
+.history-results { list-style: none; padding: 0; }
+.history-results button {
+  display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; align-items: center; width: 100%; margin-block: 8px;
+  text-align: start; font-size: .93rem; font-weight: 500; overflow-wrap: anywhere;
+}
+.history-results :is(small, span) { text-align: end; }
+.history-results :is(small, time) { color: var(--dim); font-size: .8rem; }
+.history-replay .board-shell { width: min(100%, 51dvh); margin: auto; }
+.history-replay label { display: grid; margin-top: 12px; font-variant-numeric: tabular-nums; }
+.history-replay input[type="range"] { width: 100%; accent-color: var(--txt); border: none; padding: 0; height: 40px; }
 .play-shell .game-layout {
   width: min(100%, calc(min(76dvh, 760px) + 344px)); grid-template-columns: minmax(0, 1fr) minmax(235px, 304px);
   gap: clamp(16px, 2.5vw, 40px); margin-block-start: clamp(20px, 5dvh, 52px);
