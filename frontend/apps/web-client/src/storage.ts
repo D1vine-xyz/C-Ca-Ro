@@ -42,11 +42,11 @@ function db(): Promise<IDBDatabase> {
   return pending
 }
 
-export async function loadMatch(): Promise<SavedMatch | undefined> {
+export async function loadMatch(key: string): Promise<SavedMatch | undefined> {
   const database = await db()
   return new Promise((resolve, reject) => {
     const transaction = database.transaction('matches')
-    const read = transaction.objectStore('matches').get('current')
+    const read = transaction.objectStore('matches').get(key)
     read.onsuccess = () => {
       const parsed = savedSchema.safeParse(read.result as unknown)
       resolve(parsed.success ? parsed.data : undefined)
@@ -56,11 +56,11 @@ export async function loadMatch(): Promise<SavedMatch | undefined> {
   })
 }
 
-export async function saveMatch(match: WritableMatch): Promise<void> {
+export async function saveMatch(key: string, match: WritableMatch): Promise<void> {
   const database = await db()
   return new Promise((resolve, reject) => {
     const tx = database.transaction('matches', 'readwrite')
-    tx.objectStore('matches').put(match, 'current')
+    tx.objectStore('matches').put(match, key)
     tx.oncomplete = () => resolve()
     tx.onerror = () => reject(tx.error)
     tx.onabort = () => reject(tx.error)

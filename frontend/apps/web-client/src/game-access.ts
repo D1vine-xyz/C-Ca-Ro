@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { hydrate } from './model'
 import { accountResponseSchema } from '@caro/shared-types/online'
 import { apiFetch, nativeApp } from './mobile-server'
 
@@ -25,6 +26,12 @@ export function useGameAccess(origin: string | null) {
         const response = await apiFetch('/api/caro/auth/session', { signal, cache: 'no-store' }, { origin, authenticated: true })
         if (!response.ok) throw new Error('Session check failed')
         const { account } = accountResponseSchema.parse(await response.json() as unknown)
+        if (controller.signal.aborted) return
+        if (account) {
+          // Account email is unique and immutable. A display name can change.
+          const key = JSON.stringify([origin ?? location.origin, account.email.toLowerCase()])
+          await hydrate(key)
+        }
         if (!controller.signal.aborted) setVerified({ origin, access: account ? 'signed-in' : 'signed-out' })
       } catch {
         if (!controller.signal.aborted) setVerified(current => current?.origin === origin && current.access === 'signed-in'

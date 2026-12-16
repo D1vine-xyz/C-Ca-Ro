@@ -35,27 +35,34 @@ const errors: Record<GameError, string> = {
 }
 
 let writes = Promise.resolve()
+let owner: string | undefined
 function persist(): void {
   const { ready, timeline, mode, difficulty, theme, sound, confirmTouch, hintsUsed } = useMatch.getState()
-  if (!ready) return
+  const key = owner
+  if (!ready || !key) return
   const record = timeline.record()
-  writes = writes.then(() => saveMatch({ record, mode, difficulty, theme, sound, confirmTouch, hintsUsed }))
-    .then(() => { if (useMatch.getState().storageError) useMatch.setState({ storageError: false }) })
-    .catch(() => useMatch.setState({ storageError: true }))
+  writes = writes.then(() => saveMatch(key, { record, mode, difficulty, theme, sound, confirmTouch, hintsUsed }))
+    .then(() => { if (key === owner && useMatch.getState().storageError) useMatch.setState({ storageError: false }) })
+    .catch(() => { if (key === owner) useMatch.setState({ storageError: true }) })
 }
 
-export async function hydrate(): Promise<void> {
+export async function hydrate(key: string): Promise<void> {
+  if (owner === key) return
+  owner = key
+  const fresh = new Timeline(defaultConfig, Date.now())
+  useMatch.setState({ ...useMatch.getInitialState(), timeline: fresh, game: fresh.state })
   try {
-    const saved = await loadMatch()
-    if (saved) {
+    await writes
+    const saved = await loadMatch(key)
+    if (saved && key === owner) {
       const { record, ...rest } = saved
       const timeline = Timeline.fromRecord(record)
       useMatch.setState({ ...rest, timeline, game: timeline.state })
     }
   } catch {
-    useMatch.setState({ storageError: true })
+    if (key === owner) useMatch.setState({ storageError: true })
   } finally {
-    useMatch.setState({ ready: true })
+    if (key === owner) useMatch.setState({ ready: true })
   }
 }
 
