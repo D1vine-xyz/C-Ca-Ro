@@ -6,6 +6,8 @@
 
 ## 01. Kết quả chính
 
+**Cập nhật sau khảo sát** — [Tám mục bổ sung và thử tải SQL](online-checklist.md). Phiên bản mới qua 121/121 kiểm thử, typecheck, build PWA và ký APK debug. Mỗi lượt tải qua bốn mức với tối đa 100 socket đã xác nhận 90/90 kết quả trong SQL Server. Giữ nguyên điểm chấm thử và số liệu lịch sử của mốc 117 kiểm thử bên dưới.
+
 Bản khảo sát [cc9f1c6](https://github.com/D1vine-xyz/C-Ca-Ro/commit/cc9f1c6) và bản chạy sau sửa [48a0e46](https://github.com/D1vine-xyz/C-Ca-Ro/commit/48a0e46) dùng cùng monorepo. Astra rà máy chủ và hợp đồng mạng. Sol rà trải nghiệm, lưu cục bộ và nền tảng. Tera rà cách kiểm chứng và câu hỏi bảo vệ. Agent chính tái hiện lỗi, tích hợp, chạy lại và đối chiếu SQL.
 
 **Điểm đáng trình bày nhất** là một nước đi có thể kiểm chứng ở cả hai máy khách và trong cơ sở dữ liệu. Trong ván minh họa, X đặt tại J8. Chrome và Edge cùng thấy năm quân từ F8 đến J8 và đồng hồ 5:15 / 5:12. Truy vấn SQL cho một dòng, lý do `five` và 9 lệnh. Tua về bước 8 thì J8 trống.
@@ -47,7 +49,7 @@ Phân biệt `seqId` của một người trong ván, `position` là độ dài 
 
 ## 05. SQL, Elo và hàng chờ
 
-Ba bảng [users, account_sessions và matches](../backend/apps/game-server/sql/CaroOmni.sql) đáp ứng luồng demo. Khi ghi, [repository](../backend/apps/game-server/src/repository.ts) kiểm tra ID ván trong giao dịch và cập nhật Elo một lần. Xem lịch sử dùng chỉ mục theo người chơi và thứ tự thời điểm kết thúc, UUID làm tiêu chí phụ. [API](../backend/apps/game-server/src/history.ts) chỉ lấy chi tiết JSON khi mở ván, kiểm tra quyền của cả hai ghế.
+Ba bảng chính [users, account_sessions và matches](../backend/apps/game-server/sql/CaroOmni.sql) đáp ứng luồng demo. Khi ghi, [repository](../backend/apps/game-server/src/repository.ts) kiểm tra ID ván trong giao dịch và cập nhật Elo một lần. Xem lịch sử dùng chỉ mục theo người chơi và thứ tự thời điểm kết thúc, UUID làm tiêu chí phụ. [API](../backend/apps/game-server/src/history.ts) chỉ lấy chi tiết JSON khi mở ván, kiểm tra quyền của cả hai ghế.
 
 Xếp hạng dùng Caro Việt Nam, bàn 15 × 15, đồng hồ 5 phút cộng 3 giây mỗi nước. Cửa sổ ghép bắt đầu ±80 Elo, tăng 60 sau mỗi 5 giây, trần ±800. Cả hai bên đều phải phù hợp. Ván riêng và ván hủy giữ nguyên điểm. Kết quả SQL thứ hai trong kiểm thử dùng hai người cùng 1200, sau đầu hàng thành 1216 và 1184.
 
@@ -185,7 +187,7 @@ pnpm mobile:apk
 | 3 ngày, P1 | 1 ngày thử Android ↔ Chrome, 1 ngày diễn tập gián đoạn và thu bằng chứng, 1 ngày tập demo và truy vấn SQL | Hai máy, một UUID, nối lại đúng bước, bảo vệ trong 10 phút | Cần Android hoặc máy thứ hai |
 | 7 ngày, P1 | Thêm 2 ngày tự động hóa E2E và 2 ngày đo tải ván dài với SQL, Redis thật | Chạy lại có báo cáo ACK, tỷ lệ nối lại, SQL và RSS theo thời gian | Môi trường CI cần driver và SQL thử |
 | 14 ngày, P2 | Thêm 4 ngày thử lưu bền vững ván đang chơi, 2 ngày thử dừng máy chủ và lỗi ghi kéo dài, 1 ngày rà triển khai | Dừng và mở lại máy chủ vẫn đối chiếu được ván, đồng hồ, thứ tự và một kết quả | Chốt cách tính thời gian gián đoạn và khôi phục phiên |
-| Sau đó, P3 | Cân nhắc quan hệ bạn bè, thông báo, mùa giải | Chỉ thêm sau khi có nhu cầu và tiêu chí chấp nhận | Tăng chi phí dữ liệu và vận hành |
+| Sau đó, P3 | Cân nhắc thông báo đẩy và mùa giải | Chỉ thêm sau khi có nhu cầu và tiêu chí chấp nhận | Tăng chi phí dữ liệu và vận hành |
 
 ## 14. Trình diễn trong 10 phút
 

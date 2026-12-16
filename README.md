@@ -2,6 +2,7 @@
 
 ## Tài liệu bảo vệ môn Lập trình mạng
 
+- [Tám mục bổ sung, cấu hình khôi phục mật khẩu, phân quyền và kết quả thử tải SQL](docs/online-checklist.md)
 - [Báo cáo chấm thử, kết quả kiểm thử và kế hoạch 3/7/14 ngày](docs/defense.md)
 - [Kiến trúc Client/Server, giao thức, ví dụ JSON, ERD và truy vấn SQL](docs/defense-network.md)
 - [Đối chiếu 42 chức năng và mức độ hoàn thiện](docs/defense-product.md)
@@ -66,7 +67,11 @@ Giữ cửa sổ PowerShell mở và vào [Caro Omni trên máy này](http://127
 
 Chọn **Tài khoản** trên thanh đầu trang để đăng ký bằng email, tên người chơi và mật khẩu từ 8 ký tự hoặc đăng nhập. Sau khi vào bàn, mở ảnh đại diện trên thanh đầu trang để đổi ảnh, sửa tên hoặc đăng xuất. Điểm Elo và kết quả xếp hạng gắn với tài khoản đã đăng nhập.
 
-Trên Windows với SQL Server, ODBC Driver 17 và `sqlcmd`, chạy `pnpm dev:online` hoặc `pnpm dev:web`. Máy chủ dùng Windows Authentication và tự tạo database **CaroOmni** trên instance mặc định cục bộ. Trong SQL Server Management Studio (SSMS), mở `backend/apps/game-server/sql/CaroOmni.sql` rồi nhấn F5 để khởi tạo hoặc kiểm tra lại ba bảng. Tài khoản Windows cần quyền tạo database ở lần đầu. Mật khẩu người chơi được băm bằng scrypt với salt riêng. Phiên đăng nhập dùng cookie HttpOnly bảy ngày và cần HTTPS khi triển khai với NODE_ENV=production.
+Trên Windows với SQL Server, ODBC Driver 17 và `sqlcmd`, chạy `pnpm dev:online` hoặc `pnpm dev:web`. Máy chủ dùng Windows Authentication và tự tạo database **CaroOmni** trên instance mặc định cục bộ. Trong SQL Server Management Studio (SSMS), mở `backend/apps/game-server/sql/CaroOmni.sql` rồi nhấn F5 để khởi tạo hoặc cập nhật sáu bảng. Tài khoản Windows cần quyền tạo database ở lần đầu. Mật khẩu người chơi được băm bằng scrypt với salt riêng. Phiên đăng nhập dùng cookie HttpOnly bảy ngày và cần HTTPS khi triển khai với NODE_ENV=production.
+
+Trong **Tài khoản → Mã khôi phục**, tạo mã dự phòng và lưu ở nơi riêng tư. Chọn **Quên mật khẩu?** trên màn hình đăng nhập để dùng mã. Khi đã cấu hình gửi thư, người chơi cũng có thể nhận mã qua email.
+
+Trong **Chơi online**, mở **Bạn bè** để kết bạn theo tên và mời đấu khi cả hai đang ở sảnh. **Lịch sử đấu** mở biên bản. **Thành tích** cho xem tỉ lệ thắng, chuỗi thắng và thay đổi Elo. Nút **Quản trị** chỉ hiện với tài khoản được [cấp quyền trong SQL Server](docs/online-checklist.md#cấp-quyền-quản-trị-trong-ssms).
 
 ## Monorepo TypeScript · Giai đoạn 1
 

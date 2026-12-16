@@ -2,12 +2,18 @@
 
 ## Thay đổi sau đánh giá
 
+Xem [tám mục bổ sung và hướng dẫn thử](online-checklist.md) để kiểm tra phiên bản mới. Các mục ✗, ◐ và — ở phần khảo sát ban đầu bên dưới phản ánh mốc lịch sử.
+
 Bảng đối chiếu bên dưới ghi lại **hiện trạng ban đầu** và dùng đường dẫn cố định để có thể kiểm tra lại. Khi chuẩn bị demo, dùng cột kết quả cập nhật dưới đây cho các mục đã thay đổi. Ba cấp là khung đánh giá do nhóm đề xuất cho đồ án.
 
 | Mục | Trạng thái trên bản `48a0e46` | Bằng chứng |
 |---|---|---|
 | Đầu hàng, tái đấu | Đã thử xác nhận đầu hàng, từ chối và mời lại, đổi ghế, giữ người xem, mã phòng và luật. Tái đấu chỉ có trong phòng riêng. | [Xử lý phòng](../backend/apps/game-server/src/room.ts) · [Ca Socket.IO](../backend/apps/game-server/test/realtime.test.ts) |
-| Lịch sử, xem lại | Đã thử từ cả hai phía. Có trang 10 ván, tua lệnh, kết quả và biến động Elo. Người thứ ba bị từ chối. Còn thiếu biểu đồ thống kê cá nhân. | [API](../backend/apps/game-server/src/history.ts) · [Giao diện](../frontend/apps/web-client/src/match-history.tsx) · [Ảnh](mobile-qa/history-eight.png) |
+| Lịch sử, xem lại | Đã thử từ cả hai phía. Có trang 10 ván, tua lệnh, kết quả và biến động Elo. Người thứ ba bị từ chối. Đã bổ sung tỉ lệ thắng, tổng thắng/hòa/thua, chuỗi thắng và lọc theo chế độ hoặc thời gian. | [API](../backend/apps/game-server/src/history.ts) · [Giao diện](../frontend/apps/web-client/src/match-history.tsx) · [Ảnh](mobile-qa/history-eight.png) |
+| Bạn bè và mời đấu | Đã thử hai chiều, quan hệ bền vững, trạng thái sảnh và mời đấu riêng có hạn. | [API và sự kiện](../backend/apps/game-server/src/friends.ts) |
+| Khôi phục mật khẩu | Đã thử mã dự phòng một lần và phiên bị thu hồi. Thư gửi qua dịch vụ mô phỏng trong kiểm thử. | [Tài khoản](../backend/apps/game-server/src/accounts.ts) |
+| Quản trị | Đã thử phân quyền, tìm tài khoản, ngắt phiên và nhật ký SQL. | [Quản trị](../backend/apps/game-server/src/admin.ts) |
+| Thử tải SQL | 10 đến 100 socket, 90 kết quả qua bốn mức trong mỗi lượt. | [Kịch bản và số đo](online-checklist.md#thử-tải-lặp-lại) |
 | Lưu cục bộ | Tách theo tài khoản và máy chủ. Kiểm soát ghi đồng thời, phục hồi cả phần lịch sử sau con trỏ. | [Kho lưu](../frontend/apps/web-client/src/storage.ts) · [Quản lý ván](../frontend/apps/web-client/src/model.ts) |
 | Mạng và đồng hồ | Đã thử mất ACK kèm snapshot, nối lại, đồng hồ đứng khi rớt mạng, quá hạn 60 giây mô phỏng. Bấm số ms để xem giao thức và số liệu của sảnh. Chưa có cảnh báo vận hành dài hạn. | [Kết nối](../frontend/apps/web-client/src/online-connection.ts) · [Giao thức](defense-network.md) |
 | AI và bố cục | 5 mức đáp được khi tắt mạng sau khi vào bàn qua HTTP LAN. Thử bảng ngang 667 × 375 và sảnh 6 ngôn ngữ. | [Đóng gói](../frontend/apps/web-client/vite.config.ts) · [Bố cục](../frontend/apps/web-client/src/play-layout.css) |
