@@ -6,7 +6,7 @@ import { aiResponseSchema } from '@caro/ai-engine/protocol'
 import type { AiRequest } from '@caro/ai-engine/protocol'
 import { runAiInWorker } from '@caro/ai-engine/worker-client'
 import { nativeApp } from './mobile-server'
-import BundledWorker from './caro-ai.worker.ts?worker&inline'
+import CaroWorker from './caro-ai.worker.ts?worker'
 
 export const useCuda = document.documentElement.dataset.caroCompute === 'cuda'
 
@@ -42,12 +42,7 @@ export async function runSearch(record: GameRecord, difficulty: Difficulty, sign
       signal.removeEventListener('abort', cancel)
     }
   }
-  // Plain HTTP on a LAN has no service worker. Include the worker in the loaded web bundle.
-  // Capacitor packages its own worker file and can load it without a network.
-  const worker = import.meta.env.MODE === 'production'
-    ? new BundledWorker()
-    : new Worker(new URL('./caro-ai.worker.ts', import.meta.url), { type: 'module' })
-  return runAiInWorker(worker, request, signal)
+  return runAiInWorker(new CaroWorker(), request, signal)
 }
 
 export async function neuralAction(game: GameState, record: GameRecord, difficulty: Difficulty, signal: AbortSignal) {
