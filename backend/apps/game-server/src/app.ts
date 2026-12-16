@@ -118,6 +118,9 @@ export async function gameServer(options: Options) {
       allowed -= 1
       return allowed >= 0
     }
+    socket.on('caro:ping', ack => {
+      if (typeof ack === 'function' && allowEvent()) ack(lobby.stats())
+    })
     socket.on('caro:resync', ack => {
       if (typeof ack !== 'function' || !allowEvent()) return
       link.resync()

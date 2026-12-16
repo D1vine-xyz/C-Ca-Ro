@@ -14,7 +14,7 @@ import { PostgameReview, suggestedMove } from './postgame-review'
 import type { ReviewStart } from './postgame-review'
 import { BoardCanvas } from './board-canvas'
 import { useMatch } from './model'
-import { SettingsDialog, ruleLabels } from './dialogs'
+import { Dialog, SettingsDialog, ruleLabels } from './dialogs'
 import { useOnline } from './online-connection'
 import { playStone, unlockAudio } from './audio'
 import { apiFetch, nativeApp, useServerOrigin } from './mobile-server'
@@ -361,7 +361,8 @@ export default function OnlineApp({ exit, invitation, openInvitation, onSessionE
   const theme = useMatch((model) => model.theme)
   const ready = useMatch((model) => model.ready)
   const [settings, setSettings] = useState(false)
-  const { state, status, notice, send, tell, busy, retry } = useOnline(origin, onSessionExpired)
+  const [showNetwork, setShowNetwork] = useState(false)
+  const { state, status, stats, notice, send, tell, busy, retry } = useOnline(origin, onSessionExpired)
   const online = status === 'connected'
   const room = state?.sync.room ?? null
   const game = state?.game ?? null
@@ -379,8 +380,26 @@ export default function OnlineApp({ exit, invitation, openInvitation, onSessionE
     <PlayNav online switchScreen={goOffline} settings={ready ? () => setSettings(true) : undefined}
       account={(!nativeApp || (!!origin && accounts !== false)) && !lan && !room && !state?.sync.queued}>
       {lan && <span className="connection-status">{t("Wi-Fi nội bộ")}</span>}
-      {(!nativeApp || origin) && <span className="connection-status" data-connected={online} role="status">{name}</span>}
+      {(!nativeApp || origin) && <button type="button" className="connection-status" data-connected={online}
+        aria-label={t("Thông tin kết nối")} title={t("Thông tin kết nối")} onClick={() => setShowNetwork(true)}>
+        <svg width="16" height="16" viewBox="0 0 16 16" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+          <path d="M2 14v-3m4 3V8m4 6V5m4 9V2" />
+        </svg>
+        {stats ? stats.rtt + ' ms' : name}
+      </button>}
     </PlayNav>
+    {showNetwork && <Dialog name={t("Thông tin kết nối")} close={() => setShowNetwork(false)}>
+      <p role="status">{name}</p>
+      <dl className="network-details">
+        <dt>{t("Giao thức")}</dt><dd>{stats?.transport ?? '—'}</dd>
+        <dt>{t("Độ trễ khứ hồi")}</dt><dd>{stats ? stats.rtt + ' ms' : '—'}</dd>
+        <dt>{t("Tài khoản trực tuyến")}</dt><dd>{stats?.players ?? '—'}</dd>
+        <dt>{t("Ván đang diễn ra")}</dt><dd>{stats?.matches ?? '—'}</dd>
+        <dt>{t("Đang chờ ghép trận")}</dt><dd>{stats?.queued ?? '—'}</dd>
+        {room && <><dt>{t("Phiên bản bàn cờ")}</dt><dd>{room.revision}</dd>
+          {room.role !== 'spectator' && <><dt>{t("Lệnh đã xác nhận")}</dt><dd>{room.seq}</dd></>}</>}
+      </dl>
+    </Dialog>}
     {settings && <SettingsDialog close={() => setSettings(false)} allowServerChange={!room && !state?.sync.queued} />}
     {nativeApp && !origin && <div className="online-notice"><ServerSettings /></div>}
     {notice && <p className="notice online-notice" role="alert">{t(notice)}</p>}

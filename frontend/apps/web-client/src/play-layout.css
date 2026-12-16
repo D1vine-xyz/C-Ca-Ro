@@ -30,7 +30,11 @@
 .play-nav svg { flex-shrink: 0; }
 .play-nav [aria-current="page"], .play-nav button:hover:enabled { background: #303030; color: #fff; }
 .play-nav :focus-visible { outline-color: #fff; }
-.play-nav .connection-status { color: #ddd; padding: 3px 8px; }
+.play-nav .connection-status { color: #ddd; padding: 3px 8px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.network-details { display: grid; grid-template-columns: minmax(0, 1fr) auto; margin: 14px 0 0; }
+.network-details :is(dt, dd) { padding-block: 10px; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.network-details dt { color: var(--dim); padding-inline-end: 8px; }
+.network-details dd { margin: 0; text-align: end; font-variant-numeric: tabular-nums; font-weight: 650; }
 .play-shell .game-layout {
   width: min(100%, calc(min(76dvh, 760px) + 344px)); grid-template-columns: minmax(0, 1fr) minmax(235px, 304px);
   gap: clamp(16px, 2.5vw, 40px); margin-block-start: clamp(20px, 5dvh, 52px);

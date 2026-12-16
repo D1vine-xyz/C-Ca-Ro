@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { io } from 'socket.io-client'
 import type { Socket } from 'socket.io-client'
 import { replay } from '@caro/game-core'
-import { leaderboardSchema, onlineSyncSchema } from '@caro/shared-types/online'
+import { leaderboardSchema, networkStatsSchema, onlineSyncSchema } from '@caro/shared-types/online'
 import type { Guest, OnlineCommand, OnlineConfig, OnlineSync, ToClientEvents, ToServerEvents } from '@caro/shared-types/online'
 import { tokenDigest } from '../src/accounts.js'
 import { gameServer } from '../src/app.js'
@@ -365,6 +365,21 @@ describe('real-time server', () => {
     const board = leaderboardSchema.parse((await app.inject({ url: '/api/caro/leaderboard' })).json())
     expect(board.map((guest) => guest.eloRating)).toEqual([1216, 1184])
     expect(board[0]?.id).toBe(winner.profile.id)
+  })
+
+  it('reports aggregate counts without counting multiple tabs as players', async () => {
+    const { client } = await host()
+    const [a, b] = await Promise.all([client(), client()])
+    await client(a.ticket)
+    const stats = async () => networkStatsSchema.parse(await a.socket.timeout(3000).emitWithAck('caro:ping'))
+    await a.send({ type: 'queue', enabled: true })
+    expect(await stats()).toEqual({ players: 2, matches: 0, queued: 1 })
+    await b.send({ type: 'queue', enabled: true })
+    await a.wait(s => s.room?.status === 'playing')
+    expect(await stats()).toEqual({ players: 2, matches: 1, queued: 0 })
+    b.socket.disconnect()
+    await a.wait(s => s.room?.status === 'paused')
+    expect(await stats()).toEqual({ players: 1, matches: 1, queued: 0 })
   })
 
   it('refreshes the requesting socket on foreground while retaining its queue entry', async () => {

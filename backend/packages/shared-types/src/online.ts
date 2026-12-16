@@ -88,6 +88,10 @@ export const onlineAckSchema = z.discriminatedUnion('ok', [
   z.strictObject({ ok: z.literal(true) }),
   z.strictObject({ ok: z.literal(false), error: z.string().max(80) }),
 ])
+export const networkStatsSchema = z.strictObject({
+  players: z.int().nonnegative(), matches: z.int().nonnegative(), queued: z.int().nonnegative(),
+})
+export type NetworkStats = z.infer<typeof networkStatsSchema>
 export const leaderboardSchema = z.array(guestSchema).max(20)
 
 export type Guest = z.infer<typeof guestSchema>
@@ -106,5 +110,6 @@ export interface ToClientEvents {
 }
 export interface ToServerEvents {
   'caro:command': (input: unknown, ack: (response: OnlineAck) => void) => void
+  'caro:ping': (ack: (response: NetworkStats) => void) => void
   'caro:resync': (ack: () => void) => void
 }

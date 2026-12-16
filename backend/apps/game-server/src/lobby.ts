@@ -45,6 +45,14 @@ export class Lobby {
 
   constructor(private readonly repository: Repository, private readonly index: QueueIndex, private readonly clock: () => number) {}
 
+  stats() {
+    let players = 0
+    let matches = 0
+    for (const client of this.#clients.values()) if (client.links.size) players++
+    for (const room of this.#rooms.values()) if (room.status === 'playing' || room.status === 'paused') matches++
+    return { players, matches, queued: this.#queue.size }
+  }
+
   attach(profile: Guest, send: Send) {
     const id = profile.id
     const state: Player = this.#clients.get(id) ?? { profile, room: null, links: new Set(), busy: false }

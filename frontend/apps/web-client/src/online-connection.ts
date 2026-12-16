@@ -4,8 +4,8 @@ import { io } from 'socket.io-client'
 import type { ManagerOptions, Socket, SocketOptions } from 'socket.io-client'
 import { applyCommand, replay } from '@caro/game-core'
 import type { GameState } from '@caro/game-core'
-import { onlineAckSchema, onlineSyncSchema } from '@caro/shared-types/online'
-import type { OnlineCommand, OnlineSync, RoomSnapshot, ToClientEvents, ToServerEvents } from '@caro/shared-types/online'
+import { networkStatsSchema, onlineAckSchema, onlineSyncSchema } from '@caro/shared-types/online'
+import type { NetworkStats, OnlineCommand, OnlineSync, RoomSnapshot, ToClientEvents, ToServerEvents } from '@caro/shared-types/online'
 import { loadIdentity, nativeApp } from './mobile-server'
 
 type Link = Socket<ToClientEvents, ToServerEvents>
@@ -51,6 +51,7 @@ export function useOnline(origin: string | null, onSessionExpired: () => void) {
   const [status, setStatus] = useState<Status>('connecting')
   const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
+  const [stats, setStats] = useState<(NetworkStats & { rtt: number; transport: string }) | null>(null)
   const [retry, setRetry] = useState(0)
   const snapshot = useRef<State | null>(null)
   const link = useRef<Link | null>(null)
@@ -198,6 +199,30 @@ export function useOnline(origin: string | null, onSessionExpired: () => void) {
     }
   }, [origin, retry, onSessionExpired])
 
+  useEffect(() => {
+    setStats(null)
+    const socket = link.current
+    if (status !== 'connected' || !socket) return
+    let stopped = false
+    async function measure(current: Link): Promise<void> {
+      if (!current.connected || document.hidden) return
+      const start = performance.now()
+      try {
+        const result = networkStatsSchema.parse(await current.timeout(timeout).emitWithAck('caro:ping'))
+        if (!stopped && current.connected) {
+          const transport = current.io.engine.transport.name === 'websocket' ? 'WebSocket' : 'HTTP long polling'
+          setStats({ ...result, transport, rtt: Math.round(performance.now() - start) })
+        }
+      } catch { if (!stopped) setStats(null) }
+    }
+    void measure(socket)
+    const timer = window.setInterval(() => void measure(socket), 5000)
+    return () => {
+      stopped = true
+      window.clearInterval(timer)
+    }
+  }, [status, origin, retry])
+
   async function send(command: OnlineCommand): Promise<boolean> {
     const socket = link.current
     if (!socket?.connected || !synchronized.current || pending.current) return false
@@ -221,5 +246,5 @@ export function useOnline(origin: string | null, onSessionExpired: () => void) {
     }
   }
 
-  return { state, status, busy, notice, send, tell: setNotice, retry: () => setRetry((value) => value + 1) }
+  return { state, status, stats: status === 'connected' ? stats : null, busy, notice, send, tell: setNotice, retry: () => setRetry((value) => value + 1) }
 }
