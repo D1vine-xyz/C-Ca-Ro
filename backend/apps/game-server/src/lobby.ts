@@ -279,8 +279,14 @@ export class Lobby {
     if (this.#matching || this.#queue.size < 2 || this.#rooms.size >= 500) return
     this.#matching = true
     try {
-      const ids = await this.index.snapshot()
-      const byRating = ids.flatMap((id) => {
+      const ids = new Set(await this.index.snapshot())
+      // Rebuild lost index entries (e.g. Redis eviction) from this lobby's live queue.
+      const missing = [...this.#queue].filter(([id]) => !ids.has(id))
+      await Promise.all(missing.map(async ([id, entry]) => {
+        await this.index.add(id, entry.rating)
+        if (this.#queue.get(id) === entry) ids.add(id)
+      }))
+      const byRating = [...ids].flatMap((id) => {
         const entry = this.#queue.get(id)
         return entry ? [entry] : []
       }).sort((a, b) => a.rating - b.rating)

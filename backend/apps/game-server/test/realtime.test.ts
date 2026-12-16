@@ -357,7 +357,7 @@ describe('real-time server', () => {
     }
   })
 
-  it('expands the Elo search window after five seconds', async () => {
+  it('restores evicted queue entries without resetting the five-second Elo window', async () => {
     const repo = memoryRepository()
     const index = await openQueue(undefined)
     let snapshots = 0
@@ -378,8 +378,11 @@ describe('real-time server', () => {
     const second = await make(1330)
     await lobby.match()
     expect(first.at(-1)?.queued).toBe(true)
+    const id = first.at(-1)!.profile.id
+    await index.remove(id)
     at += 4999
     await lobby.match()
+    expect(await index.snapshot()).toContain(id)
     expect(second.at(-1)?.room).toBeNull()
     at += 1
     await lobby.match()
