@@ -260,6 +260,21 @@ describe('real-time server', () => {
     const final = (await b.wait(s => s.room?.status === 'finished')).room!
     expect(final.result).toEqual({ reason: 'resign', winner: 'second' })
     expect(final.chat).toEqual([])
+    expect(await a.send({ type: 'leave', roomId: next.roomId })).toEqual({ ok: true })
+    await b.wait(s => s.room?.players.first.connected === false)
+    expect(await a.send({ type: 'join', code: next.code, password: '', role: 'spectator' }))
+      .toMatchObject({ error: 'room-full' })
+  })
+
+  it('publishes profile changes to opponents while another tab stays open', async () => {
+    const { client } = await host()
+    const [a, b] = await Promise.all([client(), client()])
+    await a.send({ type: 'create', config, password: '', spectators: true })
+    const room = (await a.wait(s => !!s.room)).room!
+    await b.send({ type: 'join', code: room.code, password: '', role: 'player' })
+    sessions.set(tokenDigest(a.ticket), { ...room.players.first.profile, username: 'Renamed' })
+    await client(a.ticket)
+    await b.wait(s => s.room?.players.first.profile.username === 'Renamed')
   })
 
   it('matches equal ratings, settles Elo once and exposes a leaderboard', async () => {

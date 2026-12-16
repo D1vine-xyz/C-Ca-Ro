@@ -88,7 +88,8 @@ export class OnlineRoom {
   }
 
   join(guest: Guest, role: 'player' | 'spectator', at: number): OnlineAck {
-    if (this.role(guest.id)) return ok
+    // Lobby handles duplicate joins. A former player must not re-enter as a spectator with chat privileges.
+    if (this.role(guest.id)) return rejected('room-full')
     if (role === 'spectator') {
       if (!this.allowSpectators) return rejected('spectators-disabled')
       if (this.spectators.size >= 64) return rejected('spectators-full')
@@ -232,6 +233,8 @@ export class OnlineRoom {
     } else if (role && (this.status === 'playing' || this.status === 'paused')) {
       this.advance(at)
       if (!this.#result) this.finish({ winner: opposite(role), reason: 'resign' }, at)
+    } else if (role && this.status === 'finished') {
+      this.transport(id, false, at)
     }
   }
 

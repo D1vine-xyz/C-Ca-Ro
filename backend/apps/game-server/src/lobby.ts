@@ -48,13 +48,14 @@ export class Lobby {
   attach(profile: Guest, send: Send) {
     const id = profile.id
     const state: Player = this.#clients.get(id) ?? { profile, room: null, links: new Set(), busy: false }
-    if (state.profile.username !== profile.username) {
+    const renamed = state.profile.username !== profile.username
+    if (renamed) {
       state.profile = profile
       state.room?.refresh(profile)
     }
     this.#clients.set(id, state)
     state.links.add(send)
-    if (state.room && state.links.size === 1 && state.room.transport(id, true, this.clock())) {
+    if (state.room && ((state.links.size === 1 && state.room.transport(id, true, this.clock())) || renamed)) {
       this.publish(state.room)
     } else this.sync(state, send)
 
