@@ -101,11 +101,12 @@ Với `caro:command`, gửi **một đối tượng** và chờ ACK. Các dòng 
 {"type":"create","config":{"board":{"kind":"fixed","size":15},"rules":{"kind":"standard"},"clock":{"kind":"fischer","initialMs":300000,"incrementMs":3000}},"password":"","spectators":true}
 {"type":"join","code":"ABCD23","password":"","role":"player"}
 {"type":"move","roomId":"6d594ae7-5bd6-4f3c-8d31-d9a70c5a54b7","seqId":1,"position":0,"intent":{"type":"place","row":7,"col":7}}
-{"type":"chat","message":{"kind":"text","text":"Chào bạn!"}}
+{"type":"chat","roomId":"6d594ae7-5bd6-4f3c-8d31-d9a70c5a54b7","message":{"kind":"text","text":"Chào bạn!"}}
+{"type":"leave","roomId":"6d594ae7-5bd6-4f3c-8d31-d9a70c5a54b7"}
 {"type":"move","roomId":"6d594ae7-5bd6-4f3c-8d31-d9a70c5a54b7","seqId":2,"position":2,"intent":{"type":"resign"}}
 ```
 
-ACK thành công có dạng `{"ok":true}`. Máy chủ có thể trả `{"ok":false,"error":"wrong-turn"}`, `occupied`, `out-of-bounds`, `stale-position` hoặc `sequence-gap`. Tin chat riêng giữa hai người chơi có giới hạn một tin mỗi giây. ACK xác nhận xử lý lệnh. Sự kiện `caro:sync` mang trạng thái để hiển thị. Ví dụ sau là snapshot ở sảnh trước khi vào phòng.
+ACK thành công có dạng `{"ok":true}`. Máy chủ có thể trả `{"ok":false,"error":"wrong-turn"}`, `occupied`, `out-of-bounds`, `stale-position` hoặc `sequence-gap`. Gửi `roomId` cho cả `chat` và `leave`. Khi ván đang chạy hoặc tạm dừng, người chơi phải xác nhận `resign` rồi mới rời phòng. Tin chat riêng giữa hai người chơi có giới hạn một tin mỗi giây. ACK xác nhận xử lý lệnh. Sự kiện `caro:sync` mang trạng thái để hiển thị. Ví dụ sau là snapshot ở sảnh trước khi vào phòng.
 
 ```json
 {"profile":{"id":"79b6f409-6af5-40db-b8ff-451bdd2a9306","username":"Minh","eloRating":1200,"wins":0,"losses":0,"draws":0},"queued":false,"room":null}

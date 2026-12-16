@@ -54,14 +54,14 @@ const chatPayload = z.discriminatedUnion('kind', [
 export const onlineCommandSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('create'), config: onlineConfigSchema, password, spectators: z.boolean() }),
   z.strictObject({ type: z.literal('join'), code: roomCodeSchema, password, role: z.enum(['player', 'spectator']) }),
-  z.strictObject({ type: z.literal('leave') }),
+  z.strictObject({ type: z.literal('leave'), roomId: z.uuid() }),
   z.strictObject({ type: z.literal('queue'), enabled: z.boolean() }),
   z.strictObject({
     type: z.literal('move'), seqId: z.int().positive(), roomId: z.uuid(),
     position: z.int().nonnegative().optional(), intent: gameIntent,
   }),
   z.strictObject({ type: z.literal('guess'), roomId: z.uuid(), position: z.int().nonnegative(), cell }),
-  z.strictObject({ type: z.literal('chat'), message: chatPayload }),
+  z.strictObject({ type: z.literal('chat'), roomId: z.uuid(), message: chatPayload }),
 ])
 
 export const statusSchema = z.enum(['waiting', 'playing', 'paused', 'finished'])

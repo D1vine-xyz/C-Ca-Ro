@@ -192,6 +192,11 @@ export class Lobby {
         return joined
       }
       case 'leave':
+        if (!room || room.id !== command.roomId) return rejected('not-in-room')
+        if (room.role(profile.id) !== 'spectator' && (room.status === 'playing' || room.status === 'paused')) {
+          this.sync(state)
+          return rejected('resign-required')
+        }
         this.leave(state)
         return ok
       case 'queue': {
@@ -236,7 +241,7 @@ export class Lobby {
         return result
       }
       case 'chat': {
-        if (!room) return rejected('not-in-room')
+        if (!room || room.id !== command.roomId) return rejected('not-in-room')
         const result = room.chat(profile, command.message, this.clock())
         if (result.ok) this.publish(room)
         return result

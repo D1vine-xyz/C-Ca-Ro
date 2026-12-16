@@ -148,7 +148,7 @@ describe('real-time server', () => {
     expect(await first.send({ type: 'create', config, password: 'friends', spectators: true })).toEqual({ ok: true })
     const waiting = (await first.wait((state) => state.room?.status === 'waiting')).room!
     const code = waiting.code
-    const greeting = { type: 'chat', message: { kind: 'text', text: 'Chào bạn!' } } as const
+    const greeting = { type: 'chat', roomId: waiting.roomId, message: { kind: 'text', text: 'Chào bạn!' } } as const
     expect(await first.send(greeting)).toMatchObject({ error: 'waiting' })
     expect(await second.send({ type: 'join', code, password: 'wrong', role: 'player' })).toMatchObject({ error: 'bad-password' })
     expect(await second.send({ type: 'join', code, password: 'friends', role: 'player' })).toEqual({ ok: true })
@@ -164,14 +164,14 @@ describe('real-time server', () => {
     expect(seen.record.commands[0]).toMatchObject({ actor: 'first', row: 7, col: 7 })
     expect(seen.spectators).toBe(1)
     expect(await watcher.send(greeting)).toMatchObject({ error: 'spectator' })
-    expect(await first.send({ type: 'chat', message: { kind: 'text', text: 'chào, fuck' } })).toEqual({ ok: true })
-    expect(await first.send({ type: 'chat', message: { kind: 'emote', emote: 'wave' } })).toMatchObject({ error: 'chat-rate' })
+    expect(await first.send({ type: 'chat', roomId: waiting.roomId, message: { kind: 'text', text: 'chào, fuck' } })).toEqual({ ok: true })
+    expect(await first.send({ type: 'chat', roomId: waiting.roomId, message: { kind: 'emote', emote: 'wave' } })).toMatchObject({ error: 'chat-rate' })
     await second.wait((state) => state.room?.chat[0]?.message.kind === 'text' && state.room.chat[0].message.text === 'chào, ***')
     elapse(1000)
-    expect(await first.send({ type: 'chat', message: { kind: 'emote', emote: 'wave' } })).toEqual({ ok: true })
+    expect(await first.send({ type: 'chat', roomId: waiting.roomId, message: { kind: 'emote', emote: 'wave' } })).toEqual({ ok: true })
     elapse(1000)
     const text = Array.from({ length: 66 }, () => 'đụ').join(' ')
-    expect(await first.send({ type: 'chat', message: { kind: 'text', text } })).toEqual({ ok: true })
+    expect(await first.send({ type: 'chat', roomId: waiting.roomId, message: { kind: 'text', text } })).toEqual({ ok: true })
     const filtered = (await second.wait((state) => state.room?.chat.length === 3)).room!.chat[2]!.message
     expect(filtered).toEqual({ kind: 'text', text: Array.from({ length: 50 }, () => '***').join(' ') })
     expect(await second.send(greeting)).toEqual({ ok: true })
@@ -238,6 +238,28 @@ describe('real-time server', () => {
     expect(done.result).toEqual({ winner: 'second', reason: 'disconnect' })
     const tooLate = await client(first.ticket)
     expect((await tooLate.wait(() => true)).room?.result).toEqual(done.result)
+  })
+
+  it('ignores stale messages and never treats leaving a waiting room as a resignation', async () => {
+    const { client } = await host()
+    const [a, b] = await Promise.all([client(), client()])
+    const otherTab = await client(a.ticket)
+    const create = { type: 'create', config, password: '', spectators: true } as const
+    await a.send(create)
+    const old = (await a.wait(s => !!s.room)).room!
+    expect(await a.send({ type: 'leave', roomId: old.roomId })).toEqual({ ok: true })
+    await a.send(create)
+    const next = (await a.wait(s => !!s.room && s.room.roomId !== old.roomId)).room!
+    await b.send({ type: 'join', code: next.code, password: '', role: 'player' })
+    await otherTab.wait(s => s.room?.status === 'playing')
+    expect(await otherTab.send({ type: 'leave', roomId: old.roomId })).toMatchObject({ error: 'not-in-room' })
+    expect(await otherTab.send({ type: 'chat', roomId: old.roomId, message: { kind: 'text', text: 'old' } }))
+      .toMatchObject({ error: 'not-in-room' })
+    expect(await otherTab.send({ type: 'leave', roomId: next.roomId })).toMatchObject({ error: 'resign-required' })
+    expect(await a.send({ type: 'move', roomId: next.roomId, seqId: 1, intent: { type: 'resign' } })).toEqual({ ok: true })
+    const final = (await b.wait(s => s.room?.status === 'finished')).room!
+    expect(final.result).toEqual({ reason: 'resign', winner: 'second' })
+    expect(final.chat).toEqual([])
   })
 
   it('matches equal ratings, settles Elo once and exposes a leaderboard', async () => {

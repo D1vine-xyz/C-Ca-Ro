@@ -228,7 +228,7 @@ function Chat({ room, opponent, disabled, send }: { room: RoomSnapshot; opponent
     event.preventDefault()
     if (disabled || !text.trim()) return
     const message: ChatInput = { kind: 'text', text: text.trim() }
-    void send({ type: 'chat', message }).then((ok) => { if (ok) setText(draft => draft === text ? '' : draft) })
+    void send({ type: 'chat', roomId: room.roomId, message }).then((ok) => { if (ok) setText(draft => draft === text ? '' : draft) })
   }
   return <section id="match-chat" className="history-box online-chat" tabIndex={-1} aria-label={t("Chat riêng")}>
     <h2>{t('Chat với {name}', { name: opponent.username })}</h2>
@@ -246,7 +246,7 @@ function Chat({ room, opponent, disabled, send }: { room: RoomSnapshot; opponent
     </form>
     <div className="chat-emotes">{Object.entries(emotes).map(([key, label]) =>
       <button type="button" key={key} disabled={disabled} onClick={() => void send({
-        type: 'chat', message: { kind: 'emote', emote: key as keyof typeof emotes },
+        type: 'chat', roomId: room.roomId, message: { kind: 'emote', emote: key as keyof typeof emotes },
       })}>{t(label)}</button>)}</div>
   </section>
 }
@@ -286,10 +286,13 @@ function MatchView({ room, game, received, connected, busy, send, tell, lan, inv
       if (ok && intent.type === 'place' && sound) playStone(theme === 'goban')
     })
   }
+  const canResign = room.role !== 'spectator' && (room.status === 'playing' || room.status === 'paused')
   function leave(): void {
-    if (room.role !== 'spectator' && (room.status === 'playing' || room.status === 'paused')
-        && !window.confirm(t("Rời phòng lúc này sẽ xử thua. Rời phòng?"))) return
-    void send({ type: 'leave' })
+    if (canResign) {
+      if (window.confirm(t('Bạn muốn đầu hàng ván này?'))) move({ type: 'resign' })
+      return
+    }
+    void send({ type: 'leave', roomId: room.roomId })
   }
 
   return <div className="game-layout online-match">
@@ -338,7 +341,7 @@ function MatchView({ room, game, received, connected, busy, send, tell, lan, inv
           {room.result && <button type="button" onClick={() => setRecap(true)}>{t("Bản tin sau trận")}</button>}
           {room.result && game.moves.length > 0 && <button type="button" onClick={() => setReview({record:room.record,
             initialMove:suggestedMove(game, room.role === 'spectator' ? undefined : room.role)})}>{t("Nếu đi ô khác thì sao?")}</button>}
-          <button type="button" onClick={leave} disabled={!connected || busy}>{t("Rời phòng")}</button>
+          <button type="button" onClick={leave} disabled={!connected || busy}>{canResign ? t("Đầu hàng") : t("Rời phòng")}</button>
         </div>
       </div>
       {share && <ChallengeShare record={share} close={() => setShare(null)} />}

@@ -1,6 +1,10 @@
 import type { Translations } from './types'
 
 export const online = {
+  "Đầu hàng": ["Resign","投了","Abandonner","Aufgeben","认输"],
+  "Bạn muốn đầu hàng ván này?": ["Resign this game?","この対局を投了しますか？","Abandonner cette partie ?","Diese Partie aufgeben?","确定认输吗？"],
+  "Bạn đã chuyển phòng.": ["You switched rooms.","ルームが変わりました。","Vous avez changé de salon.","Du hast den Raum gewechselt.","你已切换房间。"],
+  "Ván đã bắt đầu. Hãy xác nhận đầu hàng nếu muốn rời phòng.": ["The game has started. Confirm resignation to leave.","対局開始後に退出するには投了してください。","La partie a commencé. Confirmez l’abandon pour quitter.","Die Partie läuft. Zum Verlassen die Aufgabe bestätigen.","对局已开始，请确认认输后离开。"],
   "Mở trong ứng dụng Caro": ["Open in the Caro app","Caro アプリで開く","Ouvrir dans l’application Caro","In der Caro-App öffnen","在 Caro 应用中打开"],
   "Mở liên kết mời": ["Open invitation link","招待リンクを開く","Ouvrir le lien d’invitation","Einladungslink öffnen","打开邀请链接"],
   "Đổi máy chủ để mở lời mời?": ["Switch servers to open the invite?","サーバーを切り替えて招待を開きますか？","Changer de serveur pour ouvrir l’invitation ?","Server wechseln, um die Einladung zu öffnen?","切换服务器以打开邀请？"],
