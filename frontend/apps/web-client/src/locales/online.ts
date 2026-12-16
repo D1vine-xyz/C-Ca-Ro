@@ -112,6 +112,7 @@ export const online = {
   "Phòng này không mở cho khán giả.": ["Spectators are disabled.","このルームは観戦できません。","Ce salon n’accepte pas de spectateurs.","Zuschauer sind in diesem Raum deaktiviert.","此房间不允许观战。"],
   "Đã đủ khán giả.": ["All spectator places are taken.","観戦席が満席です。","Les places de spectateurs sont prises.","Alle Zuschauerplätze sind belegt.","观战人数已满。"],
   "Hãy rời phòng hiện tại trước.": ["Leave your current room first.","先に現在のルームを退出してください。","Quittez d’abord votre salon actuel.","Verlasse zuerst deinen aktuellen Raum.","请先离开当前房间。"],
+  "Đang lưu điểm ván trước. Hãy thử lại sau vài giây.": ["Saving your last rating. Try again in a few seconds.","前の対局のレートを保存中です。数秒後にお試しください。","Enregistrement du classement en cours. Réessayez dans quelques secondes.","Deine Wertung wird gespeichert. Versuche es in einigen Sekunden erneut.","正在保存上局积分，请稍后再试。"],
   "Hàng đợi đang gián đoạn.": ["Matchmaking is unavailable.","マッチングを利用できません。","La recherche de partie est indisponible.","Die Spielersuche ist nicht verfügbar.","暂时无法匹配。"],
   "Chưa đến lượt bạn.": ["It is not your turn yet.","まだあなたの手番ではありません。","Ce n’est pas encore votre tour.","Du bist noch nicht am Zug.","还没轮到你。"],
   "Đã đồng bộ lại. Hãy thử lại nước đi.": ["Board synced. Try the move again.","盤面を同期しました。もう一度打ってください。","Plateau synchronisé. Rejouez le coup.","Brett synchronisiert. Wiederhole den Zug.","棋盘已同步，请重新落子。"],

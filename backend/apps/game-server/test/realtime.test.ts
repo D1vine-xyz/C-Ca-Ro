@@ -317,6 +317,46 @@ describe('real-time server', () => {
     await second.wait((state) => state.room?.record.commands.length === 2)
   })
 
+  it.each(['sweep', 'shutdown'])('blocks stale Elo and retries on %s after a failed write', async (retry) => {
+    const repo = memoryRepository()
+    const queue = await openQueue(undefined)
+    const finish = vi.spyOn(repo, 'finish').mockRejectedValueOnce(new Error('temporary outage'))
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    let at = 100
+    const lobby = new Lobby(repo, queue, () => at)
+    const attach = async (username: string) => {
+      const profile = { id: randomUUID(), username, eloRating: 1200, wins: 0, losses: 0, draws: 0 }
+      await repo.create(profile, profile.id)
+      const messages: OnlineSync[] = []
+      const player = lobby.attach(profile, message => messages.push(message))
+      await player.perform({ type: 'queue', enabled: true })
+      return { player, messages }
+    }
+    try {
+      const a = await attach('First')
+      await attach('Second')
+      await lobby.match()
+      const roomId = a.messages.at(-1)!.room!.roomId
+      await a.player.perform({ type: 'move', roomId, seqId: 1, intent: { type: 'resign' } })
+      await a.player.perform({ type: 'leave', roomId })
+      const queueAgain = () => a.player.perform({ type: 'queue', enabled: true })
+      expect(await queueAgain()).toMatchObject({ error: 'rating-pending' })
+      expect(finish).toHaveBeenCalledTimes(1)
+      if (retry === 'sweep') {
+        at += 5000
+        lobby.sweep(at)
+        expect(await queueAgain()).toEqual({ ok: true })
+      }
+      await lobby.close()
+      expect(finish).toHaveBeenCalledTimes(2)
+      expect(a.messages.at(-1)!.profile).toMatchObject({ eloRating: 1184, losses: 1 })
+      expect(log).toHaveBeenCalledTimes(1)
+    } finally {
+      log.mockRestore()
+      await queue.close()
+    }
+  })
+
   it('expands the Elo search window after five seconds', async () => {
     const repo = memoryRepository()
     const index = await openQueue(undefined)

@@ -39,6 +39,7 @@ export class Lobby {
   readonly #queue = new Map<string, QueueEntry>()
   readonly #settled = new Set<string>()
   readonly #saving = new Map<string, number>()
+  readonly #pendingRatings = new Set<string>()
   #matching = false
   #settlements = Promise.resolve()
 
@@ -109,20 +110,28 @@ export class Lobby {
     const match = room.completed()
     if (!match || this.#settled.has(room.id) || (this.#saving.get(room.id) ?? 0) > this.clock()) return
     this.#saving.set(room.id, Infinity)
+    const rated = match.mode === 'ranked' && match.result.reason !== 'abandoned'
+    if (rated) for (const id of room.ids) this.#pendingRatings.add(id)
     this.#settlements = this.#settlements.then(async () => {
       try {
         const profiles = await this.repository.finish(match)
         this.#settled.add(room.id)
         this.#saving.delete(room.id)
+        if (rated) for (const id of room.ids) this.#pendingRatings.delete(id)
+        const changedRooms = new Set([room])
         for (const profile of profiles) {
           const client = this.#clients.get(profile.id)
           if (client) {
             client.profile = profile
-            if (client.room !== room) this.sync(client)
+            if (!client.room) this.sync(client)
+            else if (client.room !== room) {
+              if (client.room.refresh(profile)) changedRooms.add(client.room)
+              else this.sync(client)
+            }
           }
           room.refresh(profile)
         }
-        this.publish(room)
+        for (const changed of changedRooms) this.publish(changed)
       } catch (error) {
         console.error('Could not save match result:', error)
         this.#saving.set(room.id, this.clock() + 5000)
@@ -207,6 +216,7 @@ export class Lobby {
         try {
           // The previous match may just have ended. Use its final rating for the new search.
           await this.#settlements
+          if (this.#pendingRatings.has(profile.id)) return rejected('rating-pending')
           const updated = await this.repository.get(profile.id)
           if (!updated || state.links.size === 0) return rejected('disconnected')
           const entry = { player: state, at: this.clock(), rating: updated.eloRating }
@@ -310,6 +320,11 @@ export class Lobby {
   }
 
   async close(): Promise<void> {
+    await this.#settlements
+    // The sweep timer has stopped. Give failed writes one last attempt before closing SQL.
+    for (const room of this.#rooms.values()) {
+      if (this.#saving.delete(room.id)) this.settle(room)
+    }
     await this.#settlements
   }
 }
