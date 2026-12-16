@@ -209,6 +209,27 @@ export class Lobby {
         if (joined.ok) { this.clearQueue(state); state.room = target; this.publish(target) }
         return joined
       }
+      case 'rematch': {
+        if (!room || room.id !== command.roomId) return rejected('not-in-room')
+        if (command.action === 'accept') {
+          await this.#settlements
+          if (state.room !== room) return rejected('not-in-room')
+          if (!this.#settled.has(room.id)) return rejected('rating-pending')
+        }
+        const result = room.rematch(profile.id, command.action, command.offer, this.clock())
+        if (result instanceof OnlineRoom) {
+          this.#settled.delete(room.id)
+          this.#rooms.set(room.code, result)
+          for (const id of [...room.ids, ...room.spectators]) {
+            const participant = this.#clients.get(id)
+            if (participant?.room === room) participant.room = result
+          }
+          this.publish(result)
+          return ok
+        }
+        if (result.ok) this.publish(room)
+        return result
+      }
       case 'leave':
         if (!room || room.id !== command.roomId) return rejected('not-in-room')
         if (room.role(profile.id) !== 'spectator' && (room.status === 'playing' || room.status === 'paused')) {

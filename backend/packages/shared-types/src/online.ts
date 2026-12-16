@@ -54,6 +54,8 @@ const chatPayload = z.discriminatedUnion('kind', [
 export const onlineCommandSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('create'), config: onlineConfigSchema, password, spectators: z.boolean() }),
   z.strictObject({ type: z.literal('join'), code: roomCodeSchema, password, role: z.enum(['player', 'spectator']) }),
+  z.strictObject({ type: z.literal('rematch'), roomId: z.uuid(), offer: z.uuid().nullable(),
+    action: z.enum(['offer', 'cancel', 'accept']) }),
   z.strictObject({ type: z.literal('leave'), roomId: z.uuid() }),
   z.strictObject({ type: z.literal('queue'), enabled: z.boolean() }),
   z.strictObject({
@@ -77,6 +79,7 @@ export const roomSnapshotSchema = z.strictObject({
   revision: z.int().nonnegative(), status: statusSchema, role: z.enum(['first', 'second', 'spectator']),
   players: z.strictObject({ first: playerSchema, second: playerSchema.nullable() }),
   spectators: z.int().nonnegative(),
+  rematch: z.strictObject({ seat: seatSchema, id: z.uuid() }).optional(),
   record: gameRecordSchema, seq: z.int().nonnegative(),
   serverAt: millis, reconnectUntil: millis.nullable(),
   remaining: z.strictObject({ first: millis.nullable(), second: millis.nullable() }),

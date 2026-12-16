@@ -290,6 +290,9 @@ function MatchView({ room, game, received, connected, busy, send, tell, lan, inv
       if (ok && intent.type === 'place' && sound) playStone(theme === 'goban')
     })
   }
+  function rematch(action: 'offer' | 'cancel' | 'accept'): void {
+    void send({ type: 'rematch', roomId: room.roomId, action, offer: room.rematch?.id ?? null })
+  }
   const canResign = room.role !== 'spectator' && (room.status === 'playing' || room.status === 'paused')
   function leave(): void {
     if (canResign) {
@@ -342,6 +345,13 @@ function MatchView({ room, game, received, connected, busy, send, tell, lan, inv
             </button>}
           {room.status === 'playing' && game.phase === 'playing' && active?.stone && game.moves.length > 0 &&
             <button type="button" onClick={() => setShare(room.record)}>{t("Tạo thử thách QR")}</button>}
+          {room.result && room.mode === 'private' && connected && opponent?.connected &&
+            (!room.rematch ? <button type="button" className="primary" disabled={busy} onClick={() => rematch('offer')}>{t('Mời tái đấu')}</button>
+              : room.rematch.seat === room.role ? <button type="button" disabled={busy} onClick={() => rematch('cancel')}>{t('Hủy lời mời')}</button>
+              : <>
+                <button type="button" className="primary" disabled={busy} onClick={() => rematch('accept')}>{t('Đồng ý tái đấu')}</button>
+                <button type="button" disabled={busy} onClick={() => rematch('cancel')}>{t('Từ chối tái đấu')}</button>
+              </>)}
           {room.result && <button type="button" onClick={() => setRecap(true)}>{t("Bản tin sau trận")}</button>}
           {room.result && game.moves.length > 0 && <button type="button" onClick={() => setReview({record:room.record,
             initialMove:suggestedMove(game, room.role === 'spectator' ? undefined : room.role)})}>{t("Nếu đi ô khác thì sao?")}</button>}

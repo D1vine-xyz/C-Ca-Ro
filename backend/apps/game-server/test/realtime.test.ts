@@ -336,6 +336,35 @@ describe('real-time server', () => {
       .toMatchObject({ error: 'room-full' })
   })
 
+  it('requires fresh mutual consent and rotates seats in a new private game with the same password', async () => {
+    const { client } = await host()
+    const [a, b, watcher] = await Promise.all([client(), client(), client()])
+    const password = 'Private'
+    await a.send({ type: 'create', config, password, spectators: true })
+    const { roomId, code } = (await a.wait(s => !!s.room)).room!
+    await b.send({ type: 'join', code, role: 'player', password })
+    await watcher.send({ type: 'join', code, role: 'spectator', password })
+    await a.send({ type: 'move', roomId, seqId: 1, intent: { type: 'resign' } })
+    const offer = { type: 'rematch', roomId, offer: null, action: 'offer' } as const
+    expect((await watcher.send(offer)).ok).toBe(false)
+    expect((await a.send(offer)).ok).toBe(true)
+    const first = (await b.wait(s => !!s.room?.rematch)).room!.rematch!.id
+    await b.send({ ...offer, offer: first, action: 'cancel' })
+    await a.send(offer)
+    const second = (await b.wait(s => !!s.room?.rematch && s.room.rematch.id !== first)).room!.rematch!.id
+    const accept = { ...offer, action: 'accept', offer: second } as const
+    expect((await b.send({ ...accept, offer: first })).ok).toBe(false)
+    expect((await a.send(accept)).ok).toBe(false)
+    expect((await b.send(accept)).ok).toBe(true)
+    expect((await b.send(accept)).ok).toBe(false)
+    const next = (await a.wait(s => s.room?.status === 'playing')).room!
+    expect(next).toMatchObject({ role: 'second', code, seq: 0, chat: [], record: { commands: [] } })
+    expect(next.roomId).not.toBe(roomId)
+    await watcher.wait(s => s.room?.roomId === next.roomId && s.room.role === 'spectator')
+    const other = await client()
+    expect(await other.send({ type: 'join', code, role: 'spectator', password: '' })).toMatchObject({ error: 'bad-password' })
+  })
+
   it('publishes profile changes to opponents while another tab stays open', async () => {
     const { client } = await host()
     const [a, b] = await Promise.all([client(), client()])

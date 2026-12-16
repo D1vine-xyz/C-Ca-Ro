@@ -25,8 +25,9 @@ export class OnlineRoom {
   readonly createdAt: number
   readonly spectators = new Set<string>()
   readonly first: Member
-  readonly config: GameConfig
-  readonly #salt = randomBytes(16)
+  readonly config: GameConfig & OnlineConfig
+  readonly #salt: Buffer
+  #rematch: RoomSnapshot['rematch']
   readonly #password: Buffer | null
   readonly #chat: (Omit<ChatMessage, 'sender'> & { seat: Seat })[] = []
   readonly #lastChat = new Map<string, number>()
@@ -46,7 +47,7 @@ export class OnlineRoom {
     readonly mode: 'private' | 'ranked',
     first: Guest,
     config: OnlineConfig,
-    password: string,
+    password: string | { salt: Buffer; hash: Buffer | null },
     readonly allowSpectators: boolean,
     at: number,
   ) {
@@ -54,7 +55,8 @@ export class OnlineRoom {
     this.first = member(first)
     this.config = { ...config, randomSeed: randomInt(0x1_0000_0000) }
     this.#timeline = new Timeline(this.config, at)
-    this.#password = password ? this.digest(password) : null
+    this.#salt = typeof password === 'string' ? randomBytes(16) : password.salt
+    this.#password = typeof password !== 'string' ? password.hash : password ? this.digest(password) : null
   }
 
   private digest(password: string): Buffer {
@@ -112,6 +114,7 @@ export class OnlineRoom {
     this.advance(at)
     if (connected === (player.offlineAt === null)) return false
     player.offlineAt = connected ? null : at
+    if (!connected) this.#rematch = undefined
     const second = this.#second
     if (!this.#result && second) {
       if (!connected && this.#pausedAt === null) this.#pausedAt = at
@@ -122,6 +125,30 @@ export class OnlineRoom {
     }
     this.#revision += 1
     return true
+  }
+
+  rematch(id: string, action: 'offer' | 'cancel' | 'accept', offer: string | null, at: number): OnlineAck | OnlineRoom {
+    const role = this.role(id)
+    if (!role || role === 'spectator') return rejected('spectator')
+    if (!this.#result || this.mode !== 'private' || !this.#second || this.first.offlineAt !== null
+        || this.#second.offlineAt !== null) return rejected('rematch-unavailable')
+    if (action === 'offer') {
+      if (offer || this.#rematch) return rejected('rematch-unavailable')
+      this.#rematch = { id: randomUUID(), seat: role }
+    } else {
+      if (!this.#rematch || offer !== this.#rematch.id) return rejected('rematch-unavailable')
+      if (action === 'accept') {
+        if (role === this.#rematch.seat) return rejected('rematch-unavailable')
+        const next = new OnlineRoom(this.code, 'private', this.#second.profile, this.config,
+          { salt: this.#salt, hash: this.#password }, this.allowSpectators, at)
+        next.join(this.first.profile, 'player', at)
+        for (const spectator of this.spectators) next.spectators.add(spectator)
+        return next
+      }
+      this.#rematch = undefined
+    }
+    this.#revision += 1
+    return ok
   }
 
   private logicalTime(at: number): number {
@@ -280,6 +307,7 @@ export class OnlineRoom {
         second: second ? { profile: second.profile, connected: second.offlineAt === null } : null,
       },
       spectators: this.spectators.size, record,
+      ...(this.#rematch ? { rematch: this.#rematch } : {}),
       seq: role === 'spectator' ? 0 : this.participant(role)?.seq ?? 0,
       serverAt: at, reconnectUntil: this.status === 'paused' && upcoming.length ? Math.min(...upcoming) : null,
       remaining: { first: clockAt(game, 'first', logicalAt), second: clockAt(game, 'second', logicalAt) },

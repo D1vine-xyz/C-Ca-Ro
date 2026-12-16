@@ -18,6 +18,7 @@ const errors: Record<string, string> = {
   'room-missing': 'Không tìm thấy phòng.', 'bad-password': 'Mật khẩu phòng chưa đúng.',
   'room-full': 'Phòng đã đủ hai người.', 'host-offline': 'Chủ phòng đang mất kết nối.',
   'spectators-disabled': 'Phòng này không mở cho khán giả.', 'spectators-full': 'Đã đủ khán giả.',
+  'rematch-unavailable': 'Lời mời tái đấu không còn hiệu lực.',
   'rating-pending': 'Đang lưu điểm ván trước. Hãy thử lại sau vài giây.',
   'already-in-room': 'Hãy rời phòng hiện tại trước.', 'queue-unavailable': 'Hàng đợi đang gián đoạn.',
   'not-in-room': 'Bạn đã chuyển phòng.', 'resign-required': 'Ván đã bắt đầu. Hãy xác nhận đầu hàng nếu muốn rời phòng.',
