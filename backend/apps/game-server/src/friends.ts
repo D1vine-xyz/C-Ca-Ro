@@ -1,5 +1,6 @@
+import { randomUUID } from 'node:crypto'
 import type { FastifyInstance } from 'fastify'
-import { friendCommandSchema, socialSchema } from '@caro/shared-types/online'
+import { duelCommandSchema, friendCommandSchema, socialSchema } from '@caro/shared-types/online'
 import type { Friend, FriendCommand } from '@caro/shared-types/online'
 import { accountSession, sessionHash } from './accounts.js'
 import type { Database } from './database.js'
@@ -39,7 +40,57 @@ async function updateFriend(db: Database, me: string, command: FriendCommand): P
   return actor ?? { error: 'not-found' }
 }
 
-export function friendRoutes(app: FastifyInstance, db: Database | undefined, lobby: Lobby, notify: (id: string) => void) {
+export function friendRoutes(app: FastifyInstance, db: Database | undefined, lobby: Lobby, clock: () => number, notify: (id: string) => void) {
+  type Offer = { id: string; from: string; to: string; until: number }
+  const offers = new Map<string, Offer>()
+  function cancel(key: string, offer: Offer) {
+    offers.delete(key)
+    notify(offer.from)
+    notify(offer.to)
+  }
+  function prune() {
+    const now = clock()
+    for (const [key, offer] of offers) {
+      if (offer.until <= now || lobby.presence(offer.from) !== 'available' || lobby.presence(offer.to) !== 'available') {
+        cancel(key, offer)
+      }
+    }
+  }
+  const sweep = setInterval(prune, 1000)
+  sweep.unref()
+  app.addHook('onClose', async () => { clearInterval(sweep); offers.clear() })
+
+  app.post('/api/caro/friends/duel', { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } }, async (request, reply) => {
+    const session = await accountSession(db, sessionHash(request.headers))
+    if (!db || !session) return reply.code(401).send({ error: 'session-required' })
+    const input = duelCommandSchema.safeParse(request.body)
+    if (!input.success) return reply.code(400).send({ error: 'invalid-input' })
+    const me = session.user.id
+    const key = input.data.id.toLowerCase()
+    const [row] = await db.query<{peer: string}>(`DECLARE @me uniqueidentifier = ?
+      SELECT LOWER(CONVERT(char(36),CASE WHEN userA=@me THEN userB ELSE userA END)) AS peer
+      FROM dbo.friendships WHERE id=? AND @me IN (userA,userB) AND acceptedAt IS NOT NULL`, me, key)
+    if (!row) return reply.code(403).send({ error: 'friends-only' })
+    prune()
+    const active = offers.get(key)
+    if (input.data.action === 'invite') {
+      if (active || lobby.presence(me) !== 'available' || lobby.presence(row.peer) !== 'available'
+        || Array.from(offers.values()).some(o => o.from === me)) return reply.code(409).send({ error: 'unavailable' })
+      offers.set(key, { id: randomUUID(), from: me, to: row.peer, until: clock() + 60000 })
+      notify(me)
+      notify(row.peer)
+    } else {
+      if (!active || active.id !== input.data.offer) return reply.code(409).send({ error: 'expired' })
+      if (input.data.action === 'accept') {
+        if (active.to !== me) return reply.code(403).send({ error: 'recipient-only' })
+        if (!lobby.startDuel(active.from, active.to)) return reply.code(409).send({ error: 'unavailable' })
+      }
+      cancel(key, active)
+      prune()
+    }
+    return { ok: true }
+  })
+
   app.get('/api/caro/friends', async (request, reply) => {
     reply.header('Cache-Control', 'private, no-store')
     const session = await accountSession(db, sessionHash(request.headers))
@@ -49,9 +100,13 @@ export function friendRoutes(app: FastifyInstance, db: Database | undefined, lob
         CASE WHEN f.acceptedAt IS NOT NULL THEN 'friend' WHEN f.requester=@me THEN 'sent' ELSE 'received' END AS state
       FROM dbo.friendships f JOIN dbo.users u ON u.id=CASE WHEN f.userA=@me THEN f.userB ELSE f.userA END
       WHERE @me IN (f.userA,f.userB) ORDER BY f.requestedAt DESC`, session.user.id)
-    const entries = rows.map(({ peer, ...item }) => ({
-      ...item, presence: item.state === 'friend' ? lobby.presence(peer) : null,
-    }))
+    const entries = rows.map(({ peer, ...item }) => {
+      const offer = offers.get(item.id)
+      return {
+        ...item, presence: item.state === 'friend' ? lobby.presence(peer) : null,
+        invite: offer && offer.until > clock() ? { id: offer.id, side: offer.from === session.user.id ? 'sent' : 'received' } : undefined,
+      }
+    })
     return socialSchema.parse({ entries })
   })
 
@@ -62,6 +117,7 @@ export function friendRoutes(app: FastifyInstance, db: Database | undefined, lob
     if (!command.success) return reply.code(400).send({ error: 'invalid-input' })
     const result = await updateFriend(db, session.user.id, command.data)
     if ('error' in result) return reply.code(409).send(result)
+    if (command.data.type === 'remove') offers.delete(command.data.id.toLowerCase())
     notify(result.peer)
     notify(session.user.id)
     return { ok: true }

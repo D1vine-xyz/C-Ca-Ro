@@ -88,7 +88,7 @@ export async function gameServer(options: Options) {
       && allowedOrigin(request.headers.origin, request.headers.host)),
     serveClient: false,
   })
-  friendRoutes(app, options.repository.database, lobby, id => io.to('player:' + id).emit('caro:social'))
+  friendRoutes(app, options.repository.database, lobby, clock, id => io.to('player:' + id).emit('caro:social'))
   accountRoutes(app, options.repository.database, hash => io.in('session:' + hash).disconnectSockets(true))
   io.use(async (socket, next) => {
     const auth: unknown = socket.handshake.auth

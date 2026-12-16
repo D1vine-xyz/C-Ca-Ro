@@ -20,6 +20,7 @@ it.skipIf(!url)('persists one friendship per pair and only lets the recipient ac
     expect(response.statusCode).toBe(201)
     const headers = { cookie: String(response.headers['set-cookie']).split(';')[0]! }
     return { username,
+      duel: (payload: object) => app.inject({ method: 'POST', url: '/api/caro/friends/duel', headers, payload }),
       send: (payload: object) => app.inject({ method: 'POST', url: '/api/caro/friends', headers, payload }),
       list: async () => socialSchema.parse((await app.inject({ url: '/api/caro/friends', headers })).json()).entries,
     }
@@ -35,11 +36,16 @@ it.skipIf(!url)('persists one friendship per pair and only lets the recipient ac
     expect((await b.send({ type: 'request', username: a.username })).statusCode).toBe(409)
     const [entry] = await b.list()
     expect(entry).toMatchObject({ state: 'received', presence: null, username: a.username })
+    const invite = { action: 'invite', id: entry!.id }
+    expect((await a.duel(invite)).statusCode).toBe(403)
     const accept = { type: 'accept', id: entry!.id }
     expect((await a.send(accept)).statusCode).toBe(409)
     expect((await outsider.send(accept)).statusCode).toBe(409)
     expect((await b.send(accept)).statusCode).toBe(200)
     expect(await a.list()).toMatchObject([{ username: b.username, state: 'friend', presence: 'offline' }])
+    expect((await outsider.duel(invite)).statusCode).toBe(403)
+    expect((await a.duel(invite)).statusCode).toBe(409) // offline friend
+    expect((await b.duel({ ...invite, action: 'accept', offer: randomUUID() })).statusCode).toBe(409)
     const remove = { type: 'remove', id: entry!.id, state: 'friend' }
     expect((await a.send({ ...remove, state: 'sent' })).statusCode).toBe(409)
     expect((await outsider.send(remove)).statusCode).toBe(409)

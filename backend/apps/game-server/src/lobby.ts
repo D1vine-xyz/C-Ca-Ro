@@ -51,6 +51,21 @@ export class Lobby {
     return player.room || this.#queue.has(id) || player.busy ? 'busy' : 'available'
   }
 
+  startDuel(from: string, to: string): boolean {
+    if (from === to || this.presence(from) !== 'available' || this.presence(to) !== 'available') return false
+    const first = this.#clients.get(from)!
+    const second = this.#clients.get(to)!
+    const room = this.newRoom(first, rankedConfig, '', false, 'private')
+    if (!room) return false
+    if (!room.join(second.profile, 'player', this.clock()).ok) {
+      this.drop(room)
+      return false
+    }
+    second.room = room
+    this.publish(room)
+    return true
+  }
+
   stats() {
     let players = 0
     let matches = 0

@@ -103,9 +103,15 @@ export const friendCommandSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('remove'), id: z.uuid(), state: z.enum(['friend','sent','received']) }),
 ])
 export type FriendCommand = z.infer<typeof friendCommandSchema>
+export const duelCommandSchema = z.discriminatedUnion('action', [
+  z.strictObject({ action: z.literal('invite'), id: z.uuid() }),
+  z.strictObject({ action: z.enum(['accept', 'cancel']), id: z.uuid(), offer: z.uuid() }),
+])
+export type DuelCommand = z.infer<typeof duelCommandSchema>
 export const friendSchema = z.strictObject({
   id: z.uuid(), username: z.string(), eloRating: z.int(), state: z.enum(['friend','sent','received']),
   presence: z.enum(['available', 'offline', 'busy']).nullable(),
+  invite: z.strictObject({ id: z.uuid(), side: z.enum(['sent', 'received']) }).optional(),
 })
 export const socialSchema = z.strictObject({ entries: z.array(friendSchema) })
 export type Friend = z.infer<typeof friendSchema>
