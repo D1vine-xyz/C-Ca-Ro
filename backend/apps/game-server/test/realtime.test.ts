@@ -7,20 +7,24 @@ import { leaderboardSchema, networkStatsSchema, onlineSyncSchema } from '@caro/s
 import type { Guest, OnlineCommand, OnlineConfig, OnlineSync, ToClientEvents, ToServerEvents } from '@caro/shared-types/online'
 import { tokenDigest } from '../src/accounts.js'
 import { gameServer } from '../src/app.js'
-import { memoryRepository } from '../src/repository.js'
+import { memoryRepository, openRepository } from '../src/repository.js'
 import { openQueue } from '../src/queue.js'
 import { Lobby } from '../src/lobby.js'
 import { publicServerOrigin } from '../src/origin.js'
 
 const sessions = vi.hoisted(() => new Map<string, Guest>())
 
-vi.mock(import('../src/accounts.js'), async (original) => ({
-  ...await original(),
-  accountSession: async (_db, hash) => {
-    const profile = hash ? sessions.get(hash) : undefined
-    return profile ? { user: { ...profile, email: 'fixture@example.test' }, expiresAt: new Date(Date.now() + 60_000) } : null
-  },
-}))
+vi.mock(import('../src/accounts.js'), async (original) => {
+  const accounts = await original()
+  return {
+    ...accounts,
+    accountSession: async (db, hash) => {
+      if (db) return accounts.accountSession(db, hash)
+      const profile = hash ? sessions.get(hash) : undefined
+      return profile ? { user: { ...profile, email: 'fixture@example.test' }, expiresAt: new Date(Date.now() + 60_000) } : null
+    },
+  }
+})
 
 const config: OnlineConfig = {
   board: { kind: 'fixed', size: 15 },
@@ -36,23 +40,46 @@ afterEach(async () => {
   sessions.clear()
 })
 
-async function host(publicUrl?: string) {
+async function host(publicUrl?: string, databaseUrl?: string) {
   let clock = 12_000
-  const repository = memoryRepository()
+  const repository = await openRepository(databaseUrl)
+  const db = repository.database
+  const ids: string[] = []
+  if (db) cleanup.push(async () => {
+    if (!ids.length) return
+    const list = ids.map(() => '?').join(',')
+    await db.transaction(async query => {
+      await query(`DELETE FROM dbo.matches WHERE firstPlayerId IN (${list}) AND secondPlayerId IN (${list})`, ...ids, ...ids)
+      await query(`DELETE FROM dbo.users WHERE id IN (${list})`, ...ids)
+    })
+  })
   const queue = await openQueue(undefined)
   const app = await gameServer({ repository, queue, publicUrl, clock: () => clock })
   cleanup.push(() => app.close())
   const url = await app.listen({ port: 0, host: '127.0.0.1' })
 
-  async function client(existing?: string) {
-    const ticket = existing ?? randomBytes(32).toString('base64url')
-    if (!existing) {
-      const id = randomUUID()
-      const profile = { id, username: 'Player_' + id.slice(0, 16), eloRating: 1200, wins: 0, losses: 0, draws: 0 }
-      const hash = tokenDigest(ticket)
+  async function seed() {
+    const ticket = randomBytes(32).toString('base64url')
+    const id = randomUUID()
+    const profile = { id, username: 'Player_' + id.slice(0, 16), eloRating: 1200, wins: 0, losses: 0, draws: 0 }
+    const hash = tokenDigest(ticket)
+    if (db) {
+      // Seed isolated sessions so socket reconnects use SQL without benchmarking password hashing.
+      await db.transaction(async query => {
+        await query('INSERT INTO dbo.users (id,username,tokenHash,isGuest,email) VALUES (?,?,?,0,?)',
+          id, profile.username, tokenDigest(randomUUID()), id + '@example.test')
+        await query('INSERT INTO dbo.account_sessions (userId,tokenHash,expiresAt) VALUES (?,?,DATEADD(minute,5,SYSUTCDATETIME()))', id, hash)
+      })
+      ids.push(id)
+    } else {
       sessions.set(hash, profile)
       await repository.create(profile, hash)
     }
+    return ticket
+  }
+
+  async function client(existing?: string) {
+    const ticket = existing ?? await seed()
     const socket: Wire = io(url, { auth: { sessionToken: ticket }, autoConnect: false, transports: ['websocket'], reconnection: false })
     cleanup.push(async () => { socket.disconnect() })
     let last: OnlineSync | null = null
@@ -82,15 +109,21 @@ async function host(publicUrl?: string) {
       send: (command: OnlineCommand) => socket.timeout(3000).emitWithAck('caro:command', command),
     }
   }
-  return { app, client, elapse: (ms: number) => { clock += ms } }
+  return { app, client, db, seed, elapse: (ms: number) => { clock += ms } }
 }
 
 // Opt-in only. Use an ephemeral loopback server, never a configured or public host.
 if (process.env.CARO_BENCH_ONLINE === '1') {
   it.each([10, 20, 50, 100])('loopback with %i simultaneous sockets', async count => {
     const { monitorEventLoopDelay } = await import('node:perf_hooks')
-    const { client } = await host()
-    const peers = await Promise.all(Array.from({ length: count }, () => client()))
+    const sql = process.env.CARO_BENCH_SQL === '1'
+    const url = process.env.CARO_AUTH_TEST_DATABASE_URL
+    if (sql && !url) throw new Error('Set CARO_AUTH_TEST_DATABASE_URL to a migrated test database')
+    const { client, db, seed } = await host(undefined, sql ? url : undefined)
+    // Finish setup before starting concurrent reads so fixture transactions cannot block socket authentication.
+    const tickets: string[] = []
+    for (let i = 0; i < count; i++) tickets.push(await seed())
+    const peers = await Promise.all(tickets.map(client))
     const games = await Promise.all(peers.slice(0, count / 2).map(async (a, i) => {
       const b = peers[i + count / 2]!
       expect(await a.send({ type: 'create', config, password: '', spectators: false })).toEqual({ ok: true })
@@ -149,7 +182,18 @@ if (process.env.CARO_BENCH_ONLINE === '1') {
       return { n: samples.length, mean: round(samples.reduce((x, y) => x + y, 0) / samples.length),
         p95: percentile(.95), p99: percentile(.99) }
     }
-    console.log(JSON.stringify({ count, ack: stats(latencies), sync: stats(deliveries), reconnect: stats(reconnects),
+    let saved = 0
+    if (db) {
+      const ids = games.map(g => g.roomId)
+      await vi.waitFor(async () => {
+        const [row] = await db.query<{total: number}>(`SELECT COUNT(*) AS total FROM dbo.matches
+          WHERE id IN (${ids.map(() => '?').join(',')}) AND winnerId=firstPlayerId AND endReason='five'
+          AND firstEloDelta=0 AND secondEloDelta=0`, ...ids)
+        saved = row!.total
+        expect(saved).toBe(ids.length)
+      }, { timeout: 15000, interval: 100 })
+    }
+    console.log(JSON.stringify({ count, storage: db ? 'sql' : 'memory', saved, ack: stats(latencies), sync: stats(deliveries), reconnect: stats(reconnects),
       largestSync, elapsedMs: round(elapsed), cpuMs: round((used.user + used.system) / 1000),
       rssMiB: round(process.memoryUsage().rss / 1048576), eventLoopP95Ms: round(delays.percentile(95) / 1e6) }))
   }, 60_000)
