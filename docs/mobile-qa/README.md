@@ -1,6 +1,23 @@
 # Kiểm thử Caro Omni Mobile
 
-## Kết quả theo môi trường
+## Kiểm chứng ngày 16/12/2026
+
+Bản `48a0e46`, máy chủ Caro Online trên Windows, HTTP qua địa chỉ Wi-Fi `192.168.1.16:4192`, SQL Server CaroOmni. Chrome và Edge dùng hai tài khoản kiểm thử riêng **trên cùng máy**. Edge mô phỏng kích thước 390 × 844 và thao tác chạm. Các ảnh này chứng minh luồng web. Chưa kiểm tra trên Android thật, Android Emulator hoặc iOS.
+
+1. Đăng nhập hai tài khoản. Tạo phòng ở Chrome, dán liên kết mời vào Edge. Hai phía trao đổi hai tin nhắn rồi hoàn thành ván.
+2. Đánh xen kẽ X tại F8, G8, H8, I8, J8 và O tại F9, G9, H9, I9. So hai ảnh bên dưới ở thời điểm trận đấu kết thúc.
+3. Đối chiếu UUID ván của hai phiên qua `GET /api/caro/matches`. Truy vấn trực tiếp SQL theo UUID cho đúng một bản ghi với `endReason=five`, JSON hợp lệ, 9 lệnh và chênh lệch Elo 0 cho cả hai vì đây là phòng riêng.
+4. Vào **Chơi online → Lịch sử đấu**, chọn ván rồi lùi một bước. Ô J8 trở lại trống. Tài khoản, phiên và kết quả thử đã được dọn sau khi đo.
+
+| Chrome trên máy tính | Edge với màn hình cảm ứng mô phỏng | Phát lại từ SQL |
+|---|---|---|
+| [X thắng ở J8](chrome-five.png) | [O thấy cùng bàn và đồng hồ](edge-five.png) | [Bước 8/9](history-eight.png) |
+
+Trong phép thử riêng, Edge mất mạng và đóng trang sau H8. Chrome hiện **Chờ kết nối lại**. Edge mở lại liên kết bằng phiên cũ, phục hồi H8 và đi được nước thứ hai. Khán giả theo dõi được cả hai nước. Sau đầu hàng, người chơi thử từ chối rồi đồng ý lời mời tái đấu mới. Mã phòng giữ nguyên, hai bên đổi lượt đi trước và SQL lưu hai UUID khác nhau.
+
+## Kết quả các phiên bản cũ
+
+Các ảnh dưới đây là tư liệu cũ. Bản hiện tại bắt buộc đăng nhập, dùng mã hoặc liên kết để vào phòng và chỉ giữ QR cho thử thách thế cờ.
 
 Các ván dưới đây dùng dữ liệu thử trên SQL Server CaroOmni. Hai phiên Edge có danh tính riêng. Trong lần thử qua địa chỉ Wi-Fi, cả hai phiên chạy trên cùng máy Windows.
 
