@@ -56,6 +56,7 @@ export function useOnline(origin: string | null, onSessionExpired: () => void) {
   const link = useRef<Link | null>(null)
   const pending = useRef(false)
   const synchronized = useRef(false)
+  const requestSync = useRef<(() => void) | null>(null)
 
   useEffect(() => {
     if (nativeApp && !origin) {
@@ -123,9 +124,10 @@ export function useOnline(origin: string | null, onSessionExpired: () => void) {
         const { isActive } = await CapacitorApp.getState()
         if (!receivedAppState) setAppActive(isActive)
       }).catch(() => { /* The socket still reconnects on transport changes. */ })
-      window.addEventListener('online', refresh)
-      window.addEventListener('offline', offline)
     }
+    requestSync.current = refresh
+    window.addEventListener('online', refresh)
+    window.addEventListener('offline', offline)
 
     async function connect(): Promise<void> {
       try {
@@ -151,11 +153,12 @@ export function useOnline(origin: string | null, onSessionExpired: () => void) {
             snapshot.current = next
             syncVersion += 1
             setState(next)
-            if (foreground && (!nativeApp || navigator.onLine)) {
+            if (foreground && navigator.onLine) {
               synchronized.current = true
               setStatus('connected')
-              if (nativeApp) setNotice(message => message === 'Không kết nối được máy chủ online.'
-                || message === 'Máy chủ chưa nhận kết nối.' ? '' : message)
+              setNotice(message => message === 'Không kết nối được máy chủ online.'
+                || message === 'Máy chủ chưa nhận kết nối.'
+                || message === 'Chưa nhận được phản hồi. Trạng thái sẽ cập nhật khi kết nối lại.' ? '' : message)
             }
           } catch { setNotice('Không khôi phục được biên bản ván.'); }
         })
@@ -183,9 +186,10 @@ export function useOnline(origin: string | null, onSessionExpired: () => void) {
     return () => {
       controller.abort()
       synchronized.current = false
+      requestSync.current = null
+      window.removeEventListener('online', refresh)
+      window.removeEventListener('offline', offline)
       if (activity) {
-        window.removeEventListener('online', refresh)
-        window.removeEventListener('offline', offline)
         void activity.then(handle => handle.remove()).catch(() => {})
       }
       if (link.current === activeLink) link.current = null
@@ -205,7 +209,11 @@ export function useOnline(origin: string | null, onSessionExpired: () => void) {
       if (!response.ok) setNotice(errors[response.error] ?? 'Máy chủ không thực hiện được thao tác này.')
       return response.ok
     } catch {
-      setNotice('Chưa nhận được phản hồi. Trạng thái sẽ cập nhật khi kết nối lại.')
+      if (socket === link.current) {
+        // The command may have succeeded. Recover the authoritative snapshot without sending it twice.
+        setNotice('Chưa nhận được phản hồi. Trạng thái sẽ cập nhật khi kết nối lại.')
+        if (socket.connected) requestSync.current?.()
+      }
       return false
     } finally {
       pending.current = false

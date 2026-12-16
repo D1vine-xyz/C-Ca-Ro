@@ -146,7 +146,7 @@ function useElapsed(received: number, ticking: boolean): number {
     const id = window.setInterval(() => setTime(performance.now()), 125)
     return () => window.clearInterval(id)
   }, [ticking, received])
-  return ticking ? Math.max(0, time - received) : 0
+  return Math.max(0, time - received)
 }
 
 function RoomPlayer({ room, game, seat, elapsed, mobile = false }: {
