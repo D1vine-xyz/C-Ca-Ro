@@ -56,6 +56,7 @@ export const board = {
   "Đang tìm…": ["Searching…","探索中…","Recherche…","Suche läuft…","搜索中…"],
   "Chấp nhận hòa": ["Accept draw","引き分けに同意","Accepter la nulle","Remis annehmen","同意和棋"],
   "Mời hòa": ["Offer draw","引き分けを提案","Proposer la nulle","Remis anbieten","提和"],
+  "Ván đã thay đổi ở tab khác. Tải lại trang để xem bản mới nhất.": ["Game changed in another tab. Reload to see the latest moves.","別のタブで対局が更新されました。再読み込みしてください。","Partie modifiée dans un autre onglet. Rechargez la page.","Die Partie wurde in einem anderen Tab geändert. Bitte neu laden.","对局已在其他标签页更新，请刷新页面。"],
   "Trình duyệt chưa lưu được ván trên thiết bị.": ["Could not save this game on your device.","この端末に対局を保存できませんでした。","Impossible d’enregistrer cette partie sur l’appareil.","Die Partie konnte nicht auf dem Gerät gespeichert werden.","未能在此设备上保存对局。"],
   "Lịch sử nước đi": ["Move history","棋譜","Historique des coups","Zugverlauf","走棋记录"],
   "Nước đi": ["Moves","着手","Coups","Züge","手数"],

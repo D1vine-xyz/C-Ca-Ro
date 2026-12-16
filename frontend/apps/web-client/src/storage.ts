@@ -6,6 +6,7 @@ import { themeNames } from '@caro/ui-kit'
 
 export const savedSchema = z.strictObject({
   record: gameRecordSchema,
+  revision: z.int().nonnegative().optional(),
   mode: z.enum(['local', 'ai']),
   difficulty: z.enum(difficulties),
   theme: z.enum(themeNames),
@@ -56,12 +57,29 @@ export async function loadMatch(key: string): Promise<SavedMatch | undefined> {
   })
 }
 
-export async function saveMatch(key: string, match: WritableMatch): Promise<void> {
+type PreferencePatch = Partial<Pick<SavedMatch, 'theme' | 'sound' | 'confirmTouch'>>
+export class MatchConflict extends Error {}
+
+export async function saveMatch(key: string, match: WritableMatch, revision: number, prefs?: PreferencePatch): Promise<void> {
   const database = await db()
   return new Promise((resolve, reject) => {
     const tx = database.transaction('matches', 'readwrite')
-    tx.objectStore('matches').put(match, key)
-    tx.oncomplete = () => resolve()
+    const store = tx.objectStore('matches')
+    const previous = store.get(key)
+    let conflict = false
+    previous.onsuccess = () => {
+      const current = savedSchema.safeParse(previous.result as unknown).data
+      if (prefs) {
+        store.put({ ...(current ?? match), ...prefs }, key)
+      } else if ((current?.revision ?? 0) !== revision) {
+        conflict = true
+      } else {
+        const settings = current ?? match
+        store.put({ ...match, theme: settings.theme, sound: settings.sound, confirmTouch: settings.confirmTouch,
+          revision: revision + 1 }, key)
+      }
+    }
+    tx.oncomplete = () => conflict ? reject(new MatchConflict()) : resolve()
     tx.onerror = () => reject(tx.error)
     tx.onabort = () => reject(tx.error)
   })

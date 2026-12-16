@@ -4,7 +4,7 @@ import type { GameState, GameError } from '@caro/game-core'
 import type { GameCommand, GameConfig } from '@caro/shared-types'
 import type { Difficulty } from '@caro/ai-engine'
 import type { ThemeName } from '@caro/ui-kit'
-import { loadMatch, saveMatch } from './storage'
+import { loadMatch, MatchConflict, saveMatch } from './storage'
 
 export type Mode = 'local' | 'ai'
 export interface MatchSetup { readonly config: GameConfig; readonly mode: Mode; readonly difficulty: Difficulty }
@@ -35,40 +35,49 @@ const errors: Record<GameError, string> = {
 }
 
 let writes = Promise.resolve()
-let owner: string | undefined
-function persist(): void {
+let owner: { key: string; revision: number } | undefined
+function persist(prefs?: Partial<Preferences>): void {
   const { ready, timeline, mode, difficulty, theme, sound, confirmTouch, hintsUsed } = useMatch.getState()
-  const key = owner
-  if (!ready || !key) return
+  const session = owner
+  if (!ready || !session) return
   const record = timeline.record()
-  writes = writes.then(() => saveMatch(key, { record, mode, difficulty, theme, sound, confirmTouch, hintsUsed }))
-    .then(() => { if (key === owner && useMatch.getState().storageError) useMatch.setState({ storageError: false }) })
-    .catch(() => { if (key === owner) useMatch.setState({ storageError: true }) })
+  const match = { record, mode, difficulty, theme, sound, confirmTouch, hintsUsed }
+  writes = writes.then(async () => {
+    await saveMatch(session.key, match, session.revision, prefs)
+    if (!prefs) session.revision++
+    if (session === owner && useMatch.getState().storageError) useMatch.setState({ storageError: false })
+  }).catch(error => {
+    if (session !== owner) return
+    if (error instanceof MatchConflict) tell('Ván đã thay đổi ở tab khác. Tải lại trang để xem bản mới nhất.')
+    else useMatch.setState({ storageError: true })
+  })
 }
 
 export async function hydrate(key: string): Promise<void> {
-  if (owner === key) return
-  owner = key
+  if (owner?.key === key) return
+  const session = { key, revision: 0 }
+  owner = session
   const fresh = new Timeline(defaultConfig, Date.now())
   useMatch.setState({ ...useMatch.getInitialState(), timeline: fresh, game: fresh.state })
   try {
     await writes
     const saved = await loadMatch(key)
-    if (saved && key === owner) {
-      const { record, ...rest } = saved
+    if (saved && session === owner) {
+      const { record, revision, ...rest } = saved
+      session.revision = revision ?? 0
       const timeline = Timeline.fromRecord(record)
       useMatch.setState({ ...rest, timeline, game: timeline.state })
     }
   } catch {
-    if (key === owner) useMatch.setState({ storageError: true })
+    if (session === owner) useMatch.setState({ storageError: true })
   } finally {
-    if (key === owner) useMatch.setState({ ready: true })
+    if (session === owner) useMatch.setState({ ready: true })
   }
 }
 
 export function preferences(prefs: Partial<Preferences>): void {
   useMatch.setState(prefs)
-  persist()
+  persist(prefs)
 }
 
 export function tell(notice: string): void {
