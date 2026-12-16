@@ -6,6 +6,7 @@ import Fastify from 'fastify'
 import { Server } from 'socket.io'
 import { onlineCommandSchema, tokenSchema } from '@caro/shared-types/online'
 import type { Guest, ToClientEvents, ToServerEvents } from '@caro/shared-types/online'
+import { historyRoutes } from './history.js'
 import { Lobby } from './lobby.js'
 import { now, rejected } from './room.js'
 import type { QueueIndex } from './queue.js'
@@ -64,6 +65,7 @@ export async function gameServer(options: Options) {
     const result = await neural.respond(request.body)
     return reply.code(result.status).send(result.body)
   })
+  historyRoutes(app, options.repository.database)
   app.get('/api/caro/health', async (_request, reply) => reply.header('Cache-Control', 'no-store').send({
     online: true, lan: !!options.lan, accounts: !!options.repository.database, lanUrl: options.lanUrl, publicUrl: options.publicUrl,
   }))

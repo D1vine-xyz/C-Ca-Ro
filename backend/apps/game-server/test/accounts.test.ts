@@ -5,6 +5,7 @@ import { io } from 'socket.io-client'
 import { Timeline } from '@caro/game-core'
 import { tokenDigest } from '../src/accounts.js'
 import { gameServer } from '../src/app.js'
+import { matchPage, matchRecord } from '../src/history.js'
 import { openQueue } from '../src/queue.js'
 import { openRepository } from '../src/repository.js'
 
@@ -172,6 +173,20 @@ describe.skipIf(!url)('accounts in Microsoft SQL Server', () => {
         'SELECT winnerId,record FROM dbo.matches WHERE id=?', draw.id)
       expect(row?.winnerId).toBeNull()
       expect(JSON.parse(row!.record)).toEqual(draw.record)
+      const outsider = randomUUID()
+      expect((await app.inject('/api/caro/matches')).statusCode).toBe(401)
+      expect((await app.inject('/api/caro/matches/' + match.id)).statusCode).toBe(401)
+      const firstPage = await matchPage(db, first.id)
+      expect(firstPage.items).toHaveLength(2)
+      expect(firstPage.items.find(item => item.id === match.id)).toMatchObject({
+        opponent: second.username, outcome: 'win', delta: 16,
+      })
+      const secondPage = await matchPage(db, second.id)
+      expect(secondPage.items.find(item => item.id === match.id)).toMatchObject({ outcome: 'loss', delta: -16 })
+      expect((await matchPage(db, second.id, secondPage.items[0]!.id)).items).toEqual(secondPage.items.slice(1))
+      expect((await matchPage(db, outsider)).items).toEqual([])
+      expect(await matchRecord(db, second.id, draw.id)).toEqual(draw.record)
+      expect(await matchRecord(db, outsider, draw.id)).toBeNull()
     } finally {
       await db.query('DELETE FROM dbo.matches WHERE id IN (?,?)', match.id, draw.id)
       await db.query('DELETE FROM dbo.users WHERE id IN (?,?)', first.id, second.id)

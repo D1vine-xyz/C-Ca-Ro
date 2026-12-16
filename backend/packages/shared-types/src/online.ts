@@ -88,6 +88,15 @@ export const onlineAckSchema = z.discriminatedUnion('ok', [
   z.strictObject({ ok: z.literal(true) }),
   z.strictObject({ ok: z.literal(false), error: z.string().max(80) }),
 ])
+export const historyQuerySchema = z.strictObject({ before: z.uuid().optional() })
+export const matchIdSchema = z.strictObject({ id: z.uuid() })
+const historyItemSchema = matchIdSchema.extend({
+  opponent: z.string().min(1), mode: z.enum(['private', 'ranked']), endedAt: z.iso.datetime(),
+  outcome: z.enum(['win', 'loss', 'draw', 'abandoned']), delta: z.int(),
+})
+export const historyPageSchema = z.strictObject({ items: z.array(historyItemSchema).max(10), next: z.uuid().nullable() })
+export type HistoryItem = z.infer<typeof historyItemSchema>
+export type HistoryPage = z.infer<typeof historyPageSchema>
 export const networkStatsSchema = z.strictObject({
   players: z.int().nonnegative(), matches: z.int().nonnegative(), queued: z.int().nonnegative(),
 })
