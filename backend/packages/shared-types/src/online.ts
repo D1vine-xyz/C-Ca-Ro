@@ -137,6 +137,20 @@ export type HistoryPage = z.infer<typeof historyPageSchema>
 export const networkStatsSchema = z.strictObject({
   players: z.int().nonnegative(), matches: z.int().nonnegative(), queued: z.int().nonnegative(),
 })
+export const adminAccessSchema = z.strictObject({ allowed: z.boolean() })
+export const adminQuerySchema = z.strictObject({
+  q: z.string().trim().max(playerNameMaxLength).default(''),
+  page: z.coerce.number().int().min(1).max(1000000).default(1),
+})
+export const adminTargetSchema = z.strictObject({ id: z.uuid() })
+export const adminResultSchema = z.strictObject({ revoked: z.int().nonnegative() })
+export const adminReportSchema = z.strictObject({
+  users: z.int().nonnegative(), games: z.int().nonnegative(), live: networkStatsSchema, hasNext: z.boolean(),
+  rows: z.array(z.strictObject({
+    id: z.uuid(), username: z.string(), eloRating: z.int(), sessions: z.int().nonnegative(), admin: z.boolean(),
+  })),
+})
+export type AdminReport = z.infer<typeof adminReportSchema>
 export type NetworkStats = z.infer<typeof networkStatsSchema>
 export const leaderboardSchema = z.array(guestSchema).max(20)
 

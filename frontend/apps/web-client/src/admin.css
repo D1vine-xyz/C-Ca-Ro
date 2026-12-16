@@ -1,0 +1,6 @@
+dialog.admin-panel { width: min(680px, calc(100vw - 24px)); overflow-wrap: anywhere; }
+.admin-overview { display: grid; grid-template-columns: repeat(auto-fit, minmax(95px, 1fr)); gap: 8px; }
+.admin-overview div { padding: 10px; background: var(--soft); border-radius: 10px; }
+.admin-overview dt { font-size: .8rem; color: var(--dim); }
+.admin-overview dd { margin: 0; font-size: 1.3rem; font-weight: 700; }
+.admin-pages { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px; }

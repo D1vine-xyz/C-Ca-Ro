@@ -6,6 +6,7 @@ import Fastify from 'fastify'
 import { Server } from 'socket.io'
 import { onlineCommandSchema, tokenSchema } from '@caro/shared-types/online'
 import type { Guest, ToClientEvents, ToServerEvents } from '@caro/shared-types/online'
+import { adminRoutes } from './admin.js'
 import { friendRoutes } from './friends.js'
 import { historyRoutes } from './history.js'
 import { Lobby } from './lobby.js'
@@ -89,7 +90,9 @@ export async function gameServer(options: Options) {
     serveClient: false,
   })
   friendRoutes(app, options.repository.database, lobby, clock, id => io.to('player:' + id).emit('caro:social'))
-  accountRoutes(app, options.repository.database, hash => io.in('session:' + hash).disconnectSockets(true))
+  const revoke = (hash: string) => io.in('session:' + hash).disconnectSockets(true)
+  accountRoutes(app, options.repository.database, revoke)
+  adminRoutes(app, options.repository.database, lobby, revoke)
   io.use(async (socket, next) => {
     const auth: unknown = socket.handshake.auth
     try {

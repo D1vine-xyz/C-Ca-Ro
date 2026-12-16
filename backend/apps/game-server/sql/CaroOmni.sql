@@ -128,6 +128,19 @@ BEGIN
     );
     CREATE INDEX IX_friends_b ON dbo.friendships(userB, userA);
 END;
+IF COL_LENGTH(N'dbo.users',N'isAdmin') IS NULL
+    ALTER TABLE dbo.users ADD isAdmin bit NOT NULL CONSTRAINT DF_users_isAdmin DEFAULT (0) WITH VALUES;
+IF OBJECT_ID(N'dbo.admin_actions', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.admin_actions (
+        id bigint IDENTITY(1,1) PRIMARY KEY,
+        actorId uniqueidentifier NOT NULL,
+        targetId uniqueidentifier NOT NULL,
+        actionName varchar(32) NOT NULL,
+        affectedSessions int NOT NULL,
+        createdAt datetime2(3) NOT NULL DEFAULT SYSUTCDATETIME()
+    );
+END;
 COMMIT TRANSACTION;
 GO
 SELECT DB_NAME() AS [Database], name AS [Table]
