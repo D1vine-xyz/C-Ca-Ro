@@ -1,5 +1,13 @@
 # Caro Omni
 
+## Tài liệu bảo vệ môn Lập trình mạng
+
+- [Báo cáo chấm thử, kết quả kiểm thử và kế hoạch 3/7/14 ngày](docs/defense.md)
+- [Kiến trúc Client/Server, giao thức, ví dụ JSON, ERD và truy vấn SQL](docs/defense-network.md)
+- [Đối chiếu 42 chức năng và mức độ hoàn thiện](docs/defense-product.md)
+- [30 câu phản biện và kịch bản demo 10 phút](docs/defense-qa.md)
+- [Ảnh hai người chơi và biên bản ván thử](docs/mobile-qa/README.md)
+
 ## Chạy bản Android cùng một người chơi trên web
 
 App dùng React, TypeScript, Canvas và AI Worker từ cùng mã nguồn với bản web. Capacitor chép giao diện vào gói cài đặt. Caro yêu cầu tài khoản cho mọi chế độ. Khi mở trang hoặc app, kết nối tới máy chủ để xác thực phiên. Sau khi vào bàn, chế độ **Hai người cùng máy** và **Đấu máy** bằng AI Worker có thể tiếp tục nếu mất mạng tạm thời.
@@ -126,6 +134,10 @@ Chạy `pnpm dev:web` để phát triển frontend và server online. Để th�
 
 Chạy `pnpm dev:online`, mở [Caro Online](http://127.0.0.1:4190) từ hai trình duyệt hoặc hai hồ sơ trình duyệt rồi chọn **Chơi online**. Dùng **Tạo phòng riêng** để lấy mã sáu ký tự hoặc liên kết mời. Người nhận mở liên kết hoặc nhập mã, điền mật khẩu nếu có rồi chọn **Vào chơi**. Người chơi cũng có thể chọn **Tìm trận** để ghép theo Elo.
 
+- Bấm **số ms** trên thanh điều hướng để xem độ trễ khứ hồi, giao thức, số người online, số ván và hàng đợi. Trong phòng còn có phiên bản trạng thái và số thứ tự lệnh đã được xác nhận.
+- Sau trận, chọn **Mời tái đấu** trong phòng riêng. Khi đối thủ đồng ý, hai bên đổi lượt đi trước, giữ nguyên mã, luật, mật khẩu và khán giả. Ván mới có UUID riêng. Trong trận, chọn **Đầu hàng** rồi xác nhận nếu muốn nhận thua.
+- Mở **Chơi online → Lịch sử đấu** để xem lại biên bản và biến động Elo của chính mình. Bấm một ván rồi dùng thanh tua hoặc phím mũi tên để xem từng bước. Lịch sử lấy tối đa 10 ván mỗi trang.
+- Cập nhật web và APK cùng phiên bản máy chủ. Lệnh chat và rời phòng cần UUID ván. Các bản lưu offline cũ chưa xác định được tài khoản vẫn ở IndexedDB và không tự gán cho tài khoản đăng nhập tiếp theo.
 - Máy chủ xác thực lượt, luật và đồng hồ. Lệnh đặt quân có số thứ tự theo người chơi để một lệnh gửi lại chỉ được áp dụng một lần.
 - Khi máy chủ phát hiện một bên rớt mạng, ván tạm dừng tối đa 60 giây. Client dùng phiên tài khoản để tự kết nối lại. Máy chủ gửi lại toàn bộ biên bản, lượt và đồng hồ. Người còn kết nối thắng khi đối thủ hết thời gian quay lại. Ván bị hủy nếu cả hai đều vắng mặt khi hết hạn.
 - Phòng riêng có mật khẩu tùy chọn, khán giả, chat giới hạn một tin mỗi giây và biểu cảm nhanh. Elo thay đổi sau ván xếp hạng. Biên độ ghép trận tăng sau mỗi 5 giây đợi.
