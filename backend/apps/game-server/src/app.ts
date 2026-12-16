@@ -6,6 +6,7 @@ import Fastify from 'fastify'
 import { Server } from 'socket.io'
 import { onlineCommandSchema, tokenSchema } from '@caro/shared-types/online'
 import type { Guest, ToClientEvents, ToServerEvents } from '@caro/shared-types/online'
+import { friendRoutes } from './friends.js'
 import { historyRoutes } from './history.js'
 import { Lobby } from './lobby.js'
 import { now, rejected } from './room.js'
@@ -87,6 +88,7 @@ export async function gameServer(options: Options) {
       && allowedOrigin(request.headers.origin, request.headers.host)),
     serveClient: false,
   })
+  friendRoutes(app, options.repository.database, lobby, id => io.to('player:' + id).emit('caro:social'))
   accountRoutes(app, options.repository.database, hash => io.in('session:' + hash).disconnectSockets(true))
   io.use(async (socket, next) => {
     const auth: unknown = socket.handshake.auth
@@ -108,7 +110,7 @@ export async function gameServer(options: Options) {
   })
 
   io.on('connection', (socket) => {
-    void socket.join('session:' + socket.data.session)
+    void socket.join(['session:' + socket.data.session, 'player:' + socket.data.guest.id])
     const timer = setTimeout(() => socket.disconnect(true), Math.max(0, socket.data.expiresAt - Date.now()))
     socket.once('disconnect', () => clearTimeout(timer))
     const link = lobby.attach(socket.data.guest, (snapshot) => socket.emit('caro:sync', snapshot))

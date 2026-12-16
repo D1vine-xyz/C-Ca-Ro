@@ -97,6 +97,18 @@ export const onlineAckSchema = z.discriminatedUnion('ok', [
   z.strictObject({ ok: z.literal(true) }),
   z.strictObject({ ok: z.literal(false), error: z.string().max(80) }),
 ])
+export const friendCommandSchema = z.discriminatedUnion('type', [
+  z.strictObject({ type: z.literal('request'), username: z.string().trim().min(1).max(playerNameMaxLength) }),
+  z.strictObject({ type: z.literal('accept'), id: z.uuid() }),
+  z.strictObject({ type: z.literal('remove'), id: z.uuid(), state: z.enum(['friend','sent','received']) }),
+])
+export type FriendCommand = z.infer<typeof friendCommandSchema>
+export const friendSchema = z.strictObject({
+  id: z.uuid(), username: z.string(), eloRating: z.int(), state: z.enum(['friend','sent','received']),
+  presence: z.enum(['available', 'offline', 'busy']).nullable(),
+})
+export const socialSchema = z.strictObject({ entries: z.array(friendSchema) })
+export type Friend = z.infer<typeof friendSchema>
 export const statsQuerySchema = z.strictObject({
   mode: z.enum(['all', 'private', 'ranked']).default('all'),
   period: z.enum(['all', '30']).default('all'),
@@ -134,6 +146,7 @@ export type RoomRole = RoomSnapshot['role']
 export type ChatInput = z.infer<typeof chatPayload>
 export type ChatMessage = z.infer<typeof chatMessageSchema>
 export interface ToClientEvents {
+  'caro:social': () => void
   'caro:sync': (data: OnlineSync) => void
 }
 export interface ToServerEvents {

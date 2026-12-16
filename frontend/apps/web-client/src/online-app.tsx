@@ -6,6 +6,7 @@ import { useLanLink } from './lan-link'
 import { PlayNav } from './play-nav'
 import { ChallengeShare } from './challenge'
 import { PlayerStatsDialog } from './player-stats'
+import { Friends } from './friends'
 import { MatchHistory } from './match-history'
 import { MatchRecap } from './match-recap'
 import type { GameRecord, Seat, Stone } from '@caro/shared-types'
@@ -33,8 +34,8 @@ const seatStone = (game: GameState, seat: Seat): Stone | null =>
 
 type Send = (command: OnlineCommand) => Promise<boolean>
 
-function LobbyView({ profile, queued, busy, connected, send, tell, origin, inviteBase, invitation, openInvitation }: {
-  profile: Guest | undefined; queued: boolean; busy: boolean; connected: boolean; send: Send; tell: (notice: string) => void;
+function LobbyView({ socialVersion, profile, queued, busy, connected, send, tell, origin, inviteBase, invitation, openInvitation }: {
+  socialVersion: number; profile: Guest | undefined; queued: boolean; busy: boolean; connected: boolean; send: Send; tell: (notice: string) => void;
   origin: string | null; inviteBase: string; invitation: RoomInvitation | null; openInvitation: (invite: RoomInvitation) => void;
 }) {
   const [stats, setStats] = useState(false)
@@ -88,7 +89,10 @@ function LobbyView({ profile, queued, busy, connected, send, tell, origin, invit
   return <div className="online-lobby">
     <section className="online-heading">
       <div><h1>{t("Chơi online")}</h1><p>{t("Chơi với bạn bằng mã phòng hoặc tìm đối thủ theo Elo.")}</p></div>
-      {profile && <div className="online-profile"><span>{profile.username}</span><strong>{profile.eloRating} {t("Elo ·")} {title && t(title)}</strong></div>}
+      <div className="lobby-person">
+        {connected && profile && <Friends key={profile.id} version={socialVersion} />}
+        {profile && <div className="online-profile"><span>{profile.username}</span><strong>{profile.eloRating} {t("Elo ·")} {title && t(title)}</strong></div>}
+      </div>
     </section>
     <div className="online-cards">
       <section className="online-card" aria-labelledby="create-room-label">
@@ -382,7 +386,7 @@ export default function OnlineApp({ exit, invitation, openInvitation, onSessionE
   const ready = useMatch((model) => model.ready)
   const [settings, setSettings] = useState(false)
   const [showNetwork, setShowNetwork] = useState(false)
-  const { state, status, stats, notice, send, tell, busy, retry } = useOnline(origin, onSessionExpired)
+  const { state, status, socialVersion, stats, notice, send, tell, busy, retry } = useOnline(origin, onSessionExpired)
   const online = status === 'connected'
   const room = state?.sync.room ?? null
   const game = state?.game ?? null
@@ -431,7 +435,7 @@ export default function OnlineApp({ exit, invitation, openInvitation, onSessionE
     {room && game && state
       ? <MatchView key={room.roomId} room={room} game={game} received={state.received} connected={online} busy={busy}
         send={send} tell={tell} lan={lan === true} inviteBase={inviteBase} />
-      : <LobbyView profile={state?.sync.profile} queued={state?.sync.queued ?? false} busy={busy} connected={online}
+      : <LobbyView socialVersion={socialVersion} profile={state?.sync.profile} queued={state?.sync.queued ?? false} busy={busy} connected={online}
         send={send} tell={tell} origin={origin} inviteBase={inviteBase} invitation={invitation} openInvitation={openInvitation} />}
   </main>
 }

@@ -1,0 +1,20 @@
+.lobby-person, .social-add, .social-actions, .social-row {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
+}
+.lobby-person { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.social-count {
+  display: inline-block; padding: 1px 7px; margin-left: 6px; border-radius: 20px;
+  background: var(--txt); color: var(--paper); font-size: .85em;
+}
+.social-add { margin: 8px 0 18px; }
+.social-add input {
+  flex: 1 1 140px; width: 0; min-width: 0; min-height: 44px; font: inherit;
+  background: var(--soft); border: 1px solid var(--line); border-radius: 9px; padding: 8px; color: inherit;
+}
+.social-row { border-top: 1px solid var(--line); padding-block: 14px; justify-content: space-between; overflow-wrap: anywhere; }
+.social-row small { display: block; margin-top: 4px; color: var(--dim); }
+.social-row button, .social-add button { min-height: 44px; }
+@media(max-width: 460px) {
+  .social-add button { flex: 1 0 auto; }
+  .social-row > div { width: 100%; }
+}

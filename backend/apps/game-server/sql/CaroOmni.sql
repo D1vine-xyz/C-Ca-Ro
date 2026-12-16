@@ -113,6 +113,21 @@ BEGIN
         PRIMARY KEY (userId, purpose)
     );
 END;
+
+IF OBJECT_ID(N'dbo.friendships', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.friendships (
+        id uniqueidentifier NOT NULL PRIMARY KEY DEFAULT NEWID(),
+        userA uniqueidentifier NOT NULL REFERENCES dbo.users(id),
+        userB uniqueidentifier NOT NULL REFERENCES dbo.users(id),
+        requester uniqueidentifier NOT NULL,
+        requestedAt datetime2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
+        acceptedAt datetime2(3) NULL,
+        CONSTRAINT CK_friends_pair CHECK (userA < userB AND requester IN (userA, userB)),
+        CONSTRAINT UQ_friends_pair UNIQUE (userA, userB)
+    );
+    CREATE INDEX IX_friends_b ON dbo.friendships(userB, userA);
+END;
 COMMIT TRANSACTION;
 GO
 SELECT DB_NAME() AS [Database], name AS [Table]

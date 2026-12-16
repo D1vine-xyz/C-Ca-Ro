@@ -45,6 +45,12 @@ export class Lobby {
 
   constructor(private readonly repository: Repository, private readonly index: QueueIndex, private readonly clock: () => number) {}
 
+  presence(id: string): 'available' | 'offline' | 'busy' {
+    const player = this.#clients.get(id)
+    if (!player?.links.size) return 'offline'
+    return player.room || this.#queue.has(id) || player.busy ? 'busy' : 'available'
+  }
+
   stats() {
     let players = 0
     let matches = 0
