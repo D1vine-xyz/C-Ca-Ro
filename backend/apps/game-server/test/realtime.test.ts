@@ -85,6 +85,76 @@ async function host(publicUrl?: string) {
   return { app, client, elapse: (ms: number) => { clock += ms } }
 }
 
+// Opt-in only. Use an ephemeral loopback server, never a configured or public host.
+if (process.env.CARO_BENCH_ONLINE === '1') {
+  it.each([10, 20, 50, 100])('loopback with %i simultaneous sockets', async count => {
+    const { monitorEventLoopDelay } = await import('node:perf_hooks')
+    const { client } = await host()
+    const peers = await Promise.all(Array.from({ length: count }, () => client()))
+    const games = await Promise.all(peers.slice(0, count / 2).map(async (a, i) => {
+      const b = peers[i + count / 2]!
+      expect(await a.send({ type: 'create', config, password: '', spectators: false })).toEqual({ ok: true })
+      const { code, roomId } = (await a.wait(s => !!s.room)).room!
+      expect(await b.send({ type: 'join', code, password: '', role: 'player' })).toEqual({ ok: true })
+      await a.wait(s => s.room?.status === 'playing')
+      return { a, b, roomId }
+    }))
+    const delays = monitorEventLoopDelay({ resolution: 10 })
+    const latencies: number[] = []
+    const deliveries: number[] = []
+    const reconnects: number[] = []
+    let largestSync = 0
+    const cpu = process.cpuUsage()
+    const start = performance.now()
+    delays.enable()
+    try {
+      for (let ply = 0; ply < 9; ply++) {
+        await Promise.all(games.map(async ({ a, b, roomId }) => {
+          const [sender, receiver] = ply % 2 ? [b, a] as const : [a, b] as const
+          const t = performance.now()
+          const received = receiver.wait(s => s.room?.roomId === roomId && s.room.record.commands.length === ply + 1)
+            .then(sync => { deliveries.push(performance.now() - t); return sync })
+          const sent = sender.send({
+            type: 'move', roomId, seqId: 1 + (ply >> 1), position: ply,
+            intent: { type: 'place', row: 7 + (ply % 2), col: 3 + (ply >> 1) },
+          }).then(ack => { latencies.push(performance.now() - t); return ack })
+          const [ack, sync] = await Promise.all([sent, received])
+          expect(ack).toEqual({ ok: true })
+          largestSync = Math.max(largestSync, Buffer.byteLength(JSON.stringify(sync)))
+          const other = await sender.wait(s => s.room?.record.commands.length === ply + 1)
+          expect(sync.room!.record).toEqual(other.room!.record)
+          if (ply === 8) {
+            expect(sync.room!.result).toEqual({ winner: 'first', reason: 'five' })
+            expect(sync.room!.result).toEqual(other.room!.result)
+          }
+        }))
+        if (ply === 1) await Promise.all(games.map(async game => {
+          game.b.socket.disconnect()
+          await game.a.wait(s => s.room?.status === 'paused')
+          const t = performance.now()
+          game.b = await client(game.b.ticket)
+          const back = await game.b.wait(s => s.room?.status === 'playing')
+          reconnects.push(performance.now() - t)
+          expect(back.room).toMatchObject({ roomId: game.roomId, seq: 1 })
+          expect(back.room!.record.commands).toHaveLength(2)
+        }))
+      }
+    } finally { delays.disable() }
+    const elapsed = performance.now() - start
+    const used = process.cpuUsage(cpu)
+    const round = (v: number) => Number(v.toFixed(2))
+    function stats(samples: number[]) {
+      samples.sort((a, b) => a - b)
+      const percentile = (p: number) => round(samples[Math.ceil(p * samples.length) - 1]!)
+      return { n: samples.length, mean: round(samples.reduce((x, y) => x + y, 0) / samples.length),
+        p95: percentile(.95), p99: percentile(.99) }
+    }
+    console.log(JSON.stringify({ count, ack: stats(latencies), sync: stats(deliveries), reconnect: stats(reconnects),
+      largestSync, elapsedMs: round(elapsed), cpuMs: round((used.user + used.system) / 1000),
+      rssMiB: round(process.memoryUsage().rss / 1048576), eventLoopP95Ms: round(delays.percentile(95) / 1e6) }))
+  }, 60_000)
+}
+
 describe('real-time server', () => {
   it('gives the web bundle its own request budget without spending the API allowance', async () => {
     const app = await gameServer({
