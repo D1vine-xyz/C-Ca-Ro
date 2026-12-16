@@ -5,6 +5,7 @@ import type { GameState, Point } from '@caro/game-core'
 import { useLanLink } from './lan-link'
 import { PlayNav } from './play-nav'
 import { ChallengeShare } from './challenge'
+import { PlayerStatsDialog } from './player-stats'
 import { MatchHistory } from './match-history'
 import { MatchRecap } from './match-recap'
 import type { GameRecord, Seat, Stone } from '@caro/shared-types'
@@ -36,6 +37,7 @@ function LobbyView({ profile, queued, busy, connected, send, tell, origin, invit
   profile: Guest | undefined; queued: boolean; busy: boolean; connected: boolean; send: Send; tell: (notice: string) => void;
   origin: string | null; inviteBase: string; invitation: RoomInvitation | null; openInvitation: (invite: RoomInvitation) => void;
 }) {
+  const [stats, setStats] = useState(false)
   const [history, setHistory] = useState(false)
   const [leaders, setLeaders] = useState<readonly Guest[] | null>(null)
   const [code, setCode] = useState(invitation?.code ?? '')
@@ -126,7 +128,11 @@ function LobbyView({ profile, queued, busy, connected, send, tell, origin, invit
           {queued ? t("Hủy tìm trận") : t("Tìm trận")}
         </button>
         {queued && <p role="status">{t("Đang tìm đối thủ…")}</p>}
-        <button type="button" disabled={!profile} onClick={() => setHistory(true)}>{t("Lịch sử đấu")}</button>
+        <div className="actions">
+          <button type="button" disabled={!profile} onClick={() => setHistory(true)}>{t("Lịch sử đấu")}</button>
+          <button type="button" disabled={!profile} onClick={() => setStats(true)}>{t("Thành tích")}</button>
+        </div>
+        {stats && profile && <PlayerStatsDialog player={profile} close={() => setStats(false)} />}
         {history && <MatchHistory close={() => setHistory(false)} />}
         <h3>{t("Bảng xếp hạng Elo")}</h3>
         {leaders?.length ? <ol className="leaderboard">{leaders.map((guest, index) =>

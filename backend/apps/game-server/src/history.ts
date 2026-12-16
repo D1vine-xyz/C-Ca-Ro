@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify'
 import { gameRecordSchema } from '@caro/shared-types'
-import { historyQuerySchema, historyPageSchema, matchIdSchema } from '@caro/shared-types/online'
-import type { HistoryItem } from '@caro/shared-types/online'
+import { historyQuerySchema, historyPageSchema, matchIdSchema, playerStatsSchema, statsQuerySchema } from '@caro/shared-types/online'
+import type { HistoryItem, PlayerStats, StatsQuery } from '@caro/shared-types/online'
 import { accountSession, sessionHash } from './accounts.js'
 import type { Database } from './database.js'
 
@@ -29,7 +29,38 @@ export async function matchRecord(db: Database, userId: string, id: string) {
   return row ? gameRecordSchema.parse(JSON.parse(row.record) as unknown) : null
 }
 
+export async function playerStats(db: Database, id: string, { mode, period }: StatsQuery) {
+  const [summary] = await db.query<PlayerStats>(`
+    DECLARE @me uniqueidentifier = ?, @mode varchar(10) = ?, @period varchar(3) = ?;
+    WITH results AS (
+      SELECT id, endedAt, CASE WHEN winnerId = @me THEN 'W' WHEN winnerId IS NULL THEN 'D' ELSE 'L' END AS outcome,
+        CASE WHEN firstPlayerId = @me THEN firstEloDelta ELSE secondEloDelta END AS delta
+      FROM dbo.matches
+      WHERE (firstPlayerId = @me OR secondPlayerId = @me) AND endReason <> 'abandoned'
+        AND (@mode = 'all' OR mode = @mode) AND (@period = 'all' OR endedAt >= DATEADD(day, -30, SYSUTCDATETIME()))
+    ), numbered AS (
+      SELECT *, SUM(CASE WHEN outcome = 'W' THEN 0 ELSE 1 END)
+        OVER (ORDER BY endedAt DESC, id DESC ROWS UNBOUNDED PRECEDING) AS series
+      FROM results
+    )
+    SELECT COUNT(CASE WHEN outcome='W' THEN 1 END) AS wins,
+      COUNT(CASE WHEN outcome='L' THEN 1 END) AS losses, COUNT(CASE WHEN outcome='D' THEN 1 END) AS draws,
+      COALESCE(SUM(delta),0) AS delta, COUNT(CASE WHEN series=0 THEN 1 END) AS streak,
+      COALESCE((SELECT TOP (1) COUNT(*) FROM numbered WHERE outcome='W' GROUP BY series ORDER BY COUNT(*) DESC),0) AS best,
+      COALESCE((SELECT TOP (10) outcome AS [text()] FROM results ORDER BY endedAt DESC,id DESC FOR XML PATH('')),'') AS recent
+    FROM numbered`, id, mode, period)
+  return playerStatsSchema.parse(summary)
+}
+
 export function historyRoutes(app: FastifyInstance, db: Database | undefined) {
+  app.get('/api/caro/stats', async (request, reply) => {
+    reply.header('Cache-Control', 'private, no-store')
+    const session = await accountSession(db, sessionHash(request.headers))
+    if (!session || !db) return reply.code(401).send({ error: 'session-required' })
+    const query = statsQuerySchema.safeParse(request.query)
+    if (!query.success) return reply.code(400).send({ error: 'invalid-input' })
+    return playerStats(db, session.user.id, query.data)
+  })
   app.get('/api/caro/matches', async (request, reply) => {
     reply.header('Cache-Control', 'private, no-store')
     const session = await accountSession(db, sessionHash(request.headers))

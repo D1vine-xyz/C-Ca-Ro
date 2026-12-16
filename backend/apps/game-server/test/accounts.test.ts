@@ -5,7 +5,7 @@ import { io } from 'socket.io-client'
 import { Timeline } from '@caro/game-core'
 import { tokenDigest } from '../src/accounts.js'
 import { gameServer } from '../src/app.js'
-import { matchPage, matchRecord } from '../src/history.js'
+import { matchPage, matchRecord, playerStats } from '../src/history.js'
 import { openQueue } from '../src/queue.js'
 import { openRepository } from '../src/repository.js'
 
@@ -176,6 +176,15 @@ describe.skipIf(!url)('accounts in Microsoft SQL Server', () => {
       const outsider = randomUUID()
       expect((await app.inject('/api/caro/matches')).statusCode).toBe(401)
       expect((await app.inject('/api/caro/matches/' + match.id)).statusCode).toBe(401)
+      expect((await app.inject('/api/caro/stats')).statusCode).toBe(401)
+      const stats = await playerStats(db, first.id, { mode: 'ranked', period: '30' })
+      // The 1216 player gives back one point on the draw against 1184.
+      expect(stats).toMatchObject({ wins: 1, losses: 0, draws: 1, best: 1, delta: 15 })
+      expect(stats.streak).toBe(stats.recent.startsWith('W') ? 1 : 0)
+      expect(await playerStats(db, second.id, { mode: 'all', period: 'all' })).toMatchObject({
+        wins: 0, losses: 1, draws: 1, best: 0, streak: 0, delta: -15,
+      })
+      expect(await playerStats(db, first.id, { mode: 'private', period: 'all' })).toMatchObject({ recent: '', best: 0 })
       const firstPage = await matchPage(db, first.id)
       expect(firstPage.items).toHaveLength(2)
       expect(firstPage.items.find(item => item.id === match.id)).toMatchObject({

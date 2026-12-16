@@ -91,6 +91,16 @@ export const onlineAckSchema = z.discriminatedUnion('ok', [
   z.strictObject({ ok: z.literal(true) }),
   z.strictObject({ ok: z.literal(false), error: z.string().max(80) }),
 ])
+export const statsQuerySchema = z.strictObject({
+  mode: z.enum(['all', 'private', 'ranked']).default('all'),
+  period: z.enum(['all', '30']).default('all'),
+})
+export const playerStatsSchema = z.strictObject({
+  wins: z.int().nonnegative(), losses: z.int().nonnegative(), draws: z.int().nonnegative(),
+  delta: z.int(), best: z.int().nonnegative(), streak: z.int().nonnegative(), recent: z.string().regex(/^[WDL]{0,10}$/),
+})
+export type PlayerStats = z.infer<typeof playerStatsSchema>
+export type StatsQuery = z.infer<typeof statsQuerySchema>
 export const historyQuerySchema = z.strictObject({ before: z.uuid().optional() })
 export const matchIdSchema = z.strictObject({ id: z.uuid() })
 const historyItemSchema = matchIdSchema.extend({
