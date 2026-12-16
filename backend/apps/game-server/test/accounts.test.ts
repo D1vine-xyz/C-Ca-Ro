@@ -1,5 +1,5 @@
 import { randomBytes, randomUUID } from 'node:crypto'
-import { afterAll, beforeAll, expect, it, describe } from 'vitest'
+import { afterAll, beforeAll, expect, it, describe, vi } from 'vitest'
 import { accountResponseSchema, nativeAccountResponseSchema, onlineSyncSchema } from '@caro/shared-types/online'
 import { io } from 'socket.io-client'
 import { Timeline } from '@caro/game-core'
@@ -178,6 +178,42 @@ describe.skipIf(!url)('accounts in Microsoft SQL Server', () => {
       expect((await post('login', { email, password })).statusCode).toBe(401)
       expect((await post('login', { email, password: next })).statusCode).toBe(200)
     } finally { await repo.database!.query('DELETE FROM dbo.users WHERE email=?', email) }
+  })
+
+  it('issues expiring mail codes with indistinguishable replies and no external network', async () => {
+    const email = randomUUID() + '@example.test'
+    const password = randomBytes(12).toString('hex')
+    const username = 'Mail ' + randomBytes(8).toString('hex').replace(/\d/g, d => 'abcdefghij'.charAt(Number(d)))
+    const outbox: string[] = []
+    vi.stubEnv('CARO_RESEND_API_KEY', 'test-only')
+    vi.stubEnv('CARO_MAIL_FROM', 'sender@example.test')
+    vi.stubGlobal('fetch', async (_url: string, init: RequestInit) => {
+      const message = JSON.parse(String(init.body)) as { text: string; to: string[] }
+      if (message.to[0] === email) outbox.push(message.text.split('\n')[3]!)
+      return Response.json({ id: 'test' })
+    })
+    const post = (action: string, payload: Record<string, string>) =>
+      app.inject({ method: 'POST', url: '/api/caro/auth/' + action, payload })
+    try {
+      expect((await post('register', { email, username, password })).statusCode).toBe(201)
+      const absent = await post('forgot-password', { email: randomUUID() + '@example.test' })
+      const existing = await post('forgot-password', { email })
+      expect(existing.statusCode).toBe(202)
+      expect(existing.body).toBe(absent.body)
+      expect(existing.json()).toEqual({ ok: true })
+      await vi.waitFor(() => expect(outbox.length).toBe(1))
+      await repo.database!.query(`UPDATE r SET issuedAt=DATEADD(hour,-1,SYSUTCDATETIME()),
+        expiresAt=DATEADD(minute,-5,SYSUTCDATETIME()) FROM dbo.account_recovery r
+        JOIN dbo.users u ON u.id=r.userId WHERE u.email=?`, email)
+      expect((await post('reset-password', { email, code: outbox[0]!, password })).statusCode).toBe(400)
+      await post('forgot-password', { email })
+      await vi.waitFor(() => expect(outbox.length).toBe(2))
+      expect((await post('reset-password', { email, code: outbox[1]!, password })).statusCode).toBe(200)
+    } finally {
+      vi.unstubAllEnvs()
+      vi.unstubAllGlobals()
+      await repo.database!.query('DELETE FROM dbo.users WHERE email=?', email)
+    }
   })
 
   it('records ranked results once and stores a draw without a winner', async () => {

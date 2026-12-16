@@ -11,8 +11,28 @@ export function RecoveryDialog({ issue, close }: { issue: boolean; close: () => 
   const [code, setCode] = useState('')
   const [done, setDone] = useState(false)
   const [show, setShow] = useState(false)
+  const [mailNotice, setMailNotice] = useState('')
   const [email, setEmail] = useState('')
   const heading = issue ? t('Mã khôi phục') : t('Quên mật khẩu?')
+
+  async function requestCode() {
+    setError('')
+    setMailNotice('')
+    if (!email.trim()) return setError('Nhập địa chỉ email.')
+    setBusy(true)
+    try {
+      const response = await apiFetch('/api/caro/auth/forgot-password', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: email.trim() }),
+      })
+      if (response.status === 503) return setMailNotice('Máy chủ chưa bật email. Hãy dùng mã dự phòng đã lưu.')
+      if (response.status === 429) return setError('Bạn thử quá nhiều lần. Vui lòng đợi một phút.')
+      if (response.status === 400) return setError('Nhập email đầy đủ, ví dụ ban@example.com.')
+      if (!response.ok) throw new Error('Mail unavailable')
+      successSchema.parse(await response.json() as unknown)
+      setMailNotice('Nếu email đã đăng ký, mã sẽ được gửi và có hiệu lực trong 15 phút.')
+    } catch { setError('Không liên lạc được với máy chủ tài khoản.') }
+    finally { setBusy(false) }
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -52,9 +72,11 @@ export function RecoveryDialog({ issue, close }: { issue: boolean; close: () => 
     </div> : <form className="auth-form" onSubmit={event => void submit(event)} aria-busy={busy}>
       {issue ? <p>{t('Tạo mã mới sẽ vô hiệu hóa mã dự phòng trước đó.')}</p> : <>
         <label>{t('Email')}<input required type="email" autoComplete="email" maxLength={254}
-          value={email} onChange={event => setEmail(event.target.value)} /></label>
+          value={email} readOnly={busy} onChange={event => { setEmail(event.target.value); setMailNotice('') }} /></label>
+        <button className="auth-link" disabled={busy} type="button" onClick={() => void requestCode()}>{t('Gửi mã qua email')}</button>
+        {mailNotice && <small role="status">{t(mailNotice)}</small>}
         <label>{t('Mã khôi phục')}<input required name="code" autoComplete="one-time-code" maxLength={64} spellCheck={false} /></label>
-        <small>{t('Dùng mã dự phòng đã lưu trong Tài khoản.')}</small>
+        {!mailNotice && <small>{t('Hoặc dùng mã dự phòng đã lưu trong Tài khoản.')}</small>}
       </>}
       <label>{issue ? t('Mật khẩu hiện tại') : t('Mật khẩu mới')}
         <input name="password" type={show ? 'text' : 'password'} autoComplete={issue ? 'current-password' : 'new-password'}

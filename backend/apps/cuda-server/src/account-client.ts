@@ -6,6 +6,7 @@ const authMethods = new Map<string, readonly string[]>([
   ['/api/caro/auth/login', ['POST']],
   ['/api/caro/auth/register', ['POST']],
   ['/api/caro/auth/recovery-code', ['POST']],
+  ['/api/caro/auth/forgot-password', ['POST']],
   ['/api/caro/auth/reset-password', ['POST']],
   ['/api/caro/auth/logout', ['POST']],
   ['/api/caro/auth/profile', ['PATCH']],

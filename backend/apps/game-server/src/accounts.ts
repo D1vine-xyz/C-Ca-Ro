@@ -3,6 +3,7 @@ import { promisify } from 'node:util'
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import { z } from 'zod'
 import type { Database } from './database.js'
+import { recoveryMailer } from './recovery-mail.js'
 import { sameOrigin } from './origin.js'
 import type { Guest } from '@caro/shared-types/online'
 import { resetPasswordSchema, accountAvatarSchema, avatarMaxLength, avatarPrefix, playerNameSchema, tokenSchema } from '@caro/shared-types/online'
@@ -213,6 +214,30 @@ export function accountRoutes(app: FastifyInstance, db: Database | undefined, re
     })
     if (!issued) return reply.code(401).send({ error: 'session-required' })
     return { code }
+  })
+  app.post('/api/caro/auth/forgot-password', recoveryLimit, async (request, reply) => {
+    const mail = recoveryMailer()
+    if (!db || !mail) return reply.code(503).send({ error: 'mail-offline' })
+    const input = z.strictObject({ email: z.email().max(254).toLowerCase() }).safeParse(request.body)
+    if (!input.success) return reply.code(400).send({ error: 'invalid-input' })
+    // Keep the public response independent of account existence and delivery time.
+    const code = randomBytes(16).toString('hex').toUpperCase()
+    const digest = recoveryDigest(code)
+    void db.transaction(async query => {
+      const [user] = await query<{id: string; email: string}>(`SELECT id,email FROM dbo.users WITH (UPDLOCK)
+        WHERE email=? AND isGuest=0`, input.data.email)
+      if (!user) return null
+      const [recent] = await query(`SELECT userId FROM dbo.account_recovery
+        WHERE userId=? AND purpose='email' AND issuedAt>DATEADD(minute,-1,SYSUTCDATETIME())`, user.id)
+      if (recent) return null
+      await query("DELETE FROM dbo.account_recovery WHERE userId=? AND purpose='email'", user.id)
+      await query(`INSERT INTO dbo.account_recovery(userId,purpose,codeHash,expiresAt)
+        VALUES (?,'email',?,DATEADD(minute,15,SYSUTCDATETIME()))`, user.id, digest)
+      return user.email
+    }).then(async address => {
+      if (address) await mail(address, code)
+    }).catch(() => app.log.error('Could not issue or deliver a recovery email'))
+    return reply.code(202).send({ ok: true })
   })
   app.post('/api/caro/auth/reset-password', recoveryLimit, async (request, reply) => {
     if (!db) return reply.code(503).send({ error: 'database-offline' })
