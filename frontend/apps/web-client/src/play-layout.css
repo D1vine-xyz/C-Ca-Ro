@@ -60,6 +60,9 @@
 .play-shell .match-panel > :is(.panel-main,.history-box) { padding: clamp(14px, 2vw, 22px); border: none; background: transparent; }
 .play-shell .match-panel > .history-box { border-top: 1px solid var(--line); border-radius: 0; }
 .play-shell .match-panel > .online-match-controls { border-top: 1px solid var(--line); border-radius: 0; }
+.play-shell .online-match-controls .actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.play-shell .online-match-controls .actions button { overflow-wrap: anywhere; min-height: 44px; }
+.play-shell .online-match-controls .actions button:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .play-shell .online-match-controls .online-invite { margin-bottom: 10px; }
 .play-shell .mode-label { font-size: .81rem; font-weight: 600; }
 .play-shell .panel-main h2 { letter-spacing: -.035em; margin-block: 5px 16px; }
