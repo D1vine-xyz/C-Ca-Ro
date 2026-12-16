@@ -92,12 +92,16 @@ export class Timeline {
     return { ok: true, state: this.seek(this.#index + 1) }
   }
 
-  record(): GameRecord {
+  history(): GameRecord {
     return Object.freeze({
       version: 1,
       config: this.#initial.config,
       startedAt: this.#initial.lastEventAt,
-      commands: Object.freeze(this.#commands.slice(0, this.#index)),
+      commands: this.#commands,
     })
+  }
+
+  record(): GameRecord {
+    return Object.freeze({ ...this.history(), commands: Object.freeze(this.#commands.slice(0, this.#index)) })
   }
 }

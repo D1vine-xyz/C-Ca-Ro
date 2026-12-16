@@ -14,6 +14,7 @@ interface Model extends Preferences {
   readonly game: GameState
   readonly mode: Mode
   readonly difficulty: Difficulty
+  readonly clockOffset: number
   readonly ready: boolean
   readonly hintsUsed: number
   readonly storageError: boolean
@@ -23,7 +24,7 @@ interface Model extends Preferences {
 const initial = new Timeline(defaultConfig, Date.now())
 export const useMatch = create<Model>(() => ({
   timeline: initial, game: initial.state, mode: 'local', difficulty: 'casual', theme: 'midnight',
-  sound: true, confirmTouch: true, hintsUsed: 0, storageError: false, notice: '', ready: false,
+  clockOffset: 0, sound: true, confirmTouch: true, hintsUsed: 0, storageError: false, notice: '', ready: false,
 }))
 
 const errors: Record<GameError, string> = {
@@ -37,11 +38,10 @@ const errors: Record<GameError, string> = {
 let writes = Promise.resolve()
 let owner: { key: string; revision: number } | undefined
 function persist(prefs?: Partial<Preferences>): void {
-  const { ready, timeline, mode, difficulty, theme, sound, confirmTouch, hintsUsed } = useMatch.getState()
+  const { ready, timeline, clockOffset, mode, difficulty, theme, sound, confirmTouch, hintsUsed } = useMatch.getState()
   const session = owner
   if (!ready || !session) return
-  const record = timeline.record()
-  const match = { record, mode, difficulty, theme, sound, confirmTouch, hintsUsed }
+  const match = { record: timeline.history(), cursor: timeline.index, clockOffset, mode, difficulty, theme, sound, confirmTouch, hintsUsed }
   writes = writes.then(async () => {
     await saveMatch(session.key, match, session.revision, prefs)
     if (!prefs) session.revision++
@@ -63,10 +63,11 @@ export async function hydrate(key: string): Promise<void> {
     await writes
     const saved = await loadMatch(key)
     if (saved && session === owner) {
-      const { record, revision, ...rest } = saved
+      const { record, revision, cursor, clockOffset = 0, ...rest } = saved
       session.revision = revision ?? 0
       const timeline = Timeline.fromRecord(record)
-      useMatch.setState({ ...rest, timeline, game: timeline.state })
+      if (cursor !== undefined) timeline.seek(cursor)
+      useMatch.setState({ ...rest, timeline, clockOffset, game: timeline.state })
     }
   } catch {
     if (session === owner) useMatch.setState({ storageError: true })
@@ -86,7 +87,7 @@ export function tell(notice: string): void {
 
 export function start(setup: MatchSetup): void {
   const timeline = new Timeline(setup.config, Date.now())
-  useMatch.setState({ timeline, game: timeline.state, mode: setup.mode, difficulty: setup.difficulty, hintsUsed: 0, notice: '' })
+  useMatch.setState({ timeline, clockOffset: 0, game: timeline.state, mode: setup.mode, difficulty: setup.difficulty, hintsUsed: 0, notice: '' })
   persist()
 }
 
@@ -111,7 +112,9 @@ export function historyMove(direction: 'undo' | 'redo'): void {
       // A Swap2 opening can give the computer several decisions in a row.
     }
   }
-  useMatch.setState({ game: timeline.state, notice: '' })
+  // Restore the remaining time at the selected command, even after a timeout.
+  const clockOffset = timeline.state.config.clock.kind === 'unlimited' ? 0 : Date.now() - timeline.state.lastEventAt
+  useMatch.setState({ game: timeline.state, clockOffset, notice: '' })
   persist()
 }
 

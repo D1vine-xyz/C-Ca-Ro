@@ -23,7 +23,7 @@ import { nativeApp, useServerOrigin } from './mobile-server'
 type PlayerCommand = Exclude<GameCommand, { type: 'tick' }>
 type Action = AiAction | { type: 'extend-opening' }
 const opposite = (seat: Seat): Seat => seat === 'first' ? 'second' : 'first'
-const timeFor = (game: GameState): number => Math.max(Date.now(), game.lastEventAt)
+const timeFor = (game: GameState): number => Math.max(Date.now() - useMatch.getState().clockOffset, game.lastEventAt)
 function stoneOf(game: GameState, seat: Seat): Stone | null {
   return game.firstStone === null ? null : seat === 'first' ? game.firstStone : game.firstStone === 1 ? 2 : 1
 }
@@ -54,7 +54,8 @@ function Player({ game, seat, label, className }: { game: GameState; seat: Seat;
     return () => window.clearInterval(timer)
   }, [needsClock, game.turn, seat])
   const stone = stoneOf(game, seat)
-  const milliseconds = clockAt(game, seat, now)
+  const offset = useMatch(state => state.clockOffset)
+  const milliseconds = clockAt(game, seat, now - offset)
   const seconds = Math.ceil((milliseconds ?? 0) / 1000)
   return <div className={'player ' + className + (game.turn?.seat === seat ? ' active' : '')}>
     <span className={'stone-token ' + (stone === 2 ? 'o' : 'x')} aria-hidden="true">{stone === 1 ? '×' : stone === 2 ? '○' : '·'}</span>

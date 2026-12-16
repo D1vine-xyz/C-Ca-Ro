@@ -7,6 +7,8 @@ import { themeNames } from '@caro/ui-kit'
 export const savedSchema = z.strictObject({
   record: gameRecordSchema,
   revision: z.int().nonnegative().optional(),
+  cursor: z.int().nonnegative().optional(),
+  clockOffset: z.int().optional(),
   mode: z.enum(['local', 'ai']),
   difficulty: z.enum(difficulties),
   theme: z.enum(themeNames),
