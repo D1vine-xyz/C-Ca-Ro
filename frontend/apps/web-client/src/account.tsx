@@ -4,6 +4,7 @@ import type { FormEvent } from 'react'
 import { z } from 'zod'
 import { accountResponseSchema, nativeAccountResponseSchema, playerNameMaxLength, playerNameSchema } from '@caro/shared-types/online'
 import { LanguagePicker } from './language-picker'
+import { RecoveryDialog } from './account-recovery'
 import { AccountAvatar } from './account-avatar'
 import { ServerSettings } from './server-settings'
 import { apiFetch, loadIdentity, nativeApp, saveIdentity, useServerOrigin } from './mobile-server'
@@ -56,6 +57,7 @@ export default function AccountPage({ onSignedIn, onSignedOut, loginRequired, se
   const origin = useServerOrigin()
   const [account, setAccount] = useState<Account>(null)
   const [mode, setMode] = useState<'login' | 'register'>('login')
+  const [recovery, setRecovery] = useState(false)
   const [editingName, setEditingName] = useState(false)
   const [phase, setPhase] = useState<'checking' | 'ready' | 'submitting'>(loginRequired ? 'ready' : 'checking')
   const [notice, setNotice] = useState<Notice | null>(null)
@@ -257,7 +259,10 @@ export default function AccountPage({ onSignedIn, onSignedOut, loginRequired, se
                 <div><dt>{t("Tên người chơi")}</dt><dd>{account.username}</dd></div>
                 <div><dt>{t("Email")}</dt><dd>{account.email}</dd></div>
               </dl>
-              <button type="button" className="auth-secondary" disabled={busy} onClick={() => editName(true)}>{t("Sửa tên")}</button>
+              <div className="auth-actions">
+                <button type="button" className="auth-secondary" disabled={busy} onClick={() => editName(true)}>{t("Sửa tên")}</button>
+                <button type="button" className="auth-secondary" disabled={busy} onClick={() => setRecovery(true)}>{t("Mã khôi phục")}</button>
+              </div>
             </>}
           </> : <>
             {registering && <div>
@@ -283,6 +288,8 @@ export default function AccountPage({ onSignedIn, onSignedOut, loginRequired, se
               </div>
               {fieldMessage('password')}
             </div>
+            {!registering && <button className="auth-link auth-forgot" type="button" disabled={busy || (nativeApp && !origin)}
+              onClick={() => setRecovery(true)}>{t("Quên mật khẩu?")}</button>}
             {registering && <div>
               <label htmlFor="auth-confirm">{t("Nhập lại mật khẩu")}</label>
               <input id="auth-confirm" name="confirm" type={passwordType} autoComplete="new-password" maxLength={128} required {...fieldProps('confirm')} />
@@ -295,6 +302,7 @@ export default function AccountPage({ onSignedIn, onSignedOut, loginRequired, se
           </button>
           {editingName && <button type="button" className="auth-secondary" disabled={busy} onClick={() => editName(false)}>{t("Hủy")}</button>}
         </form>
+        {recovery && <RecoveryDialog issue={!!account} close={() => setRecovery(false)} />}
         {notice?.kind === 'success' && <p role="status" className="auth-notice">{t(notice.text)}</p>}
         {!account && <p className="auth-switch">{registering ? t("Đã có tài khoản?") : t("Chưa có tài khoản?")}{' '}
           <button type="button" className="auth-link" disabled={busy} onClick={() => {

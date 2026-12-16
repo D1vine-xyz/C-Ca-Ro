@@ -20,6 +20,12 @@ export const guestSchema = z.strictObject({
   wins: z.int().nonnegative(), losses: z.int().nonnegative(), draws: z.int().nonnegative(),
 })
 export const guestTicketSchema = z.strictObject({ token: tokenSchema, profile: guestSchema })
+export const recoveryCodeSchema = z.string().max(64).trim().toUpperCase().transform(s => s.replace(/[- ]/g, '')).pipe(z.string().regex(/^[0-9A-F]{32}$/))
+export const recoveryGrantSchema = z.strictObject({ code: recoveryCodeSchema })
+export const resetPasswordSchema = z.strictObject({
+  email: z.email().max(254).toLowerCase(), code: recoveryCodeSchema, password: z.string().min(8).max(128),
+})
+export const successSchema = z.strictObject({ ok: z.literal(true) })
 export const accountResponseSchema = z.strictObject({
   account: z.strictObject({ username: z.string(), email: z.email() }).nullable(),
 })

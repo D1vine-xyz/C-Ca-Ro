@@ -101,6 +101,18 @@ BEGIN
     CREATE INDEX IX_matches_first ON dbo.matches(firstPlayerId, endedAt);
     CREATE INDEX IX_matches_second ON dbo.matches(secondPlayerId, endedAt);
 END;
+
+IF OBJECT_ID(N'dbo.account_recovery', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.account_recovery (
+        userId uniqueidentifier NOT NULL REFERENCES dbo.users(id) ON DELETE CASCADE,
+        purpose varchar(12) NOT NULL CHECK (purpose IN ('backup','email')),
+        codeHash char(64) NOT NULL,
+        issuedAt datetime2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
+        expiresAt datetime2(3) NULL,
+        PRIMARY KEY (userId, purpose)
+    );
+END;
 COMMIT TRANSACTION;
 GO
 SELECT DB_NAME() AS [Database], name AS [Table]

@@ -150,6 +150,36 @@ describe.skipIf(!url)('accounts in Microsoft SQL Server', () => {
     }
   })
 
+  it('rotates single-use recovery codes, requires the password and invalidates all sessions', async () => {
+    const email = randomUUID() + '@example.test'
+    const username = 'Code ' + randomBytes(8).toString('hex').replace(/\d/g, d => 'abcdefghij'.charAt(Number(d)))
+    const password = randomBytes(12).toString('hex')
+    const next = randomBytes(13).toString('hex')
+    const post = (action: string, payload: Record<string,string>, cookie = '') => app.inject({
+      method: 'POST', url: '/api/caro/auth/' + action, payload, headers: { cookie },
+    })
+    try {
+      const registered = await post('register', { email, username, password })
+      const cookie = String(registered.headers['set-cookie']).split(';')[0]!
+      const other = String((await post('login', { email, password })).headers['set-cookie']).split(';')[0]!
+      expect((await post('recovery-code', { password })).statusCode).toBe(401)
+      expect((await post('recovery-code', { password: next }, cookie)).statusCode).toBe(401)
+      const issue = async () => (await post('recovery-code', { password }, cookie)).json<{code: string}>().code
+      const old = await issue()
+      const code = await issue()
+      expect(code).toMatch(/^[A-F0-9]{32}$/)
+      const reset = (value: string) => post('reset-password', { email, code: value, password: next })
+      expect((await reset(old)).statusCode).toBe(400)
+      const results = await Promise.all([reset(code), reset(code)])
+      expect(results.map(r => r.statusCode).sort()).toEqual([200, 400])
+      for (const value of [cookie, other]) {
+        expect((await app.inject({ url: '/api/caro/auth/session', headers: { cookie: value } })).json()).toEqual({ account: null })
+      }
+      expect((await post('login', { email, password })).statusCode).toBe(401)
+      expect((await post('login', { email, password: next })).statusCode).toBe(200)
+    } finally { await repo.database!.query('DELETE FROM dbo.users WHERE email=?', email) }
+  })
+
   it('records ranked results once and stores a draw without a winner', async () => {
     const db = repo.database!
     const makeGuest = () => {

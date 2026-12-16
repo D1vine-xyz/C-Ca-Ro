@@ -116,6 +116,16 @@
   font-size: .9rem;
   font-weight: 650;
 }
+.auth-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.auth-forgot { justify-self: end; font-size: .88rem; min-height: 38px; margin-block: -8px; }
+.recovery-dialog .auth-link { justify-self: start; min-height: 38px; font-size: .88rem; }
+.recovery-dialog p, .recovery-dialog small { color: var(--dim); line-height: 1.5; }
+.recovery-dialog .backup-key {
+  display: block; width: 100%; margin-top: 6px; padding: 10px; border-radius: 8px; resize: none;
+  background: var(--soft); color: var(--txt); font: 600 .9rem/1.6 ui-monospace, monospace;
+}
+@media (max-width: 360px) { .recovery-dialog .backup-key { min-height: 100px; } }
+.recovery-dialog .dialog-head button { min-height: 40px; min-width: 40px; }
 .auth-secondary:hover:enabled { border-color: var(--dim); }
 .auth-signout { border-color: transparent; padding-inline: 0; color: var(--dim); }
 .auth-signout:hover:enabled { border-color: transparent; text-decoration: underline; text-underline-offset: 4px; }

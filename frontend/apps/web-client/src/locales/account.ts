@@ -1,6 +1,20 @@
 import type { Translations } from './types'
 
 export const account = {
+  "Mã khôi phục": ["Recovery code","復旧コード","Code de récupération","Wiederherstellungscode","恢复码"],
+  "Quên mật khẩu?": ["Forgot password?","パスワードをお忘れですか？","Mot de passe oublié ?","Passwort vergessen?","忘记密码？"],
+  "Mật khẩu mới": ["New password","新しいパスワード","Nouveau mot de passe","Neues Passwort","新密码"],
+  "Mật khẩu hiện tại": ["Current password","現在のパスワード","Mot de passe actuel","Aktuelles Passwort","当前密码"],
+  "Đã lưu mã": ["I saved the code","保存しました","Code enregistré","Code gespeichert","已保存"],
+  "Tạo mã dự phòng": ["Generate backup code","予備コードを作成","Créer un code de secours","Ersatzcode erstellen","生成备用码"],
+  "Đặt lại mật khẩu": ["Reset password","パスワードを再設定","Réinitialiser le mot de passe","Passwort zurücksetzen","重置密码"],
+  "Kiểm tra email và mã khôi phục gồm 32 ký tự.": ["Check your email address and 32-character recovery code.","メールアドレスと32文字の復旧コードを確認してください。","Vérifiez l’adresse et le code de 32 caractères.","E-Mail und 32-stelligen Code prüfen.","请检查邮箱和32位恢复码。"],
+  "Kiểm tra mật khẩu hiện tại hoặc đăng nhập lại.": ["Check your password or sign in again.","パスワードを確認するか、再ログインしてください。","Vérifiez le mot de passe ou reconnectez-vous.","Prüfe das Passwort oder melde dich erneut an.","请检查密码或重新登录。"],
+  "Email hoặc mã khôi phục không hợp lệ.": ["Invalid email or recovery code.","メールアドレスまたは復旧コードが無効です。","Adresse ou code incorrect.","E-Mail oder Code ungültig.","邮箱或恢复码无效。"],
+  "Đã đặt lại mật khẩu và đăng xuất các phiên cũ. Hãy đăng nhập lại.": ["Password reset. All sessions ended. Sign in again.","パスワードを変更し全端末でログアウトしました。再ログインしてください。","Mot de passe réinitialisé, sessions fermées. Reconnectez-vous.","Passwort zurückgesetzt, alle Sitzungen beendet. Bitte neu anmelden.","密码已重置，所有会话已结束，请重新登录。"],
+  "Lưu mã này ở nơi riêng tư. Mã chỉ hiện một lần và chỉ dùng được một lần.": ["Keep this single-use code private. It is shown only once.","この使い捨てコードは一度だけ表示されます。安全に保存してください。","Conservez ce code à usage unique en lieu sûr. Il ne sera affiché qu’une fois.","Bewahre den Einmalcode sicher auf. Er wird nur einmal angezeigt.","请妥善保管一次性恢复码。该码仅显示一次。"],
+  "Tạo mã mới sẽ vô hiệu hóa mã dự phòng trước đó.": ["A new code replaces your previous backup code.","新しいコードを作成すると古い予備コードは無効になります。","Un nouveau code invalide le précédent.","Ein neuer Code ersetzt den vorherigen.","生成新码后旧备用码将失效。"],
+  "Dùng mã dự phòng đã lưu trong Tài khoản.": ["Use the backup code saved from your account.","アカウントで保存した予備コードを使用してください。","Utilisez le code de secours enregistré dans votre compte.","Verwende den im Konto gespeicherten Ersatzcode.","请使用账户中保存的备用码。"],
   "Kiểm tra lại email, tên người chơi và mật khẩu.": ["Check your email, player name and password.","メール、プレイヤー名、パスワードを確認してください。","Vérifiez l’adresse e-mail, le pseudo et le mot de passe.","Prüfe E-Mail, Spielername und Passwort.","请检查邮箱、玩家名和密码。"],
   "Email hoặc mật khẩu chưa đúng.": ["Incorrect email or password.","メールアドレスまたはパスワードが違います。","Adresse e-mail ou mot de passe incorrect.","E-Mail oder Passwort ist falsch.","邮箱或密码不正确。"],
   "Email hoặc tên người chơi đã được sử dụng.": ["This email or player name is already in use.","このメールアドレスまたは名前は使用済みです。","Cette adresse e-mail ou ce pseudo est déjà utilisé.","Diese E-Mail oder dieser Spielername ist bereits vergeben.","该邮箱或玩家名已被使用。"],

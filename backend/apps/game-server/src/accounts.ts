@@ -5,7 +5,7 @@ import { z } from 'zod'
 import type { Database } from './database.js'
 import { sameOrigin } from './origin.js'
 import type { Guest } from '@caro/shared-types/online'
-import { accountAvatarSchema, avatarMaxLength, avatarPrefix, playerNameSchema, tokenSchema } from '@caro/shared-types/online'
+import { resetPasswordSchema, accountAvatarSchema, avatarMaxLength, avatarPrefix, playerNameSchema, tokenSchema } from '@caro/shared-types/online'
 
 const week = 7 * 24 * 60 * 60
 const login = z.strictObject({ email: z.email().max(254).transform(s => s.toLowerCase()), password: z.string().min(1).max(128) })
@@ -49,6 +49,18 @@ export async function accountSession(db: Database | undefined, hash: string | un
 const derive = promisify(scrypt)
 async function passwordKey(password: string, salt: string) {
   return await derive(password, salt, 64) as Buffer
+}
+function recoveryDigest(code: string): string {
+  return tokenDigest('caro-recovery:' + code)
+}
+async function encodePassword(password: string) {
+  const salt = randomBytes(16).toString('hex')
+  return salt + ':' + (await passwordKey(password, salt)).toString('hex')
+}
+async function passwordMatches(password: string, encoded?: string): Promise<boolean> {
+  const [salt, hash] = encoded?.split(':') ?? []
+  const actual = await passwordKey(password, salt ?? 'caro-missing-account')
+  return !!hash && /^[a-f0-9]{128}$/.test(hash) && timingSafeEqual(actual, Buffer.from(hash, 'hex'))
 }
 function cookie(request: FastifyRequest, reply: FastifyReply, value: string, age: number) {
   const secure = request.protocol === 'https' || process.env.NODE_ENV === 'production'
@@ -120,8 +132,7 @@ export function accountRoutes(app: FastifyInstance, db: Database | undefined, re
     const parsed = register.safeParse(request.body)
     if (!parsed.success) return reply.code(400).send({ error: 'invalid-input' })
     const { email, username, password, guestToken } = parsed.data
-    const salt = randomBytes(16).toString('hex')
-    const passwordHash = salt + ':' + (await passwordKey(password, salt)).toString('hex')
+    const passwordHash = await encodePassword(password)
 
     const token = randomToken()
     try {
@@ -161,17 +172,67 @@ export function accountRoutes(app: FastifyInstance, db: Database | undefined, re
     const parsed = login.safeParse(request.body)
     if (!parsed.success) return reply.code(400).send({ error: 'invalid-input' })
     const [user] = await db.query<{id: string; email: string; username: string; passwordHash: string}>('SELECT id,email,username,passwordHash FROM dbo.users WHERE email=? AND isGuest=0', parsed.data.email)
-    const [salt, hash] = user?.passwordHash?.split(':') ?? []
-    const actual = await passwordKey(parsed.data.password, salt ?? 'caro-missing-account')
-    if (!user || !hash || !timingSafeEqual(actual, Buffer.from(hash, 'hex'))) return reply.code(401).send({ error: 'invalid-login' })
+    const valid = await passwordMatches(parsed.data.password, user?.passwordHash)
+    if (!user || !valid) return reply.code(401).send({ error: 'invalid-login' })
     const token = randomToken()
 
-    await db.transaction(async query => {
+    const issued = await db.transaction(async query => {
+      // An intervening recovery must invalidate even an in-flight login with the previous password.
+      const [current] = await query('SELECT id FROM dbo.users WITH (UPDLOCK) WHERE id=? AND passwordHash=?', user.id, user.passwordHash)
+      if (!current) return false
       await query('DELETE FROM dbo.account_sessions WHERE userId=? AND expiresAt<=SYSUTCDATETIME()', user.id)
       await query('INSERT INTO dbo.account_sessions (userId,tokenHash,expiresAt) VALUES (?,?,?)',
         user.id, tokenDigest(token), new Date(Date.now() + week * 1000))
+      return true
     })
+    if (!issued) return reply.code(401).send({ error: 'invalid-login' })
     return loginResponse(request, reply, token, { username: user.username, email: user.email })
+  })
+  const recoveryLimit = { config: { rateLimit: { max: 8, timeWindow: '1 minute' } } }
+  app.post('/api/caro/auth/recovery-code', recoveryLimit, async (request, reply) => {
+    if (!db) return reply.code(503).send({ error: 'database-offline' })
+    const hash = sessionHash(request.headers)
+    const parsed = z.strictObject({ password: z.string().min(1).max(128) }).safeParse(request.body)
+    if (!parsed.success) return reply.code(400).send({ error: 'invalid-input' })
+    const session = await accountSession(db, hash)
+    if (!session || !hash) return reply.code(401).send({ error: 'session-required' })
+    const id = session.user.id
+    const [user] = await db.query<{ passwordHash: string }>('SELECT passwordHash FROM dbo.users WHERE id=?', id)
+    if (!await passwordMatches(parsed.data.password, user?.passwordHash)) {
+      return reply.code(401).send({ error: 'invalid-login' })
+    }
+    const code = randomBytes(16).toString('hex').toUpperCase()
+    const issued = await db.transaction(async query => {
+      const [current] = await query(`SELECT u.id FROM dbo.users u WITH (UPDLOCK)
+        JOIN dbo.account_sessions s ON s.userId=u.id
+        WHERE u.id=? AND s.tokenHash=? AND s.expiresAt>SYSUTCDATETIME()`, id, hash)
+      if (!current) return false
+      await query("DELETE FROM dbo.account_recovery WHERE userId=? AND purpose='backup'", id)
+      await query("INSERT INTO dbo.account_recovery(userId,purpose,codeHash) VALUES (?,'backup',?)", id, recoveryDigest(code))
+      return true
+    })
+    if (!issued) return reply.code(401).send({ error: 'session-required' })
+    return { code }
+  })
+  app.post('/api/caro/auth/reset-password', recoveryLimit, async (request, reply) => {
+    if (!db) return reply.code(503).send({ error: 'database-offline' })
+    const parsed = resetPasswordSchema.safeParse(request.body)
+    if (!parsed.success) return reply.code(400).send({ error: 'invalid-recovery' })
+    const { email, password, code } = parsed.data
+    const passwordHash = await encodePassword(password)
+    const revoked = await db.transaction(async query => {
+      const [user] = await query<{ id: string }>('SELECT id FROM dbo.users WITH (UPDLOCK) WHERE email=? AND isGuest=0', email)
+      if (!user) return null
+      const [grant] = await query(`SELECT userId FROM dbo.account_recovery WHERE userId=? AND codeHash=?
+        AND (expiresAt IS NULL OR expiresAt>SYSUTCDATETIME())`, user.id, recoveryDigest(code))
+      if (!grant) return null
+      await query('UPDATE dbo.users SET passwordHash=? WHERE id=?', passwordHash, user.id)
+      await query('DELETE FROM dbo.account_recovery WHERE userId=?', user.id)
+      return query<{ tokenHash: string }>('DELETE FROM dbo.account_sessions OUTPUT deleted.tokenHash WHERE userId=?', user.id)
+    })
+    if (!revoked) return reply.code(400).send({ error: 'invalid-recovery' })
+    for (const row of revoked) revoke(row.tokenHash)
+    return { ok: true }
   })
   app.post('/api/caro/auth/logout', async (request, reply) => {
     const hash = sessionHash(request.headers)
