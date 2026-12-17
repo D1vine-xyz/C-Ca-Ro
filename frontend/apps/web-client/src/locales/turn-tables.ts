@@ -1,0 +1,26 @@
+import type { Translations } from './types'
+
+export const turnTables = {
+  'Đảo thế': ['Turn the Tables', '逆転チャレンジ', 'Renverser la partie', 'Wende das Blatt', '逆转棋局'],
+  'Bạn thử': ['Your try', 'あなたの手', 'Votre essai', 'Dein Zug', '你的尝试'],
+  'Ván gốc': ['Original', '実戦', 'Partie initiale', 'Original', '原局'],
+  'Bạn sẽ thắng ở đâu?': ['Where can you win?', 'どこで勝てますか？', 'Où pouvez-vous gagner ?', 'Wo gewinnst du?', '哪里可以取胜？'],
+  'Bạn sẽ chặn ở đâu?': ['Where would you block?', 'どこで防ぎますか？', 'Où bloqueriez-vous ?', 'Wo würdest du blocken?', '你会在哪里防守？'],
+  'Tìm nước thắng ngay cho {stone}.': ['Find an immediate win for {stone}.', '{stone}で今すぐ勝てる手を探しましょう。', 'Trouvez le coup gagnant de {stone}.', 'Finde den direkten Sieg für {stone}.', '找出 {stone} 能立即获胜的一步。'],
+  'Ngăn {stone} thắng ở lượt tới.': ['Stop {stone} from winning next turn.', '次の手で{stone}が勝つのを防ぎましょう。', 'Empêchez {stone} de gagner au prochain coup.', 'Verhindere, dass {stone} im nächsten Zug gewinnt.', '阻止 {stone} 在下一步获胜。'],
+  'Ngăn {stone} tạo hai đường thắng.': ['Stop {stone} from creating a double threat.', '{stone}の両狙いを防ぎましょう。', 'Empêchez {stone} de créer une double menace.', 'Verhindere eine Doppeldrohung von {stone}.', '阻止 {stone} 同时形成两个胜点。'],
+  'Thắng ngay': ['Immediate win', '即勝ち', 'Victoire immédiate', 'Direkter Sieg', '立即获胜'],
+  'Đã chặn nước thắng kế tiếp': ['Next win blocked', '相手の勝ちを阻止', 'Victoire adverse évitée', 'Sieg vorerst verhindert', '已阻止下一步取胜'],
+  'Vẫn còn đe dọa': ['Still under threat', 'まだ危険です', 'La menace persiste', 'Gefahr bleibt', '威胁仍在'],
+  'Chặn quá muộn': ['Too late to block', 'もう防げません', 'Trop tard pour bloquer', 'Zu spät zum Blocken', '防守太晚了'],
+  '{cell} hóa giải đe dọa trước mắt. Ván cờ vẫn tiếp tục.': ['{cell} stops the immediate threat. The game is still open.', '{cell}で目の前の脅威を防ぎました。対局はまだ続きます。', '{cell} écarte le danger immédiat. La partie reste ouverte.', '{cell} wehrt die akute Gefahr ab. Die Partie ist noch offen.', '{cell} 化解了眼前的威胁，棋局尚未结束。'],
+  '{stone} thắng tại {cell}.': ['{stone} wins at {cell}.', '{stone}が{cell}で勝ちます。', '{stone} gagne en {cell}.', '{stone} gewinnt auf {cell}.', '{stone} 在 {cell} 获胜。'],
+  '{stone} có thể thắng tại {a} hoặc {b}. Chặn một ô để thử.': ['{stone} can win at {a} or {b}. Try blocking one.', '{stone}は{a}か{b}で勝てます。一方を防いでみましょう。', '{stone} peut gagner en {a} ou en {b}. Essayez de bloquer une case.', '{stone} kann auf {a} oder {b} gewinnen. Blockiere ein Feld zur Probe.', '{stone} 可在 {a} 或 {b} 获胜。试着挡住其中一处。'],
+  '{stone} có thể thắng tại {cell}.': ['{stone} can win at {cell}.', '{stone}は{cell}で勝てます。', '{stone} peut gagner en {cell}.', '{stone} kann auf {cell} gewinnen.', '{stone} 可在 {cell} 获胜。'],
+  'Hai nước trong ván gốc.': ['Two moves from the original game.', '実戦の2手です。', 'Deux coups de la partie initiale.', 'Zwei Züge aus der Originalpartie.', '原局中的两步棋。'],
+  'Chặn {cell}': ['Block {cell}', '{cell}を防ぐ', 'Bloquer {cell}', '{cell} blocken', '防守 {cell}'],
+  'Thử lại': ['Try again', '再挑戦', 'Réessayer', 'Noch einmal', '再试一次'],
+  'Lời giải': ['Solution', '解答', 'Solution', 'Lösung', '解答'],
+  'Xem lời giải': ['Show solution', '解答を見る', 'Voir la solution', 'Lösung zeigen', '查看解答'],
+  'Các ô có dấu ✓ đều đạt mục tiêu.': ['Every cell marked ✓ works.', '✓の付いたマスはいずれも正解です。', 'Toutes les cases marquées ✓ conviennent.', 'Alle mit ✓ markierten Felder lösen die Aufgabe.', '所有标有 ✓ 的位置都能达成目标。'],
+} satisfies Record<string, Translations>

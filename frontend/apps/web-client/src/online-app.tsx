@@ -9,6 +9,7 @@ import { PlayerStatsDialog } from './player-stats'
 import { Admin } from './admin'
 import { Friends } from './friends'
 import { MatchHistory } from './match-history'
+import { TurnTablesEntry } from './turn-tables'
 import { ResultPanel, useResultPanel } from './result-panel'
 import { MatchRecap } from './match-recap'
 import type { GameRecord, Seat, Stone } from '@caro/shared-types'
@@ -424,6 +425,11 @@ function MatchView({ room, game, received, connected, busy, send, tell, lan, inv
             ? <button className="primary" disabled={busy} onClick={() => void findNext()}>{t('Tìm trận mới')}</button>
             : canRematch ? rematchButtons
             : <button className="primary" disabled={busy} onClick={leave}>{t('Về sảnh')}</button>}
+          {outcome.reason === 'five' && room.role !== 'spectator' && <TurnTablesEntry record={room.record}
+            fallback={<button type="button" onClick={() => {
+              panel.close()
+              setReview({ record: room.record, initialMove: suggestedMove(game, room.role === 'spectator' ? undefined : room.role) })
+            }}>{t("Nếu đi ô khác thì sao?")}</button>} />}
         </ResultPanel>}
       {share && <ChallengeShare record={share} close={() => setShare(null)} />}
       {recap && <MatchRecap game={game} theme={theme} result={statusText(room, game)} close={() => setRecap(false)} />}

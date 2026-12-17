@@ -10,6 +10,7 @@ import { PostgameReview, suggestedMove } from './postgame-review'
 import type { ReviewStart } from './postgame-review'
 import { positionName } from '@caro/ui-kit'
 import { ChallengeShare } from './challenge'
+import { TurnTablesEntry } from './turn-tables'
 import { ResultPanel, useResultPanel } from './result-panel'
 import { MatchRecap } from './match-recap'
 import type { GameRecord } from '@caro/shared-types'
@@ -307,6 +308,11 @@ export function App({ openOnline }: { openOnline?: (() => void) | undefined }) {
         <button type="button" className="primary" onClick={() => newMatch({ config: game.config, mode, difficulty })}>
           {t('Chơi lại')}
         </button>
+        {game.outcome.reason === 'five' && <TurnTablesEntry record={timeline.record()}
+          fallback={<button type="button" onClick={() => {
+            panel.close()
+            openReview(suggestedMove(game, mode === 'ai' ? 'first' : undefined))
+          }}>{t("Nếu đi ô khác thì sao?")}</button>} />}
       </ResultPanel>}
     {recap && <MatchRecap game={game} theme={theme} result={matchText(game, mode)} close={() => setRecap(false)} />}
     {review && <PostgameReview {...review} difficulty={mode === 'ai' ? difficulty : 'tactical'} close={() => setReview(null)} />}

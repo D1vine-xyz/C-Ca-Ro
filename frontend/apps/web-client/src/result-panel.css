@@ -36,7 +36,7 @@ dialog.result-panel {
 .app .result-links button { padding: 6px; color: var(--dim); background: transparent; border: none; min-height: 44px; font-size: .92rem; }
 .app .result-panel :is(.result-close,.result-links button):enabled:hover { color: var(--txt); background: var(--soft); }
 .app button.result-trigger { margin-top: 10px; width: 100%; min-height: 44px; }
-.result-confetti { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.result-confetti { position: absolute; inset: 0 0 auto; height: min(124px, 27%); mask-image: linear-gradient(black 75%, transparent); pointer-events: none; overflow: hidden; }
 .result-confetti i { position: absolute; width: 6px; height: 12px; top: -15px; border-radius: 2px; background: #df9d24; }
 .result-confetti i:nth-child(3n) { background: #fcce64; height: 7px; border-radius: 50%; }
 .result-confetti i:nth-child(4n) { background: #78664e; width: 4px; }
@@ -57,6 +57,7 @@ dialog.result-panel {
 }
 @media (max-height: 500px) {
   .result-body { padding-block: 10px 6px; }
+  .result-confetti { height: 60px; }
   .result-icon { height: 52px; margin-bottom: 3px; }
   .result-body h2 { font-size: 1.5rem; }
   .result-summary { margin: 9px 0; padding: 8px 0; }
