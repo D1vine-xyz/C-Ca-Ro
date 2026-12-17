@@ -10,6 +10,7 @@ import { PostgameReview, suggestedMove } from './postgame-review'
 import type { ReviewStart } from './postgame-review'
 import { positionName } from '@caro/ui-kit'
 import { ChallengeShare } from './challenge'
+import { ResultPanel, useResultPanel } from './result-panel'
 import { MatchRecap } from './match-recap'
 import type { GameRecord } from '@caro/shared-types'
 import { BoardCanvas } from './board-canvas'
@@ -28,7 +29,7 @@ function stoneOf(game: GameState, seat: Seat): Stone | null {
   return game.firstStone === null ? null : seat === 'first' ? game.firstStone : game.firstStone === 1 ? 2 : 1
 }
 
-function matchText(game: GameState, mode: Mode): string {
+function matchText(game: GameState, mode: Mode, withReason = true): string {
   const result = game.outcome
   const turn = game.turn
   if (result?.kind === 'draw') return t("Ván hòa")
@@ -37,7 +38,7 @@ function matchText(game: GameState, mode: Mode): string {
     const winner = mode === 'ai' ? (result.winner === 'first' ? t("Bạn thắng") : t("Máy thắng"))
       : winnerStone === null ? (result.winner === 'first' ? t("Người chơi 1 thắng") : t("Người chơi 2 thắng"))
         : (winnerStone === 2 ? t("Quân O thắng") : t("Quân X thắng"))
-    return result.reason === 'timeout' ? t('{winner} do hết giờ', { winner }) : winner
+    return withReason && result.reason === 'timeout' ? t('{winner} do hết giờ', { winner }) : winner
   }
   if (turn?.stone === null) return t("Chọn màu quân")
   if (mode === 'ai') return turn?.seat === 'second' ? t("Máy đang suy nghĩ") : t("Đến lượt bạn")
@@ -68,6 +69,7 @@ export function App({ openOnline }: { openOnline?: (() => void) | undefined }) {
   const { game, timeline, mode, difficulty, ready, theme, sound, confirmTouch, hintsUsed, storageError, notice } = useMatch()
   const serverOrigin = useServerOrigin()
   const [share, setShare] = useState<GameRecord | null>(null)
+  const panel = useResultPanel(ready, !!game.outcome)
   const [recap, setRecap] = useState(false)
   const [review, setReview] = useState<ReviewStart | null>(null)
   function openReview(initialMove: number) { setReview({ record: timeline.record(), initialMove }) }
@@ -173,7 +175,7 @@ export function App({ openOnline }: { openOnline?: (() => void) | undefined }) {
 
   useEffect(() => {
     const hotkey = (event: KeyboardEvent) => {
-      if (!ready || dialog || review || share || recap || event.repeat || (event.target instanceof HTMLElement && /^(INPUT|SELECT|TEXTAREA)$/.test(event.target.tagName))) return
+      if (!ready || dialog || review || share || recap || panel.visible || event.repeat || (event.target instanceof HTMLElement && /^(INPUT|SELECT|TEXTAREA)$/.test(event.target.tagName))) return
       if (event.key === 'Escape' && expandedView) {
         setExpandedView(false)
       } else if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') {
@@ -187,7 +189,7 @@ export function App({ openOnline }: { openOnline?: (() => void) | undefined }) {
     }
     window.addEventListener('keydown', hotkey)
     return () => window.removeEventListener('keydown', hotkey)
-  }, [dialog, review, share, recap, expandedView, ready, sound])
+  }, [dialog, review, share, recap, panel.visible, expandedView, ready, sound])
 
   useEffect(() => {
     if (!expandedView) return
@@ -271,6 +273,7 @@ export function App({ openOnline }: { openOnline?: (() => void) | undefined }) {
           {failedGame === game && aiTurn && <button type="button" onClick={() => { setFailedGame(null); setRetry((value) => value + 1) }}>{t("Thử lại lượt máy")}</button>}
           {ready && game.phase === 'playing' && active?.stone && game.moves.length > 0 &&
             <button type="button" className="review-entry" onClick={() => setShare(timeline.record())}>{t("Tạo thử thách QR")}</button>}
+          {game.outcome && <button className="result-trigger" type="button" onClick={panel.show}>{t('Xem kết quả')}</button>}
           {game.outcome && <button type="button" className="review-entry" onClick={() => setRecap(true)}>{t("Bản tin sau trận")}</button>}
           {game.outcome && game.moves.length > 0 && <button type="button" className="review-entry"
             onClick={() => openReview(suggestedMove(game, mode === 'ai' ? 'first' : undefined))}>{t("Nếu đi ô khác thì sao?")}</button>}
@@ -296,6 +299,15 @@ export function App({ openOnline }: { openOnline?: (() => void) | undefined }) {
       </aside>
     </div>
     {share && <ChallengeShare record={share} close={() => setShare(null)} />}
+    {game.outcome && panel.visible && !dialog && !share && !review && !recap &&
+      <ResultPanel panel={panel} game={game} title={matchText(game, mode, false)} sound={sound}
+        kind={game.outcome.kind === 'draw' ? 'draw' : mode === 'ai' && game.outcome.winner === 'second' ? 'lost' : 'won'}
+        reason={game.outcome.reason}
+        secondary={<button type="button" onClick={() => { panel.close(); setRecap(true) }}>{t('Bản tin sau trận')}</button>}>
+        <button type="button" className="primary" onClick={() => newMatch({ config: game.config, mode, difficulty })}>
+          {t('Chơi lại')}
+        </button>
+      </ResultPanel>}
     {recap && <MatchRecap game={game} theme={theme} result={matchText(game, mode)} close={() => setRecap(false)} />}
     {review && <PostgameReview {...review} difficulty={mode === 'ai' ? difficulty : 'tactical'} close={() => setReview(null)} />}
     {dialog === 'setup' && <SetupDialog current={{ config: game.config, mode, difficulty }} close={() => setDialog(null)} accept={newMatch} />}

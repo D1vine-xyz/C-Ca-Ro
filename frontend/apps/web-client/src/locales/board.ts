@@ -97,7 +97,7 @@ export const board = {
   "Bắt đầu ván": ["Start game","対局開始","Commencer","Partie starten","开始对局"],
   "Chủ đề cổ điển": ["Classic boards","定番の盤面","Plateaux classiques","Klassische Bretter","经典棋盘"],
   "Chủ đề theo mùa": ["Seasonal boards","四季の盤面","Plateaux de saison","Jahreszeiten","四季棋盘"],
-  "Âm thanh đặt quân": ["Stone sounds","着手音","Son des pierres","Setzgeräusche","落子音效"],
+  "Âm thanh đặt quân và chiến thắng": ["Move and victory sounds","着手音と勝利音","Sons des coups et des victoires","Zug- und Siegestöne","落子和获胜音效"],
   "Chạm hai bước trên màn hình cảm ứng": ["Tap twice to play on touchscreens","タッチ操作は2回で着手","Confirmer les coups sur écran tactile","Züge auf Touchscreens bestätigen","触屏二次确认落子"],
   "Đang mở tài khoản…": ["Opening account…","アカウントを読み込み中…","Ouverture du compte…","Konto wird geöffnet…","正在打开账户…"],
   "Đang mở sảnh online…": ["Opening lobby…","ロビーを読み込み中…","Ouverture du salon…","Lobby wird geöffnet…","正在打开大厅…"],

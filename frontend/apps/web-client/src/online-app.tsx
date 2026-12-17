@@ -9,9 +9,10 @@ import { PlayerStatsDialog } from './player-stats'
 import { Admin } from './admin'
 import { Friends } from './friends'
 import { MatchHistory } from './match-history'
+import { ResultPanel, useResultPanel } from './result-panel'
 import { MatchRecap } from './match-recap'
 import type { GameRecord, Seat, Stone } from '@caro/shared-types'
-import { leaderboardSchema, onlineConfigSchema } from '@caro/shared-types/online'
+import { historyPageSchema, leaderboardSchema, onlineConfigSchema } from '@caro/shared-types/online'
 import type { ChatInput, Guest, MoveIntent, OnlineCommand, RoomSnapshot } from '@caro/shared-types/online'
 import { positionName } from '@caro/ui-kit'
 import { PostgameReview, suggestedMove } from './postgame-review'
@@ -267,6 +268,37 @@ function Chat({ room, opponent, disabled, send }: { room: RoomSnapshot; opponent
   </section>
 }
 
+function RankedChange({ id, connected }: { id: string; connected: boolean }) {
+  const [delta, setDelta] = useState<number | null>(null)
+  const [failed, setFailed] = useState(false)
+  useEffect(() => {
+    if (!connected || delta !== null) return
+    const controller = new AbortController()
+    const { signal } = controller
+    let timer: ReturnType<typeof setTimeout>
+    // The room finishes before its SQL transaction commits. Never substitute
+    // the latest match, which can belong to a previous game.
+    async function read(attempt: number) {
+      try {
+        const response = await apiFetch('/api/caro/matches', { signal }, { authenticated: true })
+        if (response.ok) {
+          const { items } = historyPageSchema.parse(await response.json() as unknown)
+          const item = items.find(row => row.id === id && row.mode === 'ranked')
+          if (item && !signal.aborted) { setDelta(item.delta); return }
+        }
+      } catch { /* Wait for the next read if the connection briefly drops. */ }
+      if (signal.aborted) return
+      if (attempt >= 4) setFailed(true)
+      else timer = setTimeout(() => void read(attempt + 1), 400 * 2 ** attempt)
+    }
+    setFailed(false)
+    void read(0)
+    return () => { controller.abort(); clearTimeout(timer) }
+  }, [id, connected, delta])
+  if (delta === null) return failed || !connected ? '—' : '…'
+  return (delta > 0 ? '+' : '') + delta
+}
+
 function MatchView({ room, game, received, connected, busy, send, tell, lan, inviteBase }: {
   lan: boolean; inviteBase: string;
   room: RoomSnapshot; game: GameState; received: number; connected: boolean; busy: boolean; send: Send; tell: (message: string) => void;
@@ -292,6 +324,7 @@ function MatchView({ room, game, received, connected, busy, send, tell, lan, inv
     } else if (canPlace) move({type: 'place', ...point})
   }
   const outcome = room.result
+  const panel = useResultPanel(room.role !== 'spectator', !!outcome)
   const newest = game.moves.at(-1)
   useEffect(() => { setAim(null) }, [game, connected])
 
@@ -314,6 +347,19 @@ function MatchView({ room, game, received, connected, busy, send, tell, lan, inv
     void send({ type: 'leave', roomId: room.roomId })
   }
 
+  async function findNext(): Promise<void> {
+    if (await send({ type: 'leave', roomId: room.roomId })) {
+      await send({ type: 'queue', enabled: true })
+    } else panel.close()
+  }
+  const rematchButtons = room.result && room.mode === 'private' && connected && opponent?.connected &&
+    (!room.rematch ? <button type="button" className="primary" disabled={busy} onClick={() => rematch('offer')}>{t('Mời tái đấu')}</button>
+      : room.rematch.seat === room.role ? <button type="button" disabled={busy} onClick={() => rematch('cancel')}>{t('Hủy lời mời')}</button>
+      : <>
+        <button type="button" className="primary" disabled={busy} onClick={() => rematch('accept')}>{t('Đồng ý tái đấu')}</button>
+        <button type="button" disabled={busy} onClick={() => rematch('cancel')}>{t('Từ chối tái đấu')}</button>
+      </>)
+  const canRematch = room.mode === 'private' && !!opponent?.connected
   return <div className="game-layout online-match">
     <section className="board-stage" aria-label={t("Bàn cờ online")}>
       <div className="board-header">
@@ -336,11 +382,15 @@ function MatchView({ room, game, received, connected, busy, send, tell, lan, inv
           <RoomPlayer room={room} game={game} seat="first" elapsed={elapsed} />
           <RoomPlayer room={room} game={game} seat="second" elapsed={elapsed} />
         </div>
+        {outcome && room.role !== 'spectator' && !panel.visible && <>
+          <button className="result-trigger" type="button" onClick={panel.show}>{t('Xem kết quả')}</button>
+          {rematchButtons && <div className="actions">{rematchButtons}</div>}
+        </>}
         <p className="spectator-count">{room.spectators} {t("đang xem")}{newest ? ' ' + t("· Nước cuối") + ' ' + positionName(newest) : ''}</p>
       </div>
       {opponent && <Chat room={room} opponent={opponent.profile} disabled={!connected || busy} send={send} />}
       <div className="panel-main online-match-controls">
-        <Invite code={room.code} waiting={room.status === 'waiting'} lan={lan} inviteBase={inviteBase} tell={tell} />
+        {!outcome && <Invite code={room.code} waiting={room.status === 'waiting'} lan={lan} inviteBase={inviteBase} tell={tell} />}
         {enabled && active?.stone === null && <div className="opening-actions">
           <button type="button" onClick={() => move({ type: 'choose-color', stone: 1 })}>{t("Chọn X")}</button>
           <button type="button" onClick={() => move({ type: 'choose-color', stone: 2 })}>{t("Chọn O")}</button>
@@ -357,19 +407,24 @@ function MatchView({ room, game, received, connected, busy, send, tell, lan, inv
             </button>}
           {room.status === 'playing' && game.phase === 'playing' && active?.stone && game.moves.length > 0 &&
             <button type="button" onClick={() => setShare(room.record)}>{t("Tạo thử thách QR")}</button>}
-          {room.result && room.mode === 'private' && connected && opponent?.connected &&
-            (!room.rematch ? <button type="button" className="primary" disabled={busy} onClick={() => rematch('offer')}>{t('Mời tái đấu')}</button>
-              : room.rematch.seat === room.role ? <button type="button" disabled={busy} onClick={() => rematch('cancel')}>{t('Hủy lời mời')}</button>
-              : <>
-                <button type="button" className="primary" disabled={busy} onClick={() => rematch('accept')}>{t('Đồng ý tái đấu')}</button>
-                <button type="button" disabled={busy} onClick={() => rematch('cancel')}>{t('Từ chối tái đấu')}</button>
-              </>)}
           {room.result && <button type="button" onClick={() => setRecap(true)}>{t("Bản tin sau trận")}</button>}
           {room.result && game.moves.length > 0 && <button type="button" onClick={() => setReview({record:room.record,
             initialMove:suggestedMove(game, room.role === 'spectator' ? undefined : room.role)})}>{t("Nếu đi ô khác thì sao?")}</button>}
           <button type="button" onClick={leave} disabled={!connected || busy}>{canResign ? t("Đầu hàng") : t("Rời phòng")}</button>
         </div>
       </div>
+      {outcome && panel.visible && !recap && !review && !share &&
+        <ResultPanel panel={panel} title={statusText(room, game)} game={game} sound={sound}
+          kind={outcome.reason === 'abandoned' ? 'void' : !outcome.winner ? 'draw' : outcome.winner === room.role ? 'won' : 'lost'}
+          reason={outcome.reason}
+          rating={room.mode === 'ranked' && outcome.reason !== 'abandoned' && <RankedChange id={room.roomId} connected={connected} />}
+          secondary={(canRematch || room.mode === 'ranked') &&
+            <button type="button" disabled={!connected || busy} onClick={leave}>{t('Về sảnh')}</button>}>
+          {!connected ? <span role="status">{t('Đang kết nối lại…')}</span> : room.mode === 'ranked'
+            ? <button className="primary" disabled={busy} onClick={() => void findNext()}>{t('Tìm trận mới')}</button>
+            : canRematch ? rematchButtons
+            : <button className="primary" disabled={busy} onClick={leave}>{t('Về sảnh')}</button>}
+        </ResultPanel>}
       {share && <ChallengeShare record={share} close={() => setShare(null)} />}
       {recap && <MatchRecap game={game} theme={theme} result={statusText(room, game)} close={() => setRecap(false)} />}
       {review && <PostgameReview {...review} difficulty="tactical" close={() => setReview(null)} />}

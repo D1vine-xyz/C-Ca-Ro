@@ -123,7 +123,7 @@ export function SettingsDialog({ close, allowServerChange = true }: { close: () 
         <label><input type="checkbox" checked={sound} onChange={(event) => {
           if (event.target.checked) unlockAudio()
           preferences({ sound: event.target.checked })
-        }} /> {t("Âm thanh đặt quân")}</label>
+        }} /> {t("Âm thanh đặt quân và chiến thắng")}</label>
         <label><input type="checkbox" checked={confirmTouch} onChange={(event) => preferences({ confirmTouch: event.target.checked })} /> {t("Chạm hai bước trên màn hình cảm ứng")}</label>
       </div>
       {nativeApp && allowServerChange && <ServerSettings />}

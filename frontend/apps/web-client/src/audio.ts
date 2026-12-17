@@ -9,6 +9,23 @@ export function unlockAudio(): void {
   }
 }
 
+export function playVictory(): void {
+  if (!audio || audio.state !== 'running') return
+  const start = audio.currentTime
+  for (const [i, frequency] of [523.25, 659.25, 783.99, 1046.5].entries()) {
+    const at = start + i * .095
+    const note = audio.createOscillator()
+    const gain = audio.createGain()
+    note.frequency.value = frequency
+    gain.gain.setValueAtTime(0, at)
+    gain.gain.linearRampToValueAtTime(.065, at + .012)
+    gain.gain.exponentialRampToValueAtTime(.0001, at + .55)
+    note.connect(gain).connect(audio.destination)
+    note.start(at)
+    note.stop(at + .56)
+  }
+}
+
 export function playStone(wood: boolean): void {
   if (!audio || audio.state !== 'running') return
   const at = audio.currentTime
