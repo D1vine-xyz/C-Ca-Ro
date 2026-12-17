@@ -92,7 +92,7 @@ export async function gameServer(options: Options) {
   })
   const notify = (id: string) => io.to('player:' + id).emit('caro:social')
   friendRoutes(app, options.repository.database, lobby, clock, notify)
-  turnDuelRoutes(app, options.repository.database, lobby, clock, notify)
+  turnDuelRoutes(app, options.repository.database, lobby, clock, id => io.to('player:' + id).emit('caro:turn-duel'))
   const revoke = (hash: string) => io.in('session:' + hash).disconnectSockets(true)
   accountRoutes(app, options.repository.database, revoke)
   adminRoutes(app, options.repository.database, lobby, revoke)

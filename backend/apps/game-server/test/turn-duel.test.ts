@@ -64,7 +64,7 @@ it.skipIf(!url)('authorizes a saved puzzle, hides picks through reconnect and re
     expect((await b.friends({ type: 'accept', id: friendshipId })).statusCode).toBe(200)
     expect((await b.send(invite)).statusCode).toBe(404) // b never played that match
     expect((await a.send({ ...invite, prefixLength: 7 })).statusCode).toBe(409)
-    const notified = new Promise<void>(resolve => b.socket.once('caro:social', () => resolve()))
+    const notified = new Promise<void>(resolve => b.socket.once('caro:turn-duel', () => resolve()))
     expect((await a.send(invite)).statusCode).toBe(200)
     await notified
     const incoming = await b.state()

@@ -1,0 +1,28 @@
+.arena-panel, .arena-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.arena-panel {
+  border: 1px solid var(--line);
+  background: var(--paper);
+  border-radius: 16px;
+  padding: clamp(16px, 2vw, 24px);
+  justify-content: space-between;
+  margin-bottom: 16px;
+  overflow-wrap: anywhere;
+}
+.arena-panel h2 { font-size: 1.25rem; margin: 0; }
+.arena-panel p { margin: 4px 0 0; color: var(--dim); }
+.arena-buttons span { font-variant-numeric: tabular-nums; }
+.arena-options { display: grid; gap: 8px; }
+.arena-options button, .arena-panel button { min-height: 44px; overflow-wrap: anywhere; }
+.arena-options small { display: block; font-weight: 500; margin-top: 4px; }
+.arena-options button[aria-pressed="true"] { color: var(--paper); background: var(--txt); }
+.arena-dialog h3 { margin: 0; font-variant-numeric: tabular-nums; }
+.arena-dialog .dialog-head { margin-block: 12px; }
+@media (max-width: 560px) {
+  .arena-buttons { width: 100%; gap: 8px; }
+  .arena-buttons button { flex: 1; padding-inline: 8px; }
+}

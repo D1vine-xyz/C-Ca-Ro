@@ -191,6 +191,7 @@ export type ChatInput = z.infer<typeof chatPayload>
 export type ChatMessage = z.infer<typeof chatMessageSchema>
 export interface ToClientEvents {
   'caro:social': () => void
+  'caro:turn-duel': () => void
   'caro:sync': (data: OnlineSync) => void
 }
 export interface ToServerEvents {

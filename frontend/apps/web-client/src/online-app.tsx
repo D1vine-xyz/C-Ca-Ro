@@ -9,6 +9,7 @@ import { PlayerStatsDialog } from './player-stats'
 import { Admin } from './admin'
 import { Friends } from './friends'
 import { MatchHistory } from './match-history'
+import { TurnArena } from './turn-arena'
 import { TurnTablesEntry } from './turn-tables'
 import { ResultPanel, useResultPanel } from './result-panel'
 import { MatchRecap } from './match-recap'
@@ -37,8 +38,8 @@ const seatStone = (game: GameState, seat: Seat): Stone | null =>
 
 type Send = (command: OnlineCommand) => Promise<boolean>
 
-function LobbyView({ socialVersion, profile, queued, busy, connected, send, tell, origin, inviteBase, invitation, openInvitation }: {
-  socialVersion: number; profile: Guest | undefined; queued: boolean; busy: boolean; connected: boolean; send: Send; tell: (notice: string) => void;
+function LobbyView({ turnVersion, socialVersion, profile, queued, busy, connected, send, tell, origin, inviteBase, invitation, openInvitation }: {
+  turnVersion: number; socialVersion: number; profile: Guest | undefined; queued: boolean; busy: boolean; connected: boolean; send: Send; tell: (notice: string) => void;
   origin: string | null; inviteBase: string; invitation: RoomInvitation | null; openInvitation: (invite: RoomInvitation) => void;
 }) {
   const [stats, setStats] = useState(false)
@@ -98,6 +99,7 @@ function LobbyView({ socialVersion, profile, queued, busy, connected, send, tell
         {profile && <div className="online-profile"><span>{profile.username}</span><strong>{profile.eloRating} {t("Elo ·")} {title && t(title)}</strong></div>}
       </div>
     </section>
+    {profile && <TurnArena key={profile.id} version={turnVersion} socialVersion={socialVersion} connected={connected} queued={queued} />}
     <div className="online-cards">
       <section className="online-card" aria-labelledby="create-room-label">
         <h2 id="create-room-label">{t("Tạo phòng riêng")}</h2>
@@ -502,7 +504,7 @@ export default function OnlineApp({ exit, invitation, openInvitation, onSessionE
   const ready = useMatch((model) => model.ready)
   const [settings, setSettings] = useState(false)
   const [showNetwork, setShowNetwork] = useState(false)
-  const { state, status, socialVersion, stats, notice, send, tell, busy, retry } = useOnline(origin, onSessionExpired)
+  const { state, status, turnVersion, socialVersion, stats, notice, send, tell, busy, retry } = useOnline(origin, onSessionExpired)
   const online = status === 'connected'
   const room = state?.sync.room ?? null
   const game = state?.game ?? null
@@ -551,7 +553,7 @@ export default function OnlineApp({ exit, invitation, openInvitation, onSessionE
     {room && game && state
       ? <MatchView key={room.roomId} room={room} game={game} received={state.received} connected={online} busy={busy}
         send={send} tell={tell} lan={lan === true} inviteBase={inviteBase} />
-      : <LobbyView socialVersion={socialVersion} profile={state?.sync.profile} queued={state?.sync.queued ?? false} busy={busy} connected={online}
+      : <LobbyView turnVersion={turnVersion} socialVersion={socialVersion} profile={state?.sync.profile} queued={state?.sync.queued ?? false} busy={busy} connected={online}
         send={send} tell={tell} origin={origin} inviteBase={inviteBase} invitation={invitation} openInvitation={openInvitation} />}
   </main>
 }

@@ -53,6 +53,7 @@ export function useOnline(origin: string | null, onSessionExpired: () => void) {
   const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
   const [stats, setStats] = useState<(NetworkStats & { rtt: number; transport: string }) | null>(null)
+  const [turnVersion, setTurnVersion] = useState(0)
   const [socialVersion, setSocialVersion] = useState(0)
   const [retry, setRetry] = useState(0)
   const snapshot = useRef<State | null>(null)
@@ -145,6 +146,7 @@ export function useOnline(origin: string | null, onSessionExpired: () => void) {
         }
         const socket: Link = origin ? io(origin, options) : io(options)
         activeLink = link.current = socket
+        socket.on('caro:turn-duel', () => setTurnVersion(n => n + 1))
         socket.on('caro:social', () => setSocialVersion(n => n + 1))
         socket.on('caro:sync', (input) => {
           const parsed = onlineSyncSchema.safeParse(input)
@@ -249,5 +251,5 @@ export function useOnline(origin: string | null, onSessionExpired: () => void) {
     }
   }
 
-  return { state, status, socialVersion, stats: status === 'connected' ? stats : null, busy, notice, send, tell: setNotice, retry: () => setRetry((value) => value + 1) }
+  return { state, status, turnVersion, socialVersion, stats: status === 'connected' ? stats : null, busy, notice, send, tell: setNotice, retry: () => setRetry((value) => value + 1) }
 }

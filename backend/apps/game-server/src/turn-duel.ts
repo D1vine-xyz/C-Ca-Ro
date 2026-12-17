@@ -96,7 +96,7 @@ export function turnDuelRoutes(app: FastifyInstance, db: Database | undefined, l
   timer.unref()
   app.addHook('onClose', async () => { clearInterval(timer); byPlayer.clear() })
 
-  app.get(path, async (request, reply) => {
+  app.get(path, { config: { rateLimit: { max: 120, timeWindow: '1 minute' } } }, async (request, reply) => {
     reply.header('Cache-Control', 'private, no-store')
     const session = await accountSession(db, sessionHash(request.headers))
     if (!session) return reply.code(401).send({ error: 'session-required' })
