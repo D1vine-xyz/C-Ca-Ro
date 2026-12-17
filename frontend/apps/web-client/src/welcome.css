@@ -21,6 +21,7 @@
 .welcome-header .play-brand svg { color: #111; }
 .welcome-header .play-brand svg g { stroke: #fafafa; }
 .welcome-header .play-brand b { color: #585858; }
+.welcome-header .language-picker { min-width: 44px; min-height: 44px; justify-content: center; }
 .welcome-header nav, .welcome-header-actions { display: flex; align-items: center; gap: clamp(4px, 1.3vw, 18px); }
 .welcome-header nav { justify-content: center; flex-wrap: wrap; }
 .welcome-header nav a {
@@ -72,6 +73,7 @@
   color: #545454;
   font-size: clamp(1rem, 1.65vw, 1.2rem);
   line-height: 1.6;
+  text-wrap: balance;
 }
 .welcome-play {
   display: inline-flex;
@@ -120,21 +122,26 @@
 .welcome-board :is(.welcome-board-bed, .welcome-grid, .welcome-star, .welcome-coordinates, .welcome-stone > g, .welcome-winning-line) {
   transition: fill .26s ease, stroke .26s ease;
 }
-.welcome-last-tile { fill: #ffffff0d; stroke-opacity: .62; stroke-width: 1; }
-.welcome-winning-line { stroke-width: 12; stroke-linecap: round; opacity: .25; }
+.welcome-last-tile { fill: #ffffff0d; stroke-opacity: .65; stroke-width: 1.3; }
+.welcome-replay[data-phase="block"] .welcome-last-tile { stroke-width: 2; stroke-opacity: 1; }
+.welcome-target { fill: none; stroke-width: 2; stroke-dasharray: 5 3; }
+.welcome-winning-line { stroke-width: 12; stroke-linecap: round; opacity: .36; }
 .welcome-stone-in { animation: welcome-place .26s ease-out both; }
 @keyframes welcome-place { from { transform: scale(.67); opacity: .38; } to { transform: scale(1); opacity: 1; } }
 .welcome-replay figcaption {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
-  margin: 9px 3px 2px;
-  color: #c5cec8;
-  font-size: .83rem;
+  gap: 8px;
+  margin: 10px 3px 1px;
+  color: #fafafa;
+  font-size: clamp(.74rem, 2.9vw, .87rem);
   font-weight: 600;
+  line-height: 1.35;
 }
-.welcome-theme-name { color: #fafafa; text-align: end; }
+.welcome-stage { display: flex; gap: 7px; align-items: center; }
+.welcome-stage svg { flex: none; }
+.welcome-theme-name { color: #c5cec8; text-align: end; }
 
 .welcome-section {
   max-width: 960px;
@@ -224,6 +231,10 @@
   .welcome-header nav { grid-area: 2 / 1 / 3 / -1; justify-content: start; }
   .welcome-header nav a:first-child { margin-left: -4px; }
   .welcome-rules { grid-template-columns: minmax(0, 1fr); }
+  .welcome-copy p { font-size: .94rem; line-height: 1.5; max-width: 40ch; }
+  .welcome-play { width: 100%; }
+  .welcome-replay figcaption { min-height: 2.7em; margin-block: 5px 0; }
+  .welcome-theme-name { max-width: 42%; }
 }
 @media (max-width: 380px) {
   .welcome-account { padding-inline: 9px; }

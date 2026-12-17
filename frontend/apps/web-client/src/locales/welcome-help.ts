@@ -1,6 +1,23 @@
 import type { Translations } from './types'
 
 export const welcomeHelp = {
+  'Đấu Caro với bạn bè hoặc máy. Với Đảo thế, bạn có thể quay lại bước ngoặt và thử một nước khác.': [
+    'Play Gomoku with friends or the computer. Turn the Tables takes you back to a key moment to try a different move.',
+    '友だちやコンピューターと五目並べ。逆転チャレンジで勝負の分かれ目に戻り、別の一手を試せます。',
+    'Jouez au gomoku entre amis ou contre l’ordinateur. Avec « Renverser la partie », revenez au moment décisif et tentez un autre coup.',
+    'Spiele Gomoku mit Freunden oder gegen den Computer. Mit „Wende das Blatt“ kannst du am Wendepunkt einen anderen Zug ausprobieren.',
+    '和好友或电脑下五子棋。通过「逆转棋局」回到关键时刻，试试不同的走法。',
+  ],
+  'X thắng tại {cell}': ['X wins at {cell}', 'X が {cell} で勝利', 'X gagne en {cell}', 'X gewinnt auf {cell}', 'X 在 {cell} 获胜'],
+  'Tua lại trước nước {index}': ['Back to move {index}', '{index} 手目の直前へ', 'Retour au coup {index}', 'Zurück zu Zug {index}', '回到第 {index} 手前'],
+  'O chặn tại {cell}': ['O blocks at {cell}', 'O が {cell} で防御', 'O bloque en {cell}', 'O blockt auf {cell}', 'O 在 {cell} 防守'],
+  'X thắng ở K5. Nếu O chặn K5 trước đó, ván cờ sẽ tiếp tục.': [
+    'X wins at K5. If O blocks K5 a move earlier, the game continues.',
+    'X は K5 で勝ちます。その一手前に O が K5 を防げば対局は続きます。',
+    'X gagne en K5. Si O bloque K5 au coup précédent, la partie continue.',
+    'X gewinnt auf K5. Blockt O einen Zug früher auf K5, geht die Partie weiter.',
+    'X 在 K5 获胜。如果 O 提前一步在 K5 防守，对局就能继续。',
+  ],
   'Luật chơi': ['How to play', '遊び方', 'Règles du jeu', 'Spielregeln', '游戏规则'],
   'Hỏi đáp': ['FAQ', 'よくある質問', 'FAQ', 'FAQ', '常见问题'],
   'Trong ván thường, X đi trước. Hai bên lần lượt đặt quân vào ô trống và tìm cách nối hàng ngang, dọc hoặc chéo.': [

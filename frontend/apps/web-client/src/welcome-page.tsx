@@ -1,24 +1,22 @@
 import { useEffect, useState } from 'react'
-import { Timeline } from '@caro/game-core'
-import { themeNames, themes } from '@caro/ui-kit'
+import { positionName, themeNames, themes } from '@caro/ui-kit'
 import { t } from './i18n'
 import { LanguagePicker } from './language-picker'
 import { CaroBrand } from './play-nav'
+import { exampleWin, exampleDefence } from './turn-example'
 import './welcome.css'
 
-const coordinates = [
-  [7, 7], [7, 8], [8, 6], [6, 7], [6, 8], [10, 4], [9, 7], [7, 6], [9, 6], [8, 8],
-  [9, 8], [5, 8], [5, 6], [7, 9], [10, 8], [6, 6], [9, 5], [9, 9], [5, 9],
-] as const
-
-const timeline = new Timeline()
-coordinates.forEach(([row, col], index) => {
-  const placed = timeline.dispatch({ type: 'place', actor: index % 2 === 0 ? 'first' : 'second', row, col, at: index + 1 })
-  if (!placed.ok) throw new Error(`Invalid welcome replay at move ${index + 1}`)
-})
-const { moves, outcome } = timeline.state
+const { moves, outcome } = exampleWin
 const winningLine = outcome?.kind === 'win' ? outcome.line : null
-const firstFrame = 8
+const winningMove = moves.at(-1)!
+const defence = exampleDefence.moves.at(-1)!
+const frames = [
+  ...moves.slice(8, -1).map(move => ({ phase: 'play', count: move.moveIndex, duration: 700 })),
+  { phase: 'win', count: moves.length, duration: 2300 },
+  { phase: 'rewind', count: defence.moveIndex, duration: 900 },
+  { phase: 'rewind', count: defence.moveIndex - 1, duration: 1550 },
+  { phase: 'block', count: defence.moveIndex, duration: 2900 },
+]
 const axis = Array.from({ length: 15 }, (_, index) => index)
 const cell = (index: number) => 44 + index * 30
 const grid = Array.from({ length: 16 }, (_, index) => {
@@ -27,23 +25,40 @@ const grid = Array.from({ length: 16 }, (_, index) => {
 }).join(' ')
 
 function WelcomeReplay() {
-  const [count, setCount] = useState(firstFrame)
+  const [reduced, setReduced] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+  const [step, setStep] = useState(0)
   const [themeIndex, setThemeIndex] = useState(0)
-  const finished = count === moves.length
+  const { phase, count, duration } = frames[reduced ? frames.length - 1 : step]!
+  const finished = phase === 'win'
+  const line = phase === 'block' ? exampleDefence.moves : moves
+  const caption = finished ? t('X thắng tại {cell}', { cell: positionName(winningMove) })
+    : phase === 'rewind' ? t('Tua lại trước nước {index}', { index: defence.moveIndex })
+    : phase === 'block' ? t('O chặn tại {cell}', { cell: positionName(defence) })
+    : t('Ván minh họa')
   const themeName = themeNames[themeIndex] ?? themeNames[0]
   const theme = themes[themeName]
 
   useEffect(() => {
-    const handle = window.setTimeout(() => setCount(finished ? firstFrame : count + 1), finished ? 2500 : 630)
-    return () => window.clearTimeout(handle)
-  }, [count, finished])
-
-  useEffect(() => {
-    const handle = window.setInterval(() => setThemeIndex(index => (index + 1) % themeNames.length), 1500)
-    return () => window.clearInterval(handle)
+    const query = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const changed = () => setReduced(query.matches)
+    query.addEventListener('change', changed)
+    return () => query.removeEventListener('change', changed)
   }, [])
 
-  return <figure className="welcome-replay" data-theme={themeName} style={{ borderColor: theme.border }}>
+  useEffect(() => {
+    if (reduced) return
+    const handle = window.setTimeout(() => setStep((step + 1) % frames.length), duration)
+    return () => window.clearTimeout(handle)
+  }, [step, duration, reduced])
+
+  useEffect(() => {
+    if (reduced) return
+    const handle = window.setInterval(() => setThemeIndex(index => (index + 1) % themeNames.length), 1500)
+    return () => window.clearInterval(handle)
+  }, [reduced])
+
+  return <figure className="welcome-replay" data-theme={themeName} data-phase={phase} style={{ borderColor: theme.border }}
+    aria-label={t('X thắng ở K5. Nếu O chặn K5 trước đó, ván cờ sẽ tiếp tục.')}>
     <svg className="welcome-board" viewBox="0 0 508 508" style={{ backgroundColor: theme.base }} aria-hidden="true" focusable="false">
       <rect className="welcome-board-bed" fill={theme.surface?.wash ?? theme.base} x="29" y="29" width="450" height="450" />
       <path className="welcome-grid" stroke={theme.grid} d={grid} />
@@ -56,17 +71,26 @@ function WelcomeReplay() {
       {[3, 7, 11].flatMap(row => [3, 7, 11].map(col => <circle key={`${row}-${col}`} className="welcome-star" fill={theme.accent} cx={cell(col)} cy={cell(row)} r="2" />))}
       {finished && winningLine && <line className="welcome-winning-line" stroke={theme.first}
         x1={cell(winningLine.start.col)} y1={cell(winningLine.start.row)} x2={cell(winningLine.end.col)} y2={cell(winningLine.end.row)} />}
-      {moves.slice(0, count).map(({ row, col, player, moveIndex }) => <g key={moveIndex} className="welcome-stone"
+      {phase === 'rewind' && count < defence.moveIndex && <rect className="welcome-target" stroke={theme.second}
+        x={cell(defence.col) - 13} y={cell(defence.row) - 13} width="26" height="26" rx="5" />}
+      {line.slice(0, count).map(({ row, col, player, moveIndex }) => <g key={moveIndex} className="welcome-stone"
         transform={`translate(${cell(col)} ${cell(row)})`}>
-        <g className={moveIndex === count ? 'welcome-stone-in' : undefined}
+        <g className={moveIndex === count && phase !== 'rewind' ? 'welcome-stone-in' : undefined}
           stroke={player === 1 ? theme.first : theme.second}>
-          {moveIndex === count && !finished && <rect className="welcome-last-tile" x="-14" y="-14" width="28" height="28" rx="4" />}
+          {moveIndex === count && !finished && phase !== 'rewind' &&
+            <rect className="welcome-last-tile" x="-14" y="-14" width="28" height="28" rx="4" />}
           {player === 1 ? <path d="M-7 -7 7 7 M7 -7 -7 7" /> : <circle r="8" />}
         </g>
       </g>)}
     </svg>
     <figcaption>
-      <span>{t('Ván minh họa')}</span>
+      <span className="welcome-stage">
+        <svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+          <path d={phase === 'rewind' ? 'M10 3v14L1 10z M19 3v14l-9-7z' :
+            phase === 'play' ? 'M5 3v14l12-7z' : 'M1 10l2-2 5 5L17 3l2 2L8 17z'} />
+        </svg>
+        {caption}
+      </span>
       <span className="welcome-theme-name">{t(theme.label)}</span>
     </figcaption>
   </figure>
@@ -135,7 +159,7 @@ export function WelcomePage() {
       <div className="welcome-hero">
         <div className="welcome-copy">
           <h1>{t('Năm quân.')}<br />{t('Một nước hay.')}</h1>
-          <p>{t('Rủ bạn bè đấu Caro online hoặc thử sức với 5 mức bot.')}</p>
+          <p>{t('Đấu Caro với bạn bè hoặc máy. Với Đảo thế, bạn có thể quay lại bước ngoặt và thử một nước khác.')}</p>
           <a className="welcome-play" href="?play=1">{t('Chơi ngay')}
             <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
               <path d="M4 12h15m-6-6 6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
