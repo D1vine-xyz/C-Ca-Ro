@@ -20,8 +20,9 @@ import { positionName } from '@caro/ui-kit'
 import { PostgameReview, suggestedMove } from './postgame-review'
 import type { ReviewStart } from './postgame-review'
 import { BoardCanvas } from './board-canvas'
-import { useMatch } from './model'
-import { Dialog, SettingsDialog, ruleLabels } from './dialogs'
+import './lobby.css'
+import { start, useMatch } from './model'
+import { Dialog, SetupDialog, SettingsDialog, ruleLabels } from './dialogs'
 import { useOnline } from './online-connection'
 import { playStone, unlockAudio } from './audio'
 import { apiFetch, nativeApp, useServerOrigin } from './mobile-server'
@@ -38,15 +39,23 @@ const seatStone = (game: GameState, seat: Seat): Stone | null =>
 
 type Send = (command: OnlineCommand) => Promise<boolean>
 
-function LobbyView({ turnVersion, socialVersion, profile, queued, busy, connected, send, tell, origin, inviteBase, invitation, openInvitation }: {
-  turnVersion: number; socialVersion: number; profile: Guest | undefined; queued: boolean; busy: boolean; connected: boolean; send: Send; tell: (notice: string) => void;
+function LobbyView({ exit, turnVersion, socialVersion, profile, queued, busy, connected, send, tell, origin, inviteBase, invitation, openInvitation }: {
+  exit: () => void; turnVersion: number; socialVersion: number; profile: Guest | undefined; queued: boolean; busy: boolean; connected: boolean; send: Send; tell: (notice: string) => void;
   origin: string | null; inviteBase: string; invitation: RoomInvitation | null; openInvitation: (invite: RoomInvitation) => void;
 }) {
+  const [friends, setFriends] = useState(!!invitation)
+  const [computer, setComputer] = useState(false)
+  const config = useMatch(state => state.game.config)
+  const difficulty = useMatch(state => state.difficulty)
+  const ready = useMatch(state => state.ready)
   const [stats, setStats] = useState(false)
   const [history, setHistory] = useState(false)
   const [leaders, setLeaders] = useState<readonly Guest[] | null>(null)
   const [code, setCode] = useState(invitation?.code ?? '')
-  useEffect(() => setCode(invitation?.code ?? ''), [invitation])
+  useEffect(() => {
+    setCode(invitation?.code ?? '')
+    if (invitation) setFriends(true)
+  }, [invitation])
   const disabled = busy || !connected
   const incoming = parseRoomInvitation(code)
   const externalInvite = nativeApp ? null : externalWebInvitation(code, location.origin, inviteBase)
@@ -92,15 +101,34 @@ function LobbyView({ turnVersion, socialVersion, profile, queued, busy, connecte
 
   return <div className="online-lobby">
     <section className="online-heading">
-      <div><h1>{t("Chơi online")}</h1><p>{t("Chơi với bạn bằng mã phòng hoặc tìm đối thủ theo Elo.")}</p></div>
+      <div><h1>{t("Chơi online")}</h1></div>
       <div className="lobby-person">
         {connected && profile && <Admin key={'admin-' + profile.id} />}
         {connected && profile && <Friends key={profile.id} version={socialVersion} queued={queued} />}
         {profile && <div className="online-profile"><span>{profile.username}</span><strong>{profile.eloRating} {t("Elo ·")} {title && t(title)}</strong></div>}
       </div>
     </section>
-    {profile && <TurnArena key={profile.id} version={turnVersion} socialVersion={socialVersion} connected={connected} queued={queued} />}
-    <div className="online-cards">
+    <section className="lobby-modes" aria-label={t('Chơi online')}>
+      <button className="primary" type="button" aria-label={queued ? t('Hủy tìm trận') : t('Tìm trận')}
+        aria-describedby="rank-mode" disabled={disabled} onClick={() => void send({ type: 'queue', enabled: !queued })}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M8 10h4m-2-2v4"/></svg>
+        <span>{queued ? t('Hủy tìm trận') : t('Tìm trận')}<small id="rank-mode">{queued ? t('Đang tìm đối thủ…') : t('Ghép trận xếp hạng')}</small></span>
+      </button>
+      <button type="button" aria-expanded={friends} aria-controls="friend-rooms" disabled={queued}
+        onClick={() => setFriends(!friends)}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2M16 4a4 4 0 0 1 0 8m2 3a5 5 0 0 1 4 5v1"/></svg>
+        {t('Chơi với bạn')}
+      </button>
+      <button type="button" disabled={queued || !ready} onClick={() => setComputer(true)} aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="4"/><path d="M12 6V2m-4 9v2m8-2v2M10 16h4"/></svg>
+        {t('Đấu máy')}
+      </button>
+    </section>
+    <p className="lobby-settings" role="status">{t('Caro Việt Nam · 15 × 15 · 5 phút + 3 giây')}</p>
+    {computer && <SetupDialog current={{ config, difficulty, mode:'ai' }} close={() => setComputer(false)}
+      accept={setup => { unlockAudio(); start(setup); exit() }} />}
+    <div id="friend-rooms" hidden={!friends || queued}>
+    <div className="online-cards room-options" data-invited={!!invitation}>
       <section className="online-card" aria-labelledby="create-room-label">
         <h2 id="create-room-label">{t("Tạo phòng riêng")}</h2>
         <form className="form-stack" onSubmit={create}>
@@ -131,20 +159,18 @@ function LobbyView({ turnVersion, socialVersion, profile, queued, busy, connecte
           </>}
         </form>
       </section>
-      <section className="online-card ranked" aria-labelledby="ranked-label">
-        <h2 id="ranked-label">{t("Ghép trận xếp hạng")}</h2>
-        <p>{t("Caro Việt Nam · 15 × 15 · 5 phút + 3 giây")}</p>
-        <button className="primary" type="button" disabled={disabled} onClick={() => void send({ type: 'queue', enabled: !queued })}>
-          {queued ? t("Hủy tìm trận") : t("Tìm trận")}
-        </button>
-        {queued && <p role="status">{t("Đang tìm đối thủ…")}</p>}
+    </div>
+    </div>
+    {profile && <TurnArena key={profile.id} version={turnVersion} socialVersion={socialVersion} connected={connected} queued={queued} />}
+    <div className="lobby-scores">
+      <section className="online-card ranked">
         <div className="actions">
           <button type="button" disabled={!profile} onClick={() => setHistory(true)}>{t("Lịch sử đấu")}</button>
           <button type="button" disabled={!profile} onClick={() => setStats(true)}>{t("Thành tích")}</button>
         </div>
         {stats && profile && <PlayerStatsDialog player={profile} close={() => setStats(false)} />}
         {history && <MatchHistory close={() => setHistory(false)} />}
-        <h3>{t("Bảng xếp hạng Elo")}</h3>
+        <h2>{t("Bảng xếp hạng Elo")}</h2>
         {leaders?.length ? <ol className="leaderboard">{leaders.map((guest, index) =>
           <li key={guest.id}><span>{index + 1}</span><strong>{guest.username}</strong><span>{guest.eloRating}</span></li>)}</ol>
           : <p>{leaders ? t("Chưa có ván xếp hạng hoàn tất.") : t("Đang tải bảng xếp hạng…")}</p>}
@@ -553,7 +579,7 @@ export default function OnlineApp({ exit, invitation, openInvitation, onSessionE
     {room && game && state
       ? <MatchView key={room.roomId} room={room} game={game} received={state.received} connected={online} busy={busy}
         send={send} tell={tell} lan={lan === true} inviteBase={inviteBase} />
-      : <LobbyView turnVersion={turnVersion} socialVersion={socialVersion} profile={state?.sync.profile} queued={state?.sync.queued ?? false} busy={busy} connected={online}
+      : <LobbyView exit={exit} turnVersion={turnVersion} socialVersion={socialVersion} profile={state?.sync.profile} queued={state?.sync.queued ?? false} busy={busy} connected={online}
         send={send} tell={tell} origin={origin} inviteBase={inviteBase} invitation={invitation} openInvitation={openInvitation} />}
   </main>
 }

@@ -67,6 +67,7 @@ export const online = {
   "Về sảnh": ["Back to lobby","ロビーに戻る","Retour au salon","Zur Lobby","返回大厅"],
   "Tìm trận mới": ["Find next match","次の対局を探す","Trouver une autre partie","Neue Partie suchen","寻找新对局"],
   "Chơi lại": ["Play again","もう一局","Rejouer","Noch einmal spielen","再来一局"],
+  "Chơi với bạn": ["Play a friend","友達と対局","Jouer avec un ami","Mit Freunden spielen","好友对战"],
   "Mời tái đấu": ["Offer rematch","再戦を申し込む","Proposer une revanche","Revanche anbieten","邀请再战"],
   "Hủy lời mời": ["Cancel invitation","招待を取り消す","Annuler l’invitation","Einladung zurückziehen","取消邀请"],
   "Đồng ý tái đấu": ["Accept rematch","再戦する","Accepter la revanche","Revanche annehmen","接受再战"],
