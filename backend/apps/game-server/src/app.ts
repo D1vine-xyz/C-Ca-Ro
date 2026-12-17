@@ -8,6 +8,7 @@ import { onlineCommandSchema, tokenSchema } from '@caro/shared-types/online'
 import type { Guest, ToClientEvents, ToServerEvents } from '@caro/shared-types/online'
 import { adminRoutes } from './admin.js'
 import { friendRoutes } from './friends.js'
+import { turnDuelRoutes } from './turn-duel.js'
 import { historyRoutes } from './history.js'
 import { Lobby } from './lobby.js'
 import { now, rejected } from './room.js'
@@ -89,7 +90,9 @@ export async function gameServer(options: Options) {
       && allowedOrigin(request.headers.origin, request.headers.host)),
     serveClient: false,
   })
-  friendRoutes(app, options.repository.database, lobby, clock, id => io.to('player:' + id).emit('caro:social'))
+  const notify = (id: string) => io.to('player:' + id).emit('caro:social')
+  friendRoutes(app, options.repository.database, lobby, clock, notify)
+  turnDuelRoutes(app, options.repository.database, lobby, clock, notify)
   const revoke = (hash: string) => io.in('session:' + hash).disconnectSockets(true)
   accountRoutes(app, options.repository.database, revoke)
   adminRoutes(app, options.repository.database, lobby, revoke)

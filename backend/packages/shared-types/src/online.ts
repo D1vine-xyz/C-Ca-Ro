@@ -103,6 +103,30 @@ export const friendCommandSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('remove'), id: z.uuid(), state: z.enum(['friend','sent','received']) }),
 ])
 export type FriendCommand = z.infer<typeof friendCommandSchema>
+const turnVerdict = z.enum(['win', 'blocked', 'threat'])
+export const turnDuelCommandSchema = z.discriminatedUnion('type', [
+  z.strictObject({ type: z.literal('invite'), friendshipId: z.uuid(), matchId: z.uuid(), prefixLength: z.int().min(1).max(512) }),
+  z.strictObject({ type: z.enum(['accept', 'cancel', 'dismiss']), id: z.uuid() }),
+  z.strictObject({ type: z.literal('pick'), id: z.uuid(), move: cell }),
+])
+export type TurnDuelCommand = z.infer<typeof turnDuelCommandSchema>
+const turnDuelBase = z.strictObject({
+  id: z.uuid(), side: z.enum(['sent', 'received']), peer: z.string().min(1).max(playerNameMaxLength), deadline: millis,
+})
+const unrevealed = { other: z.null(), mineVerdict: z.null(), otherVerdict: z.null() }
+export const turnDuelStateSchema = z.strictObject({
+  serverAt: millis,
+  duel: z.discriminatedUnion('phase', [
+    turnDuelBase.extend({ phase: z.literal('pending'), prefix: z.null(), locked: z.literal(false), mine: z.null(), ...unrevealed }),
+    turnDuelBase.extend({ phase: z.literal('playing'), prefix: gameRecordSchema, locked: z.boolean(), mine: cell.nullable(), ...unrevealed }),
+    turnDuelBase.extend({
+      phase: z.literal('revealed'), prefix: gameRecordSchema, locked: z.boolean(), mine: cell.nullable(),
+      other: cell.nullable(), mineVerdict: turnVerdict.nullable(), otherVerdict: turnVerdict.nullable(),
+    }),
+  ]).nullable(),
+})
+export type TurnDuelState = z.infer<typeof turnDuelStateSchema>
+
 export const duelCommandSchema = z.discriminatedUnion('action', [
   z.strictObject({ action: z.literal('invite'), id: z.uuid() }),
   z.strictObject({ action: z.enum(['accept', 'cancel']), id: z.uuid(), offer: z.uuid() }),

@@ -40,6 +40,7 @@ export class Lobby {
   readonly #settled = new Set<string>()
   readonly #saving = new Map<string, number>()
   readonly #pendingRatings = new Set<string>()
+  readonly #turnPlayers = new Set<string>()
   #matching = false
   #settlements = Promise.resolve()
 
@@ -48,7 +49,19 @@ export class Lobby {
   presence(id: string): 'available' | 'offline' | 'busy' {
     const player = this.#clients.get(id)
     if (!player?.links.size) return 'offline'
-    return player.room || this.#queue.has(id) || player.busy ? 'busy' : 'available'
+    return player.room || this.#queue.has(id) || player.busy || this.#turnPlayers.has(id) ? 'busy' : 'available'
+  }
+
+  reserveTurnDuel(first: string, second: string): boolean {
+    if (first === second || this.presence(first) !== 'available' || this.presence(second) !== 'available') return false
+    this.#turnPlayers.add(first)
+    this.#turnPlayers.add(second)
+    return true
+  }
+
+  releaseTurnDuel(first: string, second: string): void {
+    this.#turnPlayers.delete(first)
+    this.#turnPlayers.delete(second)
   }
 
   startDuel(from: string, to: string): boolean {
@@ -94,7 +107,7 @@ export class Lobby {
       },
       perform: async (command: OnlineCommand): Promise<OnlineAck> => {
         if (!state.links.has(send)) return rejected('disconnected')
-        if (state.busy) return rejected('busy')
+        if (state.busy || this.#turnPlayers.has(id)) return rejected('busy')
         state.busy = true
         try { return await this.perform(state, command) }
         finally { state.busy = false; this.release(state) }
