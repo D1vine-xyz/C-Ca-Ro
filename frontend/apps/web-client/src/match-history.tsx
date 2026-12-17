@@ -5,6 +5,8 @@ import type { HistoryItem, HistoryPage } from '@caro/shared-types/online'
 import { t, useLocale } from './i18n'
 import { apiFetch } from './mobile-server'
 import { BoardCanvas } from './board-canvas'
+import { TurnTablesEntry } from './turn-tables'
+import { TurnShare } from './challenge'
 import { Dialog } from './dialogs'
 import { useMatch } from './model'
 
@@ -22,6 +24,7 @@ function BoardReplay({ timeline }: { timeline: Timeline }) {
       <input type="range" aria-label={t('Tua biên bản')} min={0} max={timeline.length} value={timeline.index}
         disabled={!timeline.length} onChange={event => setGame(timeline.seek(event.target.valueAsNumber))} />
     </label>
+    <TurnTablesEntry record={timeline.history()} renderShare={prefix => <TurnShare prefix={prefix} />} />
   </div>
 }
 

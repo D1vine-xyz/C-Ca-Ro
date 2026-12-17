@@ -9,7 +9,7 @@ import { CudaSearchError, neuralAction, runSearch, useCuda } from './bot'
 import { PostgameReview, suggestedMove } from './postgame-review'
 import type { ReviewStart } from './postgame-review'
 import { positionName } from '@caro/ui-kit'
-import { ChallengeShare } from './challenge'
+import { ChallengeShare, TurnShare } from './challenge'
 import { TurnTablesEntry } from './turn-tables'
 import { ResultPanel, useResultPanel } from './result-panel'
 import { MatchRecap } from './match-recap'
@@ -308,7 +308,7 @@ export function App({ openOnline }: { openOnline?: (() => void) | undefined }) {
         <button type="button" className="primary" onClick={() => newMatch({ config: game.config, mode, difficulty })}>
           {t('Chơi lại')}
         </button>
-        {game.outcome.reason === 'five' && <TurnTablesEntry record={timeline.record()}
+        {game.outcome.reason === 'five' && <TurnTablesEntry renderShare={prefix => <TurnShare prefix={prefix} />} record={timeline.record()}
           fallback={<button type="button" onClick={() => {
             panel.close()
             openReview(suggestedMove(game, mode === 'ai' ? 'first' : undefined))

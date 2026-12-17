@@ -4,7 +4,7 @@ import type { FormEvent } from 'react'
 import type { GameState, Point } from '@caro/game-core'
 import { useLanLink } from './lan-link'
 import { PlayNav } from './play-nav'
-import { ChallengeShare } from './challenge'
+import { ChallengeShare, TurnShare } from './challenge'
 import { PlayerStatsDialog } from './player-stats'
 import { Admin } from './admin'
 import { Friends } from './friends'
@@ -425,7 +425,7 @@ function MatchView({ room, game, received, connected, busy, send, tell, lan, inv
             ? <button className="primary" disabled={busy} onClick={() => void findNext()}>{t('Tìm trận mới')}</button>
             : canRematch ? rematchButtons
             : <button className="primary" disabled={busy} onClick={leave}>{t('Về sảnh')}</button>}
-          {outcome.reason === 'five' && room.role !== 'spectator' && <TurnTablesEntry record={room.record}
+          {outcome.reason === 'five' && room.role !== 'spectator' && <TurnTablesEntry renderShare={prefix => <TurnShare prefix={prefix} />} record={room.record}
             fallback={<button type="button" onClick={() => {
               panel.close()
               setReview({ record: room.record, initialMove: suggestedMove(game, room.role === 'spectator' ? undefined : room.role) })

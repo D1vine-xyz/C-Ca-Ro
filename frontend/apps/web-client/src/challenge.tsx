@@ -5,7 +5,8 @@ import type { GameRecord, Stone } from '@caro/shared-types'
 import { positionName, samePoint } from '@caro/ui-kit'
 import { BoardCanvas } from './board-canvas'
 import { runSearch } from './bot'
-import { challengeUrl, decodeChallenge, encodeChallenge } from './challenge-link'
+import { challengeUrl, decodeChallenge, decodeRecord, encodeChallenge } from './challenge-link'
+import { TurnTablesChallenge } from './turn-tables'
 import { Dialog, ruleLabels } from './dialogs'
 import { LanguagePicker } from './language-picker'
 import { useLanLink } from './lan-link'
@@ -13,16 +14,26 @@ import { useMatch } from './model'
 import { nativeApp, useServerOrigin } from './mobile-server'
 import { localInviteHost } from './room-invitation'
 
-export function ChallengeShare({ record, close }: { record: GameRecord; close: () => void }) {
+const turnTag = 'turn.'
+
+export function TurnShare({ prefix }: { prefix: GameRecord }) {
+  const [open, setOpen] = useState(false)
+  return <>
+    <button type="button" onClick={() => setOpen(true)}>{t('Thách bạn cứu thế cờ')}</button>
+    {open && <ChallengeShare record={prefix} turn close={() => setOpen(false)} />}
+  </>
+}
+
+export function ChallengeShare({ record, close, turn = false }: { record: GameRecord; close: () => void; turn?: boolean }) {
   const [address, setAddress] = useState<string>()
-  const {lanUrl} = useLanLink()
+  const {lanUrl, publicUrl} = useLanLink()
   const origin = useServerOrigin()
-  const base = address ?? lanUrl ?? (nativeApp ? origin ?? '' : new URL(location.pathname, location.origin).href)
+  const base = address ?? publicUrl ?? lanUrl ?? (nativeApp ? origin ?? '' : new URL(location.pathname, location.origin).href)
   const [token, setToken] = useState('')
   const [qr, setQr] = useState('')
   const [notice, setNotice] = useState('')
   let url: URL | undefined
-  try { if (token) url = challengeUrl(base, token) } catch { /* Wait for a valid base URL. */ }
+  try { if (token) url = challengeUrl(base, turn ? turnTag + token : token) } catch { /* Wait for a valid base URL. */ }
   const link = url?.href ?? ''
   const loopback = url && localInviteHost(url)
   useEffect(() => {
@@ -154,13 +165,27 @@ function Puzzle({game, record}: Awaited<ReturnType<typeof decodeChallenge>>) {
 }
 
 export default function ChallengePage({ token }: { token: string }) {
+  const theme = useMatch(model => model.theme)
+  const turn = token.startsWith(turnTag)
+  const [prefix, setPrefix] = useState<GameRecord | null>(null)
   const [data, setData] = useState<Awaited<ReturnType<typeof decodeChallenge>> | null>(null)
   const [failed, setFailed] = useState(false)
   useEffect(() => {
     let active = true
-    void decodeChallenge(token).then(value => { if (active) setData(value) }).catch(() => { if (active) setFailed(true) })
+    setFailed(false)
+    setData(null)
+    setPrefix(null)
+    const request = turn
+      ? decodeRecord(token.slice(turnTag.length)).then(value => { if (active) setPrefix(value) })
+      : decodeChallenge(token).then(value => { if (active) setData(value) })
+    void request.catch(() => { if (active) setFailed(true) })
     return () => { active = false }
-  }, [token])
+  }, [token, turn])
+  if (prefix && turn) {
+    return <main className="app" data-theme={theme}>
+      <TurnTablesChallenge prefix={prefix} close={() => location.replace('?play=1')} />
+    </main>
+  }
   return <><div className="challenge-language"><LanguagePicker /></div>
     {data ? <Puzzle {...data} /> : <main className="app"><p role="status">{failed ? t("Liên kết thử thách bị thiếu hoặc không hợp lệ.") : t("Đang mở thử thách…")}</p>
     <a href="?play=1">{t("Về bàn cờ")}</a></main>}</>

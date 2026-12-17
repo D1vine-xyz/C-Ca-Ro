@@ -31,7 +31,7 @@ export async function encodeChallenge(record: GameRecord): Promise<string> {
   return token
 }
 
-export async function decodeChallenge(token: string) {
+export async function decodeRecord(token: string) {
   if (!token.length || token.length > maxEncoded || !/^[a-zA-Z0-9_-]+$/.test(token)) throw new Error('Invalid challenge')
   const bytes = Uint8Array.from(atob(token.replaceAll('-', '+').replaceAll('_', '/')), x => x.charCodeAt(0))
   const reader = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate')).getReader()
@@ -47,7 +47,11 @@ export async function decodeChallenge(token: string) {
       json += decoder.decode(value, {stream: true})
     }
   } finally { await reader.cancel() }
-  const record = gameRecordSchema.parse(JSON.parse(json + decoder.decode()) as unknown)
+  return gameRecordSchema.parse(JSON.parse(json + decoder.decode()) as unknown)
+}
+
+export async function decodeChallenge(token: string) {
+  const record = await decodeRecord(token)
   const game = replay(record)
   if (game.phase !== 'playing' || !game.turn?.stone || game.outcome) throw new Error('Challenge needs an active turn')
   return {record, game}
