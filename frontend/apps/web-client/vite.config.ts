@@ -8,8 +8,9 @@ const proxy = { '/api/caro': online, '/socket.io': { target: online, ws: true } 
 
 export default defineConfig(({ mode }) => ({
   base: './',
-  // HTTP LAN pages need the bot in memory when Wi-Fi drops. Capacitor ships a local worker file.
+  // HTTP LAN pages keep both workers available when Wi-Fi drops. Capacitor bundles the files.
   resolve: { alias: mode === 'production' ? {
+    './turn-tables.worker.ts?worker': fileURLToPath(new URL('./src/turn-tables.worker.ts', import.meta.url)) + '?worker&inline',
     './caro-ai.worker.ts?worker': fileURLToPath(new URL('./src/caro-ai.worker.ts', import.meta.url)) + '?worker&inline',
   } : {} },
   plugins: [react(), tailwind()],
