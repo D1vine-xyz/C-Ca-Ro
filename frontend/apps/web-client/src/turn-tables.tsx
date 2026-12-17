@@ -71,7 +71,7 @@ function TurnDialog({ lesson, close, renderShare }: Omit<LessonProps, 'lesson'> 
     return () => current.close()
   }, [])
   return <dialog className="turn-dialog" ref={dialog} aria-labelledby={heading} data-ready={!!lesson}
-    onCancel={e => { e.preventDefault(); close() }}>
+    onCancel={e => { e.stopPropagation(); e.preventDefault(); close() }}>
     <header className="turn-header">
       <h2 id={heading}><TurnIcon />{t('Đảo thế')}</h2>
       <button type="button" aria-label={t('Đóng')} onClick={close}>×</button>

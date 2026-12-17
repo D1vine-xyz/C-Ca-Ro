@@ -28,8 +28,12 @@ export const ruleLabels: Record<GameConfig['rules']['kind'], string> = {
 
 export function Dialog({ name, close, children, className }: { name: string; close: () => void; children: ReactNode; className?: string }) {
   const node = useRef<HTMLDialogElement>(null)
-  useEffect(() => { node.current?.showModal() }, [])
-  return <dialog className={className} ref={node} aria-label={name} onCancel={(event) => { event.preventDefault(); close() }}>
+  useEffect(() => {
+    const dialog = node.current!
+    dialog.showModal()
+    return () => dialog.close()
+  }, [])
+  return <dialog className={className} ref={node} aria-label={name} onCancel={(event) => { event.stopPropagation(); event.preventDefault(); close() }}>
     <header className="dialog-head"><h2>{name}</h2><button type="button" onClick={close} aria-label={t("Đóng")}>×</button></header>
     {children}
   </dialog>
