@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    "./turn-tables": { "types": "./dist/turn-tables.d.ts", "default": "./dist/turn-tables.js" },
     "./worker": { "types": "./dist/worker.d.ts", "default": "./dist/worker.js" },
     "./neural": { "types": "./dist/neural.d.ts", "default": "./dist/neural.js" },
     "./neural-server": { "types": "./dist/neural-server.d.ts", "default": "./dist/neural-server.js" },
