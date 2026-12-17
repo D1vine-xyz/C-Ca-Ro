@@ -160,6 +160,7 @@ export const online = {
   "Chat riêng": ["Private chat","個別チャット","Discussion privée","Privater Chat","私聊"],
   "Nhắn tin": ["Chat","チャット","Discussion","Chat","聊天"],
   "Tin nhắn trong phòng": ["Room messages","ルームのメッセージ","Messages du salon","Raumnachrichten","房间消息"],
+  "{count} tin chưa đọc": ["Unread messages: {count}","未読 {count} 件","Messages non lus : {count}","Ungelesene Nachrichten: {count}","{count} 条未读消息"],
   "Chưa có tin nhắn.": ["No messages yet.","まだメッセージはありません。","Aucun message.","Noch keine Nachrichten.","暂无消息。"],
   "Tin nhắn": ["Message","メッセージ","Message","Nachricht","消息"],
   "Nhắn cho đối thủ…": ["Message your opponent…","相手にメッセージ…","Écrivez à votre adversaire…","Nachricht an den Gegner…","给对手发消息…"],

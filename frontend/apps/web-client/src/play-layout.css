@@ -80,6 +80,46 @@
 .play-shell .online-match-controls .actions button { overflow-wrap: anywhere; min-height: 44px; }
 .play-shell .online-match-controls .actions button:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .play-shell .online-match-controls .online-invite { margin-bottom: 10px; }
+.play-shell .match-panel > .online-chat {
+  min-width: 0;
+  padding: 6px clamp(12px, 1.7vw, 19px);
+}
+.online-chat h2 { margin: 0; }
+.play-shell .chat-toggle {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 3px;
+  background: transparent;
+  border: 0;
+  text-align: start;
+  font-size: .92rem;
+  line-height: 1.4;
+}
+.chat-toggle svg { flex: none; }
+.chat-toggle span:first-of-type { flex: 1; overflow-wrap: anywhere; }
+.chat-toggle[aria-expanded="true"] .chat-chevron { transform: rotate(180deg); }
+.chat-unread {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding-inline: 5px;
+  border-radius: 12px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: .75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.online-chat-jump { gap: 7px; }
+#match-messages { padding-block: 6px 10px; }
+.play-shell .chat-log { overscroll-behavior: contain; }
+.play-shell .chat-form input { min-width: 0; }
+.play-shell .chat-emotes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.play-shell .chat-emotes button { overflow-wrap: anywhere; font-size: .82rem; padding-inline: 3px; }
 .play-shell .mode-label { font-size: .81rem; font-weight: 600; }
 .play-shell .panel-main h2 { letter-spacing: -.035em; margin-block: 5px 16px; }
 .play-shell .online-match-status h2 { margin-block: 0 8px; }
@@ -107,13 +147,24 @@
   .play-brand > span { display: none; }
   .nav-modes, .nav-utilities { display: flex; align-items: center; gap: 3px; }
   .nav-utilities { margin: 0 0 0 auto; border: 0; padding: 0; }
-  .play-nav :is(button, [aria-current="page"]) { min-height: 40px; padding: 6px; gap: 5px; font-size: .82rem; }
+  .play-nav :is(button, [aria-current="page"]) { padding: 6px; gap: 5px; font-size: .82rem; }
+  .play-nav :is(.nav-modes, .nav-utilities) { max-width: 100%; flex-wrap: wrap; }
+  .play-nav .nav-utilities :is(button, .language-picker) { justify-content: center; }
   .nav-utilities button > span, .nav-modes svg { display: none; }
   .play-shell .game-layout { grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 14px; }
   .play-shell .board-header { margin-bottom: 4px; }
   .play-shell .mobile-player { margin-block: 2px; padding-block: 4px; }
   .play-shell .board-tools { margin: 0; }
   .play-nav .connection-status { font-size: .74rem; }
+}
+
+@media (max-width: 800px), (pointer: coarse) {
+  .play-shell .play-nav :is(button, [aria-current="page"], .bar-link, .language-picker),
+  .play-shell .game-layout :is(.board-tools button, .fullscreen-btn, .match-panel button, .chat-form input, .confirm) {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .play-shell .chat-form input { font-size: 1rem; }
 }
 
 @media (orientation: landscape) and (max-height: 500px) {

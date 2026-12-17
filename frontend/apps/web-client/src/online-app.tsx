@@ -237,11 +237,35 @@ function Invite({ code, waiting, lan, inviteBase, tell }: {
   </div>
 }
 
-function Chat({ room, opponent, disabled, send }: { room: RoomSnapshot; opponent: Guest; disabled: boolean; send: Send }) {
+function UnreadCount({ count }: { count: number }) {
+  return count ? <span className="chat-unread" aria-label={t('{count} tin chưa đọc', { count })}>{count}</span> : null
+}
+
+function Chat({ room, opponent, disabled, send, open, toggle, unread, markRead, obscured }: {
+  room: RoomSnapshot; opponent: Guest; disabled: boolean; send: Send;
+  open: boolean; toggle: () => void; unread: number; markRead: (id: string) => void; obscured: boolean
+}) {
   const [text, setText] = useState('')
   const log = useRef<HTMLDivElement>(null)
   const last = room.chat.at(-1)?.id
-  useEffect(() => { if (log.current) log.current.scrollTop = log.current.scrollHeight }, [last])
+  useEffect(() => {
+    const messages = log.current
+    if (!open || !messages || !last || obscured) return
+    messages.scrollTop = messages.scrollHeight
+    // The open panel may be below the board on a phone, or in a background tab.
+    let inView = false
+    const check = () => { if (inView && !document.hidden) markRead(last) }
+    const observer = new IntersectionObserver(([entry]) => {
+      inView = !!entry?.isIntersecting && entry.intersectionRatio >= 0.5
+      check()
+    }, { threshold: 0.5 })
+    observer.observe(messages)
+    document.addEventListener('visibilitychange', check)
+    return () => {
+      observer.disconnect()
+      document.removeEventListener('visibilitychange', check)
+    }
+  }, [last, open, obscured, markRead])
   function submit(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault()
     if (disabled || !text.trim()) return
@@ -249,23 +273,37 @@ function Chat({ room, opponent, disabled, send }: { room: RoomSnapshot; opponent
     void send({ type: 'chat', roomId: room.roomId, message }).then((ok) => { if (ok) setText(draft => draft === text ? '' : draft) })
   }
   return <section id="match-chat" className="history-box online-chat" tabIndex={-1} aria-label={t("Chat riêng")}>
-    <h2>{t('Chat với {name}', { name: opponent.username })}</h2>
-    <div role="log" className="chat-log" aria-label={t("Tin nhắn trong phòng")} ref={log}>
-      {room.chat.length ? room.chat.map(({ id, sender, message }) =>
-        <p className="chat-message" data-own={sender !== opponent.username} key={id}>
-          <strong>{sender === opponent.username ? sender : t("Bạn")}</strong>
-          {message.kind === 'text' ? message.text : t(emotes[message.emote])}
-        </p>)
-        : <p className="chat-empty">{t("Chưa có tin nhắn.")}</p>}
+    <h2>
+      <button className="chat-toggle" type="button" aria-expanded={open} aria-controls="match-messages" onClick={toggle}>
+        <svg width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" fill="none" aria-hidden="true">
+          <path d="M3 7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4v7a4 4 0 0 1-4 4H9l-6 4Z" />
+          <path d="M7 9h10M7 13h6" />
+        </svg>
+        <span>{t('Chat với {name}', { name: opponent.username })}</span>
+        <UnreadCount count={unread} />
+        <svg className="chat-chevron" width="16" height="16" viewBox="0 0 16 16" stroke="currentColor" strokeWidth="1.7" fill="none" aria-hidden="true">
+          <path d="m3 6 5 5 5-5" />
+        </svg>
+      </button>
+    </h2>
+    <div id="match-messages" hidden={!open}>
+      <div role="log" className="chat-log" aria-label={t("Tin nhắn trong phòng")} ref={log}>
+        {room.chat.length ? room.chat.map(({ id, sender, message }) =>
+          <p className="chat-message" data-own={sender !== opponent.username} key={id}>
+            <strong>{sender === opponent.username ? sender : t("Bạn")}</strong>
+            {message.kind === 'text' ? message.text : t(emotes[message.emote])}
+          </p>)
+          : <p className="chat-empty">{t("Chưa có tin nhắn.")}</p>}
+      </div>
+      <form onSubmit={submit} className="chat-form">
+        <input aria-label={t("Tin nhắn")} placeholder={t("Nhắn cho đối thủ…")} maxLength={200} value={text} onChange={(event) => setText(event.target.value)} />
+        <button type="submit" className="primary" disabled={disabled || !text.trim()}>{t("Gửi")}</button>
+      </form>
+      <div className="chat-emotes">{Object.entries(emotes).map(([key, label]) =>
+        <button type="button" key={key} disabled={disabled} onClick={() => void send({
+          type: 'chat', roomId: room.roomId, message: { kind: 'emote', emote: key as keyof typeof emotes },
+        })}>{t(label)}</button>)}</div>
     </div>
-    <form onSubmit={submit} className="chat-form">
-      <input aria-label={t("Tin nhắn")} placeholder={t("Nhắn cho đối thủ…")} maxLength={200} value={text} onChange={(event) => setText(event.target.value)} />
-      <button type="submit" className="primary" disabled={disabled || !text.trim()}>{t("Gửi")}</button>
-    </form>
-    <div className="chat-emotes">{Object.entries(emotes).map(([key, label]) =>
-      <button type="button" key={key} disabled={disabled} onClick={() => void send({
-        type: 'chat', roomId: room.roomId, message: { kind: 'emote', emote: key as keyof typeof emotes },
-      })}>{t(label)}</button>)}</div>
   </section>
 }
 
@@ -306,6 +344,10 @@ function MatchView({ room, game, received, connected, busy, send, tell, lan, inv
 }) {
   const { theme, confirmTouch, sound } = useMatch()
   const opponent = room.role === 'first' ? room.players.second : room.role === 'second' ? room.players.first : null
+  const [chatOpen, setChatOpen] = useState(false)
+  const [lastRead, setLastRead] = useState<string | null>(null)
+  const unread = room.chat.slice(room.chat.findIndex(item => item.id === lastRead) + 1)
+    .filter(item => item.sender === opponent?.profile.username).length
   const [share, setShare] = useState<GameRecord | null>(null)
   const [recap, setRecap] = useState(false)
   const [review, setReview] = useState<ReviewStart | null>(null)
@@ -365,7 +407,16 @@ function MatchView({ room, game, received, connected, busy, send, tell, lan, inv
     <section className="board-stage" aria-label={t("Bàn cờ online")}>
       <div className="board-header">
         <div><h1>{t("Cờ Caro")}</h1><p>{t(ruleLabels[game.config.rules.kind])} · {room.mode === 'ranked' ? t("Xếp hạng") : t("Phòng riêng")}{room.role === 'spectator' ? ' ' + t("· Đang xem") : ''}</p></div>
-        {opponent && <a className="online-chat-jump" href="#match-chat">{t('Nhắn tin')}</a>}
+        {opponent && <a className="online-chat-jump" href="#match-chat" aria-controls="match-messages"
+          onClick={event => {
+            event.preventDefault()
+            setChatOpen(true)
+            requestAnimationFrame(() => {
+              const chat = document.getElementById('match-chat')
+              chat?.focus({ preventScroll: true })
+              chat?.scrollIntoView({ block: 'center' })
+            })
+          }}>{t('Nhắn tin')}<UnreadCount count={unread} /></a>}
       </div>
       <RoomPlayer room={room} game={game} seat={room.role === 'second' ? 'first' : 'second'} elapsed={elapsed} mobile />
       <BoardCanvas game={game} round={0} theme={theme} enabled={canPlace || canGuess} confirmTouch={confirmTouch}
@@ -389,7 +440,6 @@ function MatchView({ room, game, received, connected, busy, send, tell, lan, inv
         </>}
         <p className="spectator-count">{room.spectators} {t("đang xem")}{newest ? ' ' + t("· Nước cuối") + ' ' + positionName(newest) : ''}</p>
       </div>
-      {opponent && <Chat room={room} opponent={opponent.profile} disabled={!connected || busy} send={send} />}
       <div className="panel-main online-match-controls">
         {!outcome && <Invite code={room.code} waiting={room.status === 'waiting'} lan={lan} inviteBase={inviteBase} tell={tell} />}
         {enabled && active?.stone === null && <div className="opening-actions">
@@ -414,6 +464,9 @@ function MatchView({ room, game, received, connected, busy, send, tell, lan, inv
           <button type="button" onClick={leave} disabled={!connected || busy}>{canResign ? t("Đầu hàng") : t("Rời phòng")}</button>
         </div>
       </div>
+      {opponent && <Chat room={room} opponent={opponent.profile} disabled={!connected || busy} send={send}
+        open={chatOpen} toggle={() => setChatOpen(value => !value)} unread={unread} markRead={setLastRead}
+        obscured={panel.visible || !!review || !!share || recap} />}
       {outcome && panel.visible && !recap && !review && !share &&
         <ResultPanel panel={panel} title={statusText(room, game)} game={game} sound={sound}
           kind={outcome.reason === 'abandoned' ? 'void' : !outcome.winner ? 'draw' : outcome.winner === room.role ? 'won' : 'lost'}
