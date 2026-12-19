@@ -6,6 +6,7 @@ import { aiResponseSchema } from '@caro/ai-engine/protocol'
 import type { AiRequest } from '@caro/ai-engine/protocol'
 import { runAiInWorker } from '@caro/ai-engine/worker-client'
 import { nativeApp } from './mobile-server'
+import { withRequestTimeout } from './request-timeout'
 import CaroWorker from './caro-ai.worker.ts?worker'
 
 export const useCuda = document.documentElement.dataset.caroCompute === 'cuda'
@@ -49,19 +50,22 @@ export async function neuralAction(game: GameState, record: GameRecord, difficul
   if (nativeApp || neuralRule(game, difficulty) === null) return null
   signal.throwIfAborted()
   const request: AiRequest = { requestId: String(performance.now()), difficulty, record }
-  let response: Response
-  try {
-    response = await fetch('./api/caro/neural-move', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(request),
-      signal: AbortSignal.any([signal, AbortSignal.timeout(15_000)]),
-    })
-  } catch (error) {
-    if (signal.aborted) throw error
-    return null
-  }
-  if ([404,405,422,503].includes(response.status) || response.headers.get('Content-Type')?.includes('text/html')) return null
-  if (!response.ok) throw new CudaSearchError(response.status === 429 ? 'GPU đang bận. Thử lại nước này.' : 'AlphaGomoku chưa trả được nước đi.')
-  const result = neuralReply.parse(await response.json() as unknown)
+  const result = await withRequestTimeout(signal, 15_000, async requestSignal => {
+    let response: Response
+    try {
+      response = await fetch('./api/caro/neural-move', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(request),
+        signal: requestSignal,
+      })
+    } catch (error) {
+      if (signal.aborted) throw error
+      return null
+    }
+    if ([404,405,422,503].includes(response.status) || response.headers.get('Content-Type')?.includes('text/html')) return null
+    if (!response.ok) throw new CudaSearchError(response.status === 429 ? 'GPU đang bận. Thử lại nước này.' : 'AlphaGomoku chưa trả được nước đi.')
+    return neuralReply.parse(await response.json() as unknown)
+  })
+  if (!result) return null
   if (result.requestId !== request.requestId || !game.board.contains(result.action.row,result.action.col)
       || game.board.stoneAt(result.action.row,result.action.col) !== 0) throw new Error('Invalid neural move')
   return result.action

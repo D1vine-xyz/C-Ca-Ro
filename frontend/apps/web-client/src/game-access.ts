@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { hydrate } from './model'
 import { accountResponseSchema } from '@caro/shared-types/online'
 import { apiFetch, nativeApp } from './mobile-server'
+import { withRequestTimeout } from './request-timeout'
 
 type Access = 'checking' | 'signed-out' | 'signed-in' | 'unreachable'
 
@@ -22,10 +23,11 @@ export function useGameAccess(origin: string | null) {
       if (pending || controller.signal.aborted) return
       pending = true
       try {
-        const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(5000)])
-        const response = await apiFetch('/api/caro/auth/session', { signal, cache: 'no-store' }, { origin, authenticated: true })
-        if (!response.ok) throw new Error('Session check failed')
-        const { account } = accountResponseSchema.parse(await response.json() as unknown)
+        const { account } = await withRequestTimeout(controller.signal, 5000, async signal => {
+          const response = await apiFetch('/api/caro/auth/session', { signal, cache: 'no-store' }, { origin, authenticated: true })
+          if (!response.ok) throw new Error('Session check failed')
+          return accountResponseSchema.parse(await response.json() as unknown)
+        })
         if (controller.signal.aborted) return
         if (account) {
           // Account email is unique and immutable. A display name can change.
