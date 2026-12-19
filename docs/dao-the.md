@@ -42,6 +42,18 @@ Gửi lại cùng lựa chọn đã chốt không tạo thêm lượt. Đổi n�
 | Giao diện | 5 màn × 5 chiều rộng từ 320 đến 1920 px × 6 ngôn ngữ. Đã sửa tràn chữ Đức ở 768 px |
 | Mất mạng sau khi mở bài | Chrome ở 390 px vẫn thử E7 và xem được lời giải khi tắt mạng và chặn service worker |
 | Công cụ | `pnpm typecheck`, `pnpm test` (130 bài), `pnpm build:pwa`, `pnpm mobile:apk` đạt |
-| Android | APK debug, Java 22.0.2, compile SDK 36, chữ ký v2 hợp lệ. Chưa thử trên điện thoại hay giả lập |
+| Android | APK debug, Java 22.0.2, compile SDK 36, chữ ký v2 hợp lệ |
+
+## APK Android và Chrome trên mạng nội bộ, 19/12/2026
+
+Đã cài APK debug lên giả lập Android 14 (API 34, x86_64, WebView 113, màn hình 720 × 1520). Dùng hai tài khoản riêng, một trong APK và một trên Chrome máy tính. Đã so khớp SHA-256 giữa bản cài trên Android, bản tải qua mạng và bản build. Kiểm tra kiểu và 133 bài kiểm thử trong workspace đều đạt.
+
+1. Đăng nhập trên Android, tắt hẳn ứng dụng rồi mở lại. Phiên được giữ. Thử lần lượt mỗi bên tạo phòng riêng, bên kia nhập mã. Cả hai chiều đều vào được phòng và gửi nhận tin nhắn.
+2. Đi lần lượt `H8 E4 J9 E5 H10 E6 K5 E7 M12 E8`. Sau E6, một lần đưa app xuống nền rồi mở lại, một lần bật chế độ máy bay đến khi Chrome báo chờ rồi tắt. Hai phía đều tiếp tục từ sáu nước, X đi K5 và O thắng ở E8 sau 10 nước.
+3. Mở **Đảo thế** từ kết quả trên cả hai máy. Thử chặn ở E7 và so với K5. Về sảnh, kết bạn và kiểm tra gửi lời mời **Thách bạn** theo cả hai chiều.
+4. Android chốt E7 trước. API phía Chrome vẫn trả `null` cho `other` và `otherVerdict` đến khi Chrome chốt K5. Cả hai thấy E7 chặn được đòn, còn K5 cho phép đối thủ đáp trả ở E7, đe dọa E3 và E8.
+5. Kiểm tra SQL Server trước và sau Đảo thế. Mỗi ván riêng chỉ ghi một kết quả, Elo của hai người giữ nguyên. Đã dọn dữ liệu thử.
+
+Đã sửa lỗi kiểm tra phiên do WebView 113 thiếu `AbortSignal.any`, nền hộp thoại không tối và nút **Xong** bị khuất trên màn hình giả lập. Chưa thử trên điện thoại vật lý.
 
 Chưa đo với người chơi thật. Cho người mới xem kết quả, không hướng dẫn trước, ghi số thao tác tới bài thử và hỏi tại sao chặn E8 vẫn thua. Tiêu chí là tự vào trong hai thao tác và chỉ được E3. Cũng cần thử bàn phím ảo và chuyển nền trên điện thoại thật.
