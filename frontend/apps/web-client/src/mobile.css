@@ -43,9 +43,14 @@
   max-width: calc(100% - var(--caro-safe-left) - var(--caro-safe-right) - 24px);
   max-height: min(90dvh, calc(100dvh - var(--caro-safe-top) - var(--caro-safe-bottom) - 24px));
 }
+:root[data-caro-platform="native"] dialog.turn-dialog {
+  max-height: calc(100dvh - var(--caro-safe-top) - var(--caro-safe-bottom) - 24px);
+}
 :root[data-caro-platform="native"] dialog::backdrop {
-  background: linear-gradient(var(--bg) var(--caro-safe-top), #0008 var(--caro-safe-top) calc(100% - var(--caro-safe-bottom)),
-    var(--bg) calc(100% - var(--caro-safe-bottom)));
+  /* Older Android WebViews do not inherit custom properties on ::backdrop. */
+  background: linear-gradient(var(--bg, transparent) var(--caro-safe-top, 0px),
+    #0008 var(--caro-safe-top, 0px) calc(100% - var(--caro-safe-bottom, 0px)),
+    var(--bg, transparent) calc(100% - var(--caro-safe-bottom, 0px)));
 }
 :root[data-caro-platform="native"] :is(button, .bar-link, .language-picker, .check-list label, .invite-detail input,
   .form-stack input:not([type="checkbox"]), .form-stack select, .online-chat input,
