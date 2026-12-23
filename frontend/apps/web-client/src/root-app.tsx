@@ -10,6 +10,7 @@ import { parseRoomInvitation, roomCode } from './room-invitation'
 import type { RoomInvitation } from './room-invitation'
 import { Dialog } from './dialogs'
 import { WelcomePage } from './welcome-page'
+import { showsWelcome } from './entry-route'
 
 const OnlineApp = lazy(() => import('./online-app'))
 const AccountPage = lazy(() => import('./account'))
@@ -48,39 +49,25 @@ function returnAfterSignOut(): void {
   location.replace(location.pathname)
 }
 
-function showsWelcome(): boolean {
-  const parameters = new URLSearchParams(location.search)
-  return !nativeApp && challengeToken(location.hash) === null
-    && !['play', 'account', 'room', 'lan'].some(key => parameters.has(key))
-}
-
 export function RootApp() {
   const locale = useLocale()
   useEffect(() => {
     document.documentElement.lang = locale
     document.querySelector('meta[name="description"]')?.setAttribute('content', t('Chơi cờ Caro với bạn bè trên cùng máy hoặc đấu AI, kể cả khi mất mạng.'))
   }, [locale])
-  const [welcome, setWelcome] = useState(showsWelcome)
-  useEffect(() => {
-    if (!welcome) return
-    const updatePage = () => setWelcome(showsWelcome())
-    window.addEventListener('hashchange', updatePage)
-    return () => window.removeEventListener('hashchange', updatePage)
-  }, [welcome])
-
-  return welcome ? <WelcomePage /> : <GameApp />
-}
-
-function GameApp() {
+  const [welcome, setWelcome] = useState(() => showsWelcome(location))
   const serverOrigin = useServerOrigin()
-  const { access, requireLogin } = useGameAccess(serverOrigin)
+  const { access, requireLogin } = useGameAccess(serverOrigin, !welcome)
   const [online, setOnline] = useState(initialScreen)
   const [token, setToken] = useState(() => challengeToken(location.hash))
   const [invitation, setInvitation] = useState(initialInvitation)
   const [pendingInvite, setPendingInvite] = useState<{ code: string; server: string } | null>(null)
   const [inviteError, setInviteError] = useState(false)
   useEffect(() => {
-    const syncChallenge = () => setToken(challengeToken(location.hash))
+    const syncChallenge = () => {
+      setWelcome(showsWelcome(location))
+      setToken(challengeToken(location.hash))
+    }
     window.addEventListener('hashchange', syncChallenge)
     return () => window.removeEventListener('hashchange', syncChallenge)
   }, [])
@@ -105,6 +92,7 @@ function GameApp() {
     url.hash = ''
     url.searchParams.set('room', invite.code)
     history.replaceState(null, '', url)
+    setWelcome(false)
     setToken(null)
     setInvitation(invite)
     rememberOnlineScreen()
@@ -145,6 +133,7 @@ function GameApp() {
         local.search = ''
         local.hash = external.hash
         history.replaceState(null, '', local)
+        setWelcome(false)
         setToken(puzzle)
       } catch { /* Ignore URLs outside Caro's invite routes. */ }
     }
@@ -154,6 +143,12 @@ function GameApp() {
       openUrl(url)
     })
     void listener.then(async () => {
+      // Capacitor keeps the launch URL across page navigations, including logout.
+      if (disposed || receivedEvent || !showsWelcome(location)) return
+      try {
+        if (sessionStorage.getItem('caro-launch-checked')) return
+        sessionStorage.setItem('caro-launch-checked', '1')
+      } catch { /* The launch URL can still be handled without session storage. */ }
       const launch = await CapacitorApp.getLaunchUrl()
       if (!disposed && !receivedEvent && launch?.url) openUrl(launch.url)
     }).catch(() => { /* Caro can still open an invitation pasted into the lobby. */ })
@@ -164,10 +159,11 @@ function GameApp() {
   }, [openInvitation])
 
   let screen
-  if (access === 'checking') screen = <main className="app" role="status">{t("Đang kiểm tra phiên…")}</main>
+  if (welcome) screen = <WelcomePage />
+  else if (access === 'checking') screen = <main className="app" role="status">{t("Đang kiểm tra phiên…")}</main>
   else if (access !== 'signed-in' || new URLSearchParams(location.search).has('account')) {
     screen = <Suspense fallback={<main className="app">{t("Đang mở tài khoản…")}</main>}>
-      <AccountPage key={serverOrigin} onSignedIn={returnAfterSignIn} onSignedOut={nativeApp ? requireLogin : returnAfterSignOut}
+      <AccountPage key={serverOrigin} onSignedIn={returnAfterSignIn} onSignedOut={returnAfterSignOut}
         loginRequired={access !== 'signed-in'} serverUnavailable={access === 'unreachable'} />
     </Suspense>
   } else if (token !== null) screen = <ChallengePage key={token} token={token} />

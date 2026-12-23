@@ -239,7 +239,7 @@ export default function AccountPage({ onSignedIn, onSignedOut, loginRequired, se
     </header>
     <main className="auth-layout">
       <section className="auth-panel" aria-labelledby="auth-title">
-        {!account && !nativeApp && <a className="auth-back auth-intro-back" href={location.pathname}>
+        {!account && <a className="auth-back auth-intro-back" href={location.pathname}>
           <span aria-hidden="true">←</span> {t("Về trang giới thiệu")}
         </a>}
         <h1 id="auth-title" ref={title} tabIndex={-1}>{account ? t("Tài khoản") : registering ? t("Đăng ký") : t("Đăng nhập")}</h1>

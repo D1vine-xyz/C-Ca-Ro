@@ -6,7 +6,7 @@ import { withRequestTimeout } from './request-timeout'
 
 type Access = 'checking' | 'signed-out' | 'signed-in' | 'unreachable'
 
-export function useGameAccess(origin: string | null) {
+export function useGameAccess(origin: string | null, enabled: boolean) {
   const [verified, setVerified] = useState<{ origin: string | null; access: Access }>()
   const [revision, setRevision] = useState(0)
   const requireLogin = useCallback(() => {
@@ -15,7 +15,7 @@ export function useGameAccess(origin: string | null) {
   }, [origin])
 
   useEffect(() => {
-    if (nativeApp && !origin) return
+    if (!enabled || (nativeApp && !origin)) return
     const controller = new AbortController()
     let pending = false
 
@@ -56,7 +56,7 @@ export function useGameAccess(origin: string | null) {
       window.removeEventListener('focus', checkSession)
       window.removeEventListener('online', checkSession)
     }
-  }, [origin, revision])
+  }, [origin, revision, enabled])
 
   return {
     access: nativeApp && !origin ? 'signed-out' : verified?.origin === origin ? verified.access : 'checking',
