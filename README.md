@@ -2,6 +2,20 @@
 
 ## Chơi qua Internet với Cloudflare
 
+### Giữ nguyên địa chỉ trong suốt ván đấu
+
+Cài dependencies, SQL Server và [cloudflared](https://developers.cloudflare.com/tunnel/downloads/) trên laptop. Dùng tài khoản Cloudflare có [tên miền phụ workers.dev](https://developers.cloudflare.com/workers/configuration/routing/workers-dev/). Nếu Cloudflare yêu cầu chọn tên miền phụ lần đầu, mở **Workers & Pages** trong tài khoản để thiết lập. Không cần mua tên miền.
+
+1. Từ thư mục gốc, chạy `pnpm tunnel:worker`. Lệnh build web và máy chủ, mở Quick Tunnel rồi triển khai Worker `caro-omni-d1vine` cho địa chỉ vừa cấp. Dùng cùng tài khoản cho các lần chạy sau.
+2. Nếu đã mở `pnpm tunnel` hoặc cần đăng nhập, giữ tiến trình hiện tại. Mở PowerShell thứ hai tại thư mục dự án, chạy `pnpm worker:connect` và xác nhận quyền Wrangler trên trình duyệt. Lệnh sẽ triển khai vào đường hầm đang chạy. Nếu đã đăng nhập, dùng `pnpm worker:deploy`. Thêm `--dry-run` vào lệnh deploy để kiểm tra gói trước khi tải lên.
+3. Chia sẻ URL HTTPS có đuôi `.workers.dev` do Wrangler in ra. Mở `/api/caro/health` trên địa chỉ này và kiểm tra `publicUrl` trùng với địa chỉ Worker. Đăng nhập hai tài khoản rồi tạo phòng và gửi link mời. Trang web, API, WebSocket và link mời dùng chung một địa chỉ.
+
+Khi mở lại laptop, chạy `pnpm tunnel:worker` để cập nhật đích đến. Lệnh này không cập nhật GitHub Pages. Chỉ chạy một đường hầm Caro tại một thời điểm vì cả hai chế độ dùng cổng 4193. Nếu cần chuyển chế độ, dừng tiến trình cũ bằng Ctrl+C khi đã chơi xong.
+
+Laptop vẫn chạy máy chủ và SQL Server. Khi laptop ngủ, mất mạng hoặc tắt, Worker không phục vụ được ván đấu. Việc khởi động lại máy chủ có thể làm mất phòng đang chơi. Dùng cho demo trong hạn mức của Workers và Quick Tunnel. Không đưa thông tin đăng nhập Wrangler, tệp môi trường hay chuỗi kết nối vào Git.
+
+### Link dự phòng qua GitHub Pages
+
 Chia sẻ **[https://d1vine-xyz.github.io/C-Ca-Ro/](https://d1vine-xyz.github.io/C-Ca-Ro/)**. Trang GitHub Pages chuyển trình duyệt tới địa chỉ HTTPS hiện hành của Caro. Hai người đều mở link này và đăng nhập bằng hai tài khoản riêng. Muốn vào cùng phòng, chọn **Chơi online → Chơi với bạn**, tạo phòng rồi chia sẻ mã hoặc link. Có thể thêm `?room=ABC234` vào link cố định với mã phòng thực tế.
 
 Trên laptop của chủ dự án, sau khi cài dependencies, SQL Server và [cloudflared](https://developers.cloudflare.com/tunnel/downloads/), chạy từ thư mục gốc.
