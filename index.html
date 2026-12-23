@@ -24,32 +24,26 @@
   </main>
   <script>
     async function openGame() {
-      // Read the live branch directly while Pages is rebuilding after a restart.
-      const sources = [
-        'https://raw.githubusercontent.com/D1vine-xyz/C-Ca-Ro/gh-pages/tunnel.json',
-        './tunnel.json',
-      ]
-      for (const source of sources) {
-        const controller = new AbortController()
-        const timeout = setTimeout(() => controller.abort(), 5000)
-        try {
-          const response = await fetch(source + '?v=' + Date.now(), { cache:'no-store', signal:controller.signal })
-          if (!response.ok) continue
-          const { origin } = await response.json()
-          if (typeof origin !== 'string' || !/^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(origin)) continue
-          const target = new URL(origin)
-          const room = new URLSearchParams(location.search).get('room')
-          if (room && /^[A-Z0-9]{6}$/i.test(room)) target.searchParams.set('room', room.toUpperCase())
-          if (location.hash.startsWith('#caro-challenge=') || ['#hoi-dap', '#luat-choi'].includes(location.hash)) {
-            target.hash = location.hash
-          }
-          location.replace(target.href)
-          return
-        } catch { /* Try the copy published by Pages. */ }
-        finally { clearTimeout(timeout) }
+      const controller = new AbortController()
+      const timeout = setTimeout(() => controller.abort(), 8000)
+      try {
+        const response = await fetch('./tunnel.json?v=' + Date.now(), { cache:'no-store', signal:controller.signal })
+        if (!response.ok) throw Error('Unavailable')
+        const { origin } = await response.json()
+        if (typeof origin !== 'string' || !/^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(origin)) throw Error('Invalid origin')
+        const target = new URL(origin)
+        const room = new URLSearchParams(location.search).get('room')
+        if (room && /^[A-Z0-9]{6}$/i.test(room)) target.searchParams.set('room', room.toUpperCase())
+        if (location.hash.startsWith('#caro-challenge=') || ['#hoi-dap', '#luat-choi'].includes(location.hash)) {
+          target.hash = location.hash
+        }
+        location.replace(target.href)
+      } catch {
+        document.querySelector('p').textContent = 'Chưa tìm thấy máy chủ. Vui lòng thử lại sau.'
+        document.querySelector('button').hidden = false
+      } finally {
+        clearTimeout(timeout)
       }
-      document.querySelector('p').textContent = 'Chưa tìm thấy máy chủ. Vui lòng thử lại sau.'
-      document.querySelector('button').hidden = false
     }
     openGame()
   </script>
