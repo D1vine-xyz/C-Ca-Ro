@@ -1,5 +1,20 @@
 # Caro Omni
 
+## Chơi qua Internet với Cloudflare
+
+Chia sẻ **[https://d1vine-xyz.github.io/C-Ca-Ro/](https://d1vine-xyz.github.io/C-Ca-Ro/)**. Trang GitHub Pages chuyển trình duyệt tới địa chỉ HTTPS hiện hành của Caro. Hai người đều mở link này và đăng nhập bằng hai tài khoản riêng. Muốn vào cùng phòng, chọn **Chơi online → Chơi với bạn**, tạo phòng rồi chia sẻ mã hoặc link. Có thể thêm `?room=ABC234` vào link cố định với mã phòng thực tế.
+
+Trên laptop của chủ dự án, sau khi cài dependencies, SQL Server và [cloudflared](https://developers.cloudflare.com/tunnel/downloads/), chạy từ thư mục gốc.
+
+```powershell
+pnpm tunnel
+```
+
+- Cần Node.js và pnpm theo `package.json`. Lệnh tìm cloudflared qua `CLOUDFLARED_BIN`, `%LOCALAPPDATA%\CaroOmni\cloudflared.exe` hoặc PATH. Cấu hình SQL giống bản LAN. Không thêm mật khẩu, token hoặc tệp môi trường thật vào Git.
+- Lệnh build web và server, mở Quick Tunnel tới `127.0.0.1:4193`, kiểm tra API công khai, rồi dùng Git hiện tại để đẩy ba tệp công khai lên nhánh `gh-pages` của `D1vine-xyz/C-Ca-Ro`. Cần quyền push và bật GitHub Pages từ thư mục gốc nhánh này. Lệnh không chuyển nhánh làm việc. Chờ dòng **Chia sẻ đường dẫn cố định**.
+- Máy chủ Internet và bản Wi-Fi cổng 4192 có sảnh riêng. Cả hai người cần dùng cùng đường dẫn Internet. Khi laptop tắt, ngủ, mất mạng hoặc dừng lệnh, trò chơi không truy cập được từ xa. Chạy lại lệnh khi cần và chờ Pages cập nhật. Tên máy chủ Cloudflare đổi khi khởi động lại nên có thể phải đăng nhập lại và tạo phòng mới.
+- [Quick Tunnel](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/) phù hợp cho demo. Địa chỉ vào cố định nhờ Pages, còn thanh địa chỉ khi chơi hiển thị `*.trycloudflare.com`. Người có link có thể xem trang giới thiệu và đăng ký tài khoản. Không dùng mật khẩu thật của dịch vụ khác để thử nghiệm.
+
 ## Tài liệu bảo vệ môn Lập trình mạng
 
 - [Tám mục bổ sung, cấu hình khôi phục mật khẩu, phân quyền và kết quả thử tải SQL](docs/online-checklist.md)
