@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { App as CapacitorApp } from '@capacitor/app'
 import { t, useLocale } from './i18n'
 import { App } from './app'
-import { useGameAccess } from './game-access'
+import { notifySessionChange, useGameAccess } from './game-access'
 import { challengeToken } from './challenge-link'
 import ChallengePage from './challenge'
 import { nativeApp, parseServerOrigin, saveServerOrigin, useServerOrigin } from './mobile-server'
@@ -38,6 +38,7 @@ function initialInvitation(): RoomInvitation | null {
 }
 
 function returnAfterSignIn(): void {
+  notifySessionChange()
   const url = new URL(location.href)
   url.searchParams.delete('account')
   url.searchParams.set('play', '1')
@@ -45,6 +46,7 @@ function returnAfterSignIn(): void {
 }
 
 function returnAfterSignOut(): void {
+  notifySessionChange()
   clearOnlineScreen()
   location.replace(location.pathname)
 }
