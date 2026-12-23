@@ -200,6 +200,35 @@ if (process.env.CARO_BENCH_ONLINE === '1') {
 }
 
 describe('real-time server', () => {
+  it('accepts only local HTTPS tunnel traffic for its configured hostname and counts clients separately', async () => {
+    const publicUrl = 'https://caro.example.com'
+    const app = await gameServer({
+      repository: memoryRepository(), queue: await openQueue(undefined), publicUrl, cloudflare: true,
+    })
+    cleanup.push(() => app.close())
+    const query = (changes: Record<string, string>, remoteAddress = '127.0.0.1') => app.inject({
+      url: '/api/caro/health', remoteAddress, headers: {
+        host: 'caro.example.com', 'x-forwarded-proto': 'https', 'cf-connecting-ip': '192.0.2.9', ...changes,
+      },
+    })
+    expect((await query({}, '192.0.2.8')).statusCode).toBe(403)
+    expect((await query({ host: 'other.example.com' })).statusCode).toBe(403)
+    expect((await query({ 'x-forwarded-proto': 'http' })).statusCode).toBe(403)
+    expect((await query({ 'cf-connecting-ip': 'not-an-ip' })).statusCode).toBe(403)
+    const first = await query({})
+    expect(first.json()).toMatchObject({ publicUrl, online: true })
+    expect(first.headers['cache-control']).toContain('no-store')
+    expect(first.headers['x-ratelimit-remaining']).toBe('119')
+    expect((await query({ 'x-forwarded-for': '192.0.2.2' })).headers['x-ratelimit-remaining']).toBe('118')
+    expect((await query({ 'cf-connecting-ip': '2001:db8::1' })).headers['x-ratelimit-remaining']).toBe('119')
+  })
+
+  it('rejects tunnel startup without an HTTPS public address', async () => {
+    await expect(gameServer({
+      repository: memoryRepository(), queue: await openQueue(undefined), cloudflare: true, publicUrl: 'http://localhost',
+    })).rejects.toThrow('HTTPS')
+  })
+
   it('gives the web bundle its own request budget without spending the API allowance', async () => {
     const app = await gameServer({
       repository: memoryRepository(),

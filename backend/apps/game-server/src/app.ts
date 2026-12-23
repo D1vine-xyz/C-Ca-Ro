@@ -1,5 +1,7 @@
 import { createNeuralEngine } from '@caro/ai-engine/neural-server'
 import { existsSync } from 'node:fs'
+import { isIP } from 'node:net'
+import type { IncomingMessage } from 'node:http'
 import rateLimit from '@fastify/rate-limit'
 import staticFiles from '@fastify/static'
 import Fastify from 'fastify'
@@ -26,9 +28,21 @@ interface Options {
   readonly logger?: boolean
   readonly lanUrl?: string | undefined
   readonly publicUrl?: string | undefined
+  readonly cloudflare?: boolean
   readonly lan?: { allowsPeer: (address: string) => boolean } | undefined
 }
 export async function gameServer(options: Options) {
+  const tunnelHost = options.cloudflare && options.publicUrl ? new URL(options.publicUrl) : null
+  if (options.cloudflare && (tunnelHost?.protocol !== 'https:' || options.lan)) {
+    throw new Error('Cloudflare requires an HTTPS CARO_PUBLIC_URL outside LAN mode')
+  }
+  function tunnelClient(request: IncomingMessage): string | null {
+    const address = request.headers['cf-connecting-ip']
+    if (!tunnelHost || request.socket.remoteAddress !== '127.0.0.1'
+      || request.headers.host !== tunnelHost.host || request.headers['x-forwarded-proto'] !== 'https'
+      || typeof address !== 'string' || !isIP(address)) return null
+    return address
+  }
   const clock = options.clock ?? now
   const app = Fastify({ logger: options.logger ?? false, bodyLimit: 16 * 1024 })
   const lobby = new Lobby(options.repository, options.queue, clock)
@@ -36,7 +50,16 @@ export async function gameServer(options: Options) {
     // A fresh PWA loads and precaches several files, often from the same LAN address.
     if (route.url === '/*') route.config = { ...route.config, rateLimit: { max: 600 } }
   })
-  await app.register(rateLimit, { max: 120, timeWindow: '1 minute' })
+  if (tunnelHost) {
+    app.addHook('onRequest', async (request, reply) => {
+      if (!tunnelClient(request.raw)) return reply.code(403).send({ error: 'tunnel-required' })
+      if (request.url.startsWith('/api/')) reply.header('Cache-Control', 'private, no-store')
+    })
+  }
+  await app.register(rateLimit, {
+    max: 120, timeWindow: '1 minute',
+    keyGenerator: request => tunnelClient(request.raw) ?? request.ip,
+  })
 
   app.addHook('onRequest', async (request, reply) => {
     if (options.lan && !options.lan.allowsPeer(request.ip)) {
@@ -86,7 +109,8 @@ export async function gameServer(options: Options) {
     pingInterval: 5000,
     pingTimeout: 5000,
     cors: { origin: nativeOrigins },
-    allowRequest: (request, callback) => callback(null, (!options.lan || options.lan.allowsPeer(request.socket.remoteAddress ?? ''))
+    allowRequest: (request, callback) => callback(null, (!tunnelHost || !!tunnelClient(request))
+      && (!options.lan || options.lan.allowsPeer(request.socket.remoteAddress ?? ''))
       && allowedOrigin(request.headers.origin, request.headers.host)),
     serveClient: false,
   })
