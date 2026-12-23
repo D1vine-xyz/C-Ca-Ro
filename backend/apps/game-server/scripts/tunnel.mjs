@@ -6,6 +6,7 @@ import { createInterface } from 'node:readline'
 import { setTimeout as delay } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 import { publishTunnel, shareUrl } from './tunnel-page.mjs'
+import { deployWorker, rememberTunnel } from './worker.mjs'
 
 const cwd = fileURLToPath(new URL('../../../../', import.meta.url))
 const portable = process.env.LOCALAPPDATA && join(process.env.LOCALAPPDATA, 'CaroOmni', 'cloudflared.exe')
@@ -77,6 +78,17 @@ async function main() {
       }
     } catch { stop.signal.throwIfAborted() }
     if (i === 29) throw new Error('Máy chủ chưa truy cập được từ Cloudflare. Giữ nguyên link cũ.')
+  }
+  rememberTunnel(origin)
+  if (process.argv.includes('--worker')) {
+    try {
+      await deployWorker(origin)
+      console.log('Chia sẻ địa chỉ workers.dev ở trên. Giữ tiến trình chạy để chơi.')
+    } catch (error) {
+      console.error('Chưa cập nhật Worker.', error.message)
+      console.log('Giữ cửa sổ này và chạy pnpm worker:connect trong cửa sổ khác.')
+    }
+    return
   }
   const commit = await publishTunnel(origin)
   console.log('GitHub Pages:', commit.slice(0, 7))
