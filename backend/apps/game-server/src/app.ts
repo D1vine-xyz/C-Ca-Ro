@@ -2,6 +2,7 @@ import { createNeuralEngine } from '@caro/ai-engine/neural-server'
 import { existsSync } from 'node:fs'
 import { isIP } from 'node:net'
 import type { IncomingMessage } from 'node:http'
+import { basename, dirname } from 'node:path'
 import rateLimit from '@fastify/rate-limit'
 import staticFiles from '@fastify/static'
 import Fastify from 'fastify'
@@ -29,6 +30,7 @@ interface Options {
   readonly lanUrl?: string | undefined
   readonly publicUrl?: string | undefined
   readonly cloudflare?: boolean
+  readonly demoApk?: string | undefined
   readonly lan?: { allowsPeer: (address: string) => boolean } | undefined
 }
 export async function gameServer(options: Options) {
@@ -100,7 +102,15 @@ export async function gameServer(options: Options) {
     reply.header('Cache-Control', 'no-store').send(await options.repository.leaderboard()))
 
   if (options.assetRoot && existsSync(options.assetRoot)) {
-    await app.register(staticFiles, { root: options.assetRoot, maxAge: 0 })
+    await app.register(staticFiles, {
+      root: options.assetRoot, maxAge: 0,
+      allowedPath: path => !tunnelHost || !path.toLowerCase().endsWith('.apk'),
+    })
+    const apk = options.demoApk
+    if (!tunnelHost && apk) {
+      app.get('/downloads/Caro-Omni-debug.apk', async (_request, reply) =>
+        reply.header('Cache-Control', 'no-store').sendFile(basename(apk), dirname(apk)))
+    }
   }
 
   const io = new Server<ToServerEvents, ToClientEvents, Record<never, never>, SocketData>(app.server, {

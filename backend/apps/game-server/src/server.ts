@@ -23,6 +23,7 @@ try {
   const queue = await openQueue(redisUrl)
   try {
     const app = await gameServer({ repository, queue, assetRoot, lan, publicUrl, cloudflare,
+      demoApk: process.env.CARO_DEMO_APK,
       lanUrl: lan || cloudflare ? undefined : process.env.CARO_LAN_URL, logger: process.env.CARO_ONLINE_LOG === '1' })
     try {
       const address = await app.listen({ port, host })
