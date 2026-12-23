@@ -17,3 +17,5 @@ frontend/apps/web-client/dist-mobile/
 !.env.*.example
 *.keystore
 *.jks
+.wrangler/
+.dev.vars*
