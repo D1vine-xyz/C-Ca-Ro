@@ -1,5 +1,20 @@
 # Kiểm thử Caro Omni Mobile
 
+## Kiểm chứng ngày 23/12/2026
+
+Bản `b900be2` chạy với SQL Server. Mỗi ván dùng hai tài khoản thử riêng. Đã dọn tài khoản và ván thử sau khi đối chiếu kết quả.
+
+| Tình huống | Kết quả quan sát |
+| --- | --- |
+| Mở APK Android 14 và Chrome | Trang giới thiệu hiện cả khi mở lại APK có phiên. Đăng xuất quay về trang này. |
+| Chưa đăng nhập | Sáu đường dẫn gồm chơi, LAN, phòng, thử thách, tài khoản và chơi kèm tham số bot đều yêu cầu đăng nhập. Hai máy chủ ở cổng 4192 và 4180 trả HTTP 401 cho yêu cầu AI thiếu phiên. |
+| Đấu máy trên Chrome | Trước khi sửa, tab thứ nhất vẫn đánh được sau khi đăng xuất ở tab thứ hai. Sau khi sửa, tab đầu đóng bàn và thao tác Quay lại không mở được bàn cũ. |
+| APK trên giả lập Android 14 và Chrome | Vào bằng mã. Ngắt mạng ở nước 6, Chrome báo chờ, nối lại đúng lượt X và đánh đến nước 10. |
+| WebKit trên Windows mô phỏng iPhone 13 và Chrome | Mở link khi chưa đăng nhập. Sau đăng nhập, mã phòng vẫn đúng. Đặt quân bằng thao tác chạm và đánh đủ 10 nước. Chưa thử Safari trên iPhone thật. |
+| Cả hai ván | Chat hai chiều, O thắng tại E8. Thử Đảo thế, chốt E7 và K5. Lựa chọn đầu được giữ kín tới khi cả hai chốt. SQL ghi một kết quả mỗi ván riêng, Elo giữ nguyên. |
+
+Kiểm tra kiểu và 144 bài kiểm thử đạt. Chạy thêm bốn mức tải 10, 20, 50 và 100 kết nối Socket.IO trên cùng laptop với SQL Server. Ở mức 100 kết nối, 50 phòng ghi đủ 50 kết quả. Trong 450 lần gửi nước, thời gian đồng bộ đến đối thủ ở phân vị 95 là 16,09 ms. Đây là phép đo trên loopback, chưa đo độ trễ Wi-Fi thực tế.
+
 ## Kiểm chứng ngày 16/12/2026
 
 Bản `48a0e46`, máy chủ Caro Online trên Windows, HTTP qua địa chỉ Wi-Fi `192.168.1.16:4192`, SQL Server CaroOmni. Chrome và Edge dùng hai tài khoản kiểm thử riêng **trên cùng máy**. Edge mô phỏng kích thước 390 × 844 và thao tác chạm. Các ảnh này chứng minh luồng web. Chưa kiểm tra trên Android thật, Android Emulator hoặc iOS.

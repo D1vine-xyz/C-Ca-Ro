@@ -45,10 +45,10 @@ Dự án iOS dùng Swift Package Manager, deployment target iOS 15. Trên macOS 
 
 ### Kịch bản hai người
 
-1. Cài APK, kết nối Wi-Fi, nhập địa chỉ máy chủ rồi đăng nhập. Chọn **Đấu máy**, ngắt mạng khi bàn cờ đang mở và kiểm tra bot vẫn trả lời. Bật lại Wi-Fi trước khi vào sảnh online.
+1. Kết nối hai thiết bị cùng Wi-Fi. Mở APK hoặc mở địa chỉ gốc do `pnpm mobile:server` in ra trong Safari trên iPhone. Từ trang giới thiệu, chọn **Chơi ngay**. Trên APK, kiểm tra địa chỉ máy chủ nếu cần. Đăng nhập bằng hai tài khoản khác nhau trên điện thoại và laptop. Chọn **Ván mới → Đấu máy**, ngắt mạng khi bàn cờ đang mở và kiểm tra bot cục bộ vẫn trả lời. Bật lại Wi-Fi trước khi vào sảnh online.
 2. Từ app, tạo phòng riêng có đồng hồ. Ở trình duyệt trên máy thứ hai, mở liên kết mời hoặc nhập mã phòng sáu ký tự. Khi mở liên kết trong trình duyệt điện thoại có Caro, chọn **Mở trong ứng dụng** để chuyển lời mời sang app.
 3. Hai bên đánh luân phiên và gửi một tin chat. Sau một nước đã xác nhận, ngắt mạng của điện thoại. Bật lại trong vòng 60 giây. Đối chiếu nước cuối, người đến lượt và đồng hồ rồi thử thêm một lần bằng cách đưa app xuống nền và mở lại.
-4. Kết thúc ván. Để kiểm tra Elo, cho hai tài khoản chọn **Tìm trận** rồi chơi một ván xếp hạng. Kiểm tra SQL theo ID ván với truy vấn trong tài liệu giao thức. Đóng hẳn app, mở lại, kiểm tra tên tài khoản rồi đăng xuất.
+4. Kết thúc ván. Để kiểm tra Elo, cho hai tài khoản chọn **Tìm trận** rồi chơi một ván xếp hạng. Kiểm tra SQL theo ID ván với truy vấn trong tài liệu giao thức. Đóng hẳn app, mở lại và chọn **Chơi ngay** trên trang giới thiệu. Nếu phiên còn hiệu lực, kiểm tra tên tài khoản rồi đăng xuất. Trang giới thiệu phải hiện lại. Chọn **Chơi ngay** lần nữa để kiểm tra yêu cầu đăng nhập.
 
 [Sơ đồ Client ↔ Server ↔ SQL Server, trình tự gửi nước và mẫu JSON](docs/mobile-network.md) · [Kết quả thực nghiệm và ảnh](docs/mobile-qa/README.md).
 
