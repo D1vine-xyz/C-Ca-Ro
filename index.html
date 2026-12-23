@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Caro Omni</title>
+  <style>
+    body { margin:0; min-height:100dvh; display:grid; place-items:center; background:#fafafa;
+      color:#111; font:1rem/1.55 system-ui,sans-serif; text-align:center }
+    main { max-width:26rem; padding:1.5rem }
+    h1 { margin:0; letter-spacing:-.05em }
+    p { color:#525252 }
+    button { padding:.8rem 1.6rem; border:0; border-radius:.75rem; background:#111;
+      color:white; font:inherit; font-weight:600; cursor:pointer }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Caro Omni</h1>
+    <p role="status">Đang kết nối với máy chủ…</p>
+    <button hidden onclick="location.reload()">Thử lại</button>
+    <noscript>Hãy bật JavaScript để mở trò chơi.</noscript>
+  </main>
+  <script>
+    async function openGame() {
+      // Read the live branch directly while Pages is rebuilding after a restart.
+      const sources = [
+        'https://raw.githubusercontent.com/D1vine-xyz/C-Ca-Ro/gh-pages/tunnel.json',
+        './tunnel.json',
+      ]
+      for (const source of sources) {
+        const controller = new AbortController()
+        const timeout = setTimeout(() => controller.abort(), 5000)
+        try {
+          const response = await fetch(source + '?v=' + Date.now(), { cache:'no-store', signal:controller.signal })
+          if (!response.ok) continue
+          const { origin } = await response.json()
+          if (typeof origin !== 'string' || !/^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(origin)) continue
+          const target = new URL(origin)
+          const room = new URLSearchParams(location.search).get('room')
+          if (room && /^[A-Z0-9]{6}$/i.test(room)) target.searchParams.set('room', room.toUpperCase())
+          if (location.hash.startsWith('#caro-challenge=') || ['#hoi-dap', '#luat-choi'].includes(location.hash)) {
+            target.hash = location.hash
+          }
+          location.replace(target.href)
+          return
+        } catch { /* Try the copy published by Pages. */ }
+        finally { clearTimeout(timeout) }
+      }
+      document.querySelector('p').textContent = 'Chưa tìm thấy máy chủ. Vui lòng thử lại sau.'
+      document.querySelector('button').hidden = false
+    }
+    openGame()
+  </script>
+</body>
+</html>
