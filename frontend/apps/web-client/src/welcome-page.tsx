@@ -25,10 +25,9 @@ const grid = Array.from({ length: 16 }, (_, index) => {
 }).join(' ')
 
 function WelcomeReplay() {
-  const [reduced, setReduced] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches)
   const [step, setStep] = useState(0)
   const [themeIndex, setThemeIndex] = useState(0)
-  const { phase, count, duration } = frames[reduced ? frames.length - 1 : step]!
+  const { phase, count, duration } = frames[step]!
   const finished = phase === 'win'
   const line = phase === 'block' ? exampleDefence.moves : moves
   const caption = finished ? t('X thắng tại {cell}', { cell: positionName(winningMove) })
@@ -38,24 +37,16 @@ function WelcomeReplay() {
   const themeName = themeNames[themeIndex] ?? themeNames[0]
   const theme = themes[themeName]
 
+  // Reduced motion disables transitions in welcome.css, not the replay timeline.
   useEffect(() => {
-    const query = window.matchMedia('(prefers-reduced-motion: reduce)')
-    const changed = () => setReduced(query.matches)
-    query.addEventListener('change', changed)
-    return () => query.removeEventListener('change', changed)
-  }, [])
-
-  useEffect(() => {
-    if (reduced) return
     const handle = window.setTimeout(() => setStep((step + 1) % frames.length), duration)
     return () => window.clearTimeout(handle)
-  }, [step, duration, reduced])
+  }, [step, duration])
 
   useEffect(() => {
-    if (reduced) return
     const handle = window.setInterval(() => setThemeIndex(index => (index + 1) % themeNames.length), 1500)
     return () => window.clearInterval(handle)
-  }, [reduced])
+  }, [])
 
   return <figure className="welcome-replay" data-theme={themeName} data-phase={phase} style={{ borderColor: theme.border }}
     aria-label={t('X thắng ở K5. Nếu O chặn K5 trước đó, ván cờ sẽ tiếp tục.')}>
