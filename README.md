@@ -55,6 +55,14 @@ Lệnh tự tìm IPv4 Wi-Fi, in địa chỉ cho điện thoại và mở cổng
 
 Để chọn cổng, địa chỉ mời hoặc SQL instance khác, sao chép [mẫu cấu hình](.env.mobile-demo.example) thành `.env.mobile-demo` ở thư mục gốc. Đặt `CARO_PUBLIC_URL` thành origin người nhận mở được qua liên kết mời. `VITE_CARO_SERVER_URL` là địa chỉ mặc định lúc đóng gói app. Bạn có thể nhập **Địa chỉ máy chủ online** ngay trên màn hình đăng nhập của app. Điện thoại thật dùng IPv4 Wi-Fi của máy chủ. Android Emulator có thể dùng `http://10.0.2.2:4192` để truy cập máy đang chạy giả lập. Khi triển khai ra ngoài LAN, dùng một origin HTTPS và chuyển tiếp WebSocket Upgrade trên `/socket.io/`. Khóa ký và tệp cấu hình chứa mật khẩu được giữ ngoài Git.
 
+### Giữ nguyên link trên iPhone khi đổi Wi-Fi
+
+Nếu laptop quảng bá tên máy qua [Bonjour/mDNS](https://support.apple.com/en-us/101903), chạy `hostname` để xem tên máy. Ví dụ với máy tên `caro-pc`, đặt `CARO_PUBLIC_URL=http://caro-pc.local:4192` trong `.env.mobile-demo` và chạy lại `pnpm mobile:server`. Máy chủ sẽ dùng địa chỉ này cho link mời.
+
+- Trên iPhone, mở `http://caro-pc.local:4192/` trong Safari sau khi thay `caro-pc` bằng tên máy thật. Có thể lưu vào mục ưa thích.
+- Trên laptop, mở [localhost:4192](http://localhost:4192/). Đăng nhập hai tài khoản riêng, tạo phòng và chia sẻ mã. Cổng 4190 là sảnh khác.
+- Nếu Safari không tìm thấy máy, thử IPv4 Wi-Fi của laptop với cùng cổng 4192. Nếu IPv4 hoạt động, mạng có thể chặn mDNS. Bỏ dòng `CARO_PUBLIC_URL` và chạy lại máy chủ để link mời dùng IPv4. Nếu cả hai đều lỗi, kiểm tra hai thiết bị có được phép kết nối với nhau trên Wi-Fi hay không.
+
 ### Build và cài APK
 
 Bản Android được build trên Windows bằng Node.js 24.21.0, pnpm 11.25.0, Capacitor 8.6.3, Oracle JDK 22.0.2, Gradle Wrapper 8.14.3, Android SDK Platform 36 và Build Tools 35.0.0. App đặt `minSdk=24`, `targetSdk=36`. Cần Android SDK Platform 36, Platform Tools, Build Tools và JDK hỗ trợ Java 21. Đặt `JAVA_HOME` và `ANDROID_HOME` nếu bộ công cụ nằm ngoài đường dẫn thông thường.
