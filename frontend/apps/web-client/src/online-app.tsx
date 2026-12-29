@@ -561,15 +561,15 @@ function MatchView({ room, game, received, connected, busy, send, tell, lan, inv
             ? <button className="primary" disabled={busy} onClick={() => void findNext()}>{t('Tìm trận mới')}</button>
             : canRematch ? rematchButtons
             : <button className="primary" disabled={busy} onClick={leave}>{t('Về sảnh')}</button>}
-          {outcome.reason === 'five' && room.role !== 'spectator' && <TurnTablesEntry renderShare={prefix => <TurnShare prefix={prefix} />} record={room.record}
-            fallback={<button type="button" onClick={() => {
-              panel.close()
-              setReview({ record: room.record, initialMove: suggestedMove(game, room.role === 'spectator' ? undefined : room.role) })
-            }}>{t("Nếu đi ô khác thì sao?")}</button>} />}
+          {game.moves.length > 0 && <button type="button" onClick={() => {
+            panel.close()
+            setReview({ record: room.record, initialMove: suggestedMove(game, room.role === 'spectator' ? undefined : room.role) })
+          }}>{t('Phân tích AI')}</button>}
+          {outcome.reason === 'five' && room.role !== 'spectator' && <TurnTablesEntry renderShare={prefix => <TurnShare prefix={prefix} />} record={room.record} />}
         </ResultPanel>}
       {share && <ChallengeShare record={share} close={() => setShare(null)} />}
       {recap && <MatchRecap game={game} theme={theme} result={statusText(room, game)} close={() => setRecap(false)} />}
-      {review && <PostgameReview {...review} difficulty="tactical" close={() => setReview(null)} />}
+      {review && <PostgameReview {...review} seat={room.role} matchId={room.roomId} difficulty="tactical" close={() => setReview(null)} />}
     </aside>
   </div>
 }

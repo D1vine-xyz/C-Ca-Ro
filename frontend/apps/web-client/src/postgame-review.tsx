@@ -7,9 +7,53 @@ import type { GameRecord, Seat } from '@caro/shared-types'
 import { positionName } from '@caro/ui-kit'
 import { BoardCanvas } from './board-canvas'
 import { neuralAction, runSearch } from './bot'
-import { useMatch } from './model'
+import { matchOwnerKey, useMatch } from './model'
+import { Dialog } from './dialogs'
+import { labels, ReviewInsights, useReview } from './review-insights'
+import { readBook, toggleFixed } from './review-book'
+import type { Book } from './review-book'
 
 export interface ReviewStart { record: GameRecord; initialMove: number }
+
+export function MistakeBook() {
+  const [items, setItems] = useState<Book>()
+  const [failed, setFailed] = useState(false)
+  const [invalid, setInvalid] = useState(false)
+  const [review, setReview] = useState<ReviewStart>()
+  function refresh(record?: GameRecord, move?: number) {
+    setInvalid(false)
+    const owner = matchOwnerKey()
+    if (!owner) return
+    try {
+      setItems(record && move ? toggleFixed(owner, record, move) : readBook(owner))
+      setFailed(false)
+    } catch { setItems([]); setFailed(true) }
+  }
+  function practice(record: GameRecord, move: number) {
+    try {
+      if (Timeline.fromRecord(record).state.moves.length < move) throw new Error('Missing move')
+      setInvalid(false)
+      setReview({record, initialMove:move})
+    } catch { setInvalid(true) }
+  }
+  return <>
+    <button type="button" onClick={() => refresh()}>{t('Sổ tay sai lầm')}</button>
+    {items && !review && <Dialog name={t('Sổ tay sai lầm')} close={() => setItems(undefined)}>
+      <p>{t('Lưu trên thiết bị này sau khi phân tích tối đa 12 ván gần nhất có sai lầm.')}</p>
+      {invalid && <p role="alert">{t('Biên bản ván đấu không hợp lệ.')}</p>}
+      {failed ? <p role="alert">{t('Không lưu được sổ tay trên trình duyệt này.')}</p> :
+        !items.length && <p>{t('Chưa có thế cờ cần luyện.')}</p>}
+      {items.map(({record, errors}, i) => <section key={i} className="review-book-group">
+        <h3>{new Date(record.startedAt).toLocaleString(document.documentElement.lang)}</h3>
+        {errors.map(({move, grade, fixed}) => <div key={move}>
+          <button type="button" onClick={() => practice(record, move)}>{t('Luyện lại')} · {move} · {t(labels[grade])}</button>
+          <label><input type="checkbox" checked={fixed} onChange={() => refresh(record, move)} />{t('Đã khắc phục')}</label>
+        </div>)}
+      </section>)}
+    </Dialog>}
+    {review && <PostgameReview {...review} practice difficulty="tactical" close={() => setReview(undefined)} />}
+  </>
+}
 
 export function suggestedMove(game: GameState, seat?: Seat): number {
   const loss = game.outcome?.kind === 'win' ? (game.outcome.winner === 'first' ? 'second' : 'first') : undefined
@@ -31,28 +75,43 @@ function readMoves(record: GameRecord) {
 type ReviewMove = ReturnType<typeof readMoves>[number]
 const mark = (stone: number) => stone === 1 ? 'X' : 'O'
 
-export function PostgameReview({ record, initialMove, difficulty, close }: {
+export function PostgameReview({ record, initialMove, difficulty, close, seat = 'spectator', matchId, practice }: {
+  practice?: boolean
+  seat?: Seat | 'both' | 'spectator'; matchId?: string
   record: GameRecord; initialMove: number; difficulty: Difficulty; close: () => void
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [moves] = useState(() => readMoves(record))
-  const [selected, setSelected] = useState(initialMove - 1)
+  const [selected, setSelected] = useState(Math.max(0, Math.min(moves.length - 1, initialMove - 1)))
   const [attempt, setAttempt] = useState(0)
-  useEffect(() => { dialog.current?.showModal() }, [])
-  const entry = moves[selected]!
-  return <dialog className="review-dialog" ref={dialog} aria-labelledby="review-title" onCancel={event => { event.preventDefault(); close() }}>
-    <header className="dialog-head"><h2 id="review-title">{t("Nếu đi ô khác thì sao?")}</h2>
+  const [hidden, setHidden] = useState(practice)
+  const analysis = useReview(record, seat, matchId)
+  useEffect(() => {
+    const node = dialog.current!
+    node.showModal()
+    return () => node.close()
+  }, [])
+  const entry = moves[selected]
+  return <dialog className="review-dialog" ref={dialog} aria-labelledby="review-title" onCancel={event => { event.stopPropagation(); event.preventDefault(); close() }}>
+    <header className="dialog-head"><h2 id="review-title">{t("Phân tích AI")}</h2>
       <button type="button" onClick={close} aria-label={t("Đóng phân tích")}>×</button></header>
+    {!entry ? <p>{t('Ván chưa có nước đi')}</p> : <>
+    {hidden ? <button type="button" onClick={() => setHidden(false)}>{t('Lời giải')}</button> :
+      <ReviewInsights analysis={analysis} selected={selected} choose={setSelected} count={moves.length} />}
     <label className="review-picker">{t("Chọn nước muốn đánh lại")} <select value={selected} onChange={event => setSelected(Number(event.target.value))}>
-        {moves.map(({move}, i) => <option key={i} value={i}>{t("Nước")} {move.moveIndex} · {mark(move.player)} · {positionName(move)}</option>)}
+        {moves.map(({move}, i) => <option key={i} value={i}>{t("Nước")} {move.moveIndex} · {mark(move.player)} · {positionName(move)}
+          {!hidden && analysis.ratings?.[i] ? ' · ' + t(labels[analysis.ratings[i]!.grade]) : ''}</option>)}
       </select>
     </label>
     <ReviewPosition key={selected + '-' + attempt} record={record} entry={entry} difficulty={difficulty}
+      hint={hidden ? null : analysis.ratings?.[selected]?.alternative ?? null}
       restart={() => setAttempt(value => value + 1)} />
+    </>}
   </dialog>
 }
 
-function ReviewPosition({ record, entry, difficulty, restart }: {
+function ReviewPosition({ record, entry, difficulty, restart, hint }: {
+  hint: Point | null
   record: GameRecord; entry: ReviewMove; difficulty: Difficulty; restart: () => void
 }) {
   const { theme, confirmTouch } = useMatch()
@@ -112,6 +171,7 @@ function ReviewPosition({ record, entry, difficulty, restart }: {
     <div className="review-content">
       <div><BoardCanvas game={showOriginal ? original : game} round={entry.index} theme={theme}
         enabled={playable} confirmTouch={confirmTouch} aim={aim} hints={[]} heatmap={[]}
+        markers={hint && !played.length && !showOriginal ? [{ ...hint, label: 'AI' }] : undefined}
         onAim={setAim} onMove={point => issue({type:'place',...point}, game)} />
         {playable && aim && <button type="button" className="primary confirm" onClick={() => issue({type:'place',...aim}, game)}>{t("Đánh")} {positionName(aim)}</button>}
       </div>

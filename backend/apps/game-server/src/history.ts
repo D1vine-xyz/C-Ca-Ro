@@ -11,6 +11,7 @@ export async function matchPage(db: Database, userId: string, before?: string) {
     DECLARE @until datetime2(3) = (SELECT endedAt FROM dbo.matches
       WHERE id = @cursor AND (firstPlayerId = @me OR secondPlayerId = @me))
     SELECT TOP (11) LOWER(CONVERT(char(36),m.id)) AS id, m.mode, u.username AS opponent,
+      CASE WHEN m.firstPlayerId = @me THEN 'first' ELSE 'second' END AS seat,
       CONVERT(varchar(23),m.endedAt,126) + 'Z' AS endedAt,
       CASE WHEN m.endReason = 'abandoned' THEN 'abandoned' WHEN m.winnerId IS NULL THEN 'draw'
         WHEN m.winnerId = @me THEN 'win' ELSE 'loss' END AS outcome,

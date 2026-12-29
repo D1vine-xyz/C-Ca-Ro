@@ -37,6 +37,7 @@ const errors: Record<GameError, string> = {
 
 let writes = Promise.resolve()
 let owner: { key: string; revision: number } | undefined
+export const matchOwnerKey = () => owner?.key
 function persist(prefs?: Partial<Preferences>): void {
   const { ready, timeline, clockOffset, mode, difficulty, theme, sound, confirmTouch, hintsUsed } = useMatch.getState()
   const session = owner

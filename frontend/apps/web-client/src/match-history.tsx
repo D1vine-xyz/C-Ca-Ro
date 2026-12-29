@@ -9,12 +9,15 @@ import { TurnTablesEntry } from './turn-tables'
 import { TurnShare } from './challenge'
 import { Dialog } from './dialogs'
 import { useMatch } from './model'
+import { PostgameReview, suggestedMove } from './postgame-review'
+import type { ReviewStart } from './postgame-review'
 
 const labels = { win: 'Bạn thắng', loss: 'Đối thủ thắng', draw: 'Ván hòa', abandoned: 'Ván đã hủy' }
 const ignore = () => undefined
 const empty = [] as const
 
-function BoardReplay({ timeline }: { timeline: Timeline }) {
+function BoardReplay({ timeline, item }: { timeline: Timeline; item: HistoryItem }) {
+  const [review, setReview] = useState<ReviewStart>()
   const [game, setGame] = useState(timeline.state)
   const theme = useMatch(model => model.theme)
   return <div className="history-replay">
@@ -25,6 +28,13 @@ function BoardReplay({ timeline }: { timeline: Timeline }) {
         disabled={!timeline.length} onChange={event => setGame(timeline.seek(event.target.valueAsNumber))} />
     </label>
     <TurnTablesEntry record={timeline.history()} renderShare={prefix => <TurnShare prefix={prefix} />} />
+    <button type="button" onClick={() => {
+      const record = timeline.history()
+      const final = Timeline.fromRecord(record).state
+      setReview({ record, initialMove: suggestedMove(final, item.seat) })
+    }}>{t('Phân tích AI')}</button>
+    {review && <PostgameReview {...review} matchId={item.id} seat={item.seat ?? 'spectator'} difficulty="tactical"
+      close={() => setReview(undefined)} />}
   </div>
 }
 
@@ -65,7 +75,7 @@ export function MatchHistory({ close }: { close: () => void }) {
     {failed ? <div role="alert">
       <p>{t('Không tải được lịch sử đấu.')}</p>
       <button type="button" onClick={() => setAttempt(value => value + 1)}>{t('Tải lại')}</button>
-    </div> : selected && timeline ? <BoardReplay timeline={timeline} /> : !selected && page ? <>
+    </div> : selected && timeline ? <BoardReplay timeline={timeline} item={selected} /> : !selected && page ? <>
       {!page.items.length && <p>{t('Bạn chưa hoàn thành ván online nào.')}</p>}
       <ul className="history-results">{page.items.map(item => <li key={item.id}>
         <button type="button" onClick={() => setSelected(item)}>
