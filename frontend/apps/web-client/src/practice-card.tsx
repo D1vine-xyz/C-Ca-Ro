@@ -9,6 +9,7 @@ import { exampleRecord } from './turn-example'
 import { TurnShare } from './challenge'
 import { apiFetch } from './mobile-server'
 import { t } from './i18n'
+import { DailyPuzzle } from './daily-puzzle'
 
 export type TrainingGame = { record: GameRecord; prefix: GameRecord; move: number; matchId?: string }
 
@@ -71,10 +72,11 @@ export function PracticeCard({ invite }: { invite: (game: TrainingGame) => void 
         : (source.matchId ? t('Từ ván của bạn') : t('Bài mẫu')) + ' · ' + t('Nước') + ' ' + source.move}</p></div>
     </div>
     {source === null && <button onClick={() => retry(n => n + 1)}>{t('Thử lại')}</button>}
-    {source && <div className="arena-buttons">
-      <button className="primary" onClick={() => setOpen(true)}>{t('Thử sức')}</button>
-      {source.matchId && <button onClick={() => invite(source)}>{t('Thách bạn')}</button>}
-    </div>}
+    <div className="arena-buttons">
+      <DailyPuzzle />
+      {source && <button className="primary" onClick={() => setOpen(true)}>{t('Thử sức')}</button>}
+      {source?.matchId && <button onClick={() => invite(source)}>{t('Thách bạn')}</button>}
+    </div>
     {open && source && <TurnTablesChallenge record={source.record} prefix={source.prefix}
       renderShare={prefix => <TurnShare prefix={prefix} />} close={() => setOpen(false)} />}
   </section>
