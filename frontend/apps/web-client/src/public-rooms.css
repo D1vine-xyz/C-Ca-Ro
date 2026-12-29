@@ -1,0 +1,35 @@
+.room-directory-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 12px 0 20px; }
+.room-directory-head .lobby-settings { margin: 0; }
+dialog.room-directory { width: min(620px, calc(100vw - 24px)); overflow-y: auto; }
+.room-filter, .room-join { display: flex; flex-wrap: wrap; gap: 8px; }
+.room-filter input { flex: 2 1 200px; }
+.room-filter select { flex: 1 1 145px; }
+.room-directory > :is(button,p) { width: 100%; margin-top: 16px; text-align: center; }
+.public-room {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding-block: 14px;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+  font-size: .92rem;
+}
+.public-room small { color: var(--dim); }
+.public-host {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  background: var(--soft);
+  border-radius: 50%;
+  overflow: hidden;
+}
+.public-host img { position: absolute; inset: 0; object-fit: cover; }
+@media (max-width: 540px) {
+  .public-room { grid-template-columns: auto minmax(0, 1fr); }
+  .room-join { grid-column: 1 / -1; }
+  .room-join button { flex: 1; }
+}

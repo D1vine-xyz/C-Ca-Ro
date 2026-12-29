@@ -1,6 +1,23 @@
 import type { Translations } from './types'
 
 export const series = {
+  'Phòng công khai': ['Public rooms', '公開ルーム', 'Salons publics', 'Öffentliche Räume', '公开房间'],
+  'Tạo phòng công khai': ['Create public room', '公開ルームを作成', 'Créer un salon public', 'Öffentlichen Raum erstellen', '创建公开房间'],
+  'Hiển thị trong sảnh công khai': ['List in public rooms', '公開リストに表示', 'Afficher dans les salons publics', 'Öffentlich auflisten', '在大厅显示'],
+  'Công khai tên, ảnh và Elo. Phòng không có mật khẩu.': ['Your name, avatar and Elo will be visible. No password required.', '名前、画像、レートが公開されます。パスワードなし。', 'Nom, avatar et Elo visibles. Sans mot de passe.', 'Name, Bild und Elo sichtbar. Kein Passwort.', '公开昵称、头像和等级分，无需密码。'],
+  'Tên phòng': ['Room name', 'ルーム名', 'Nom du salon', 'Raumname', '房间名称'],
+  'Tên phòng không hợp lệ.': ['Invalid room name.', 'ルーム名が無効です。', 'Nom du salon non valide.', 'Ungültiger Raumname.', '房间名称无效。'],
+  'Đang thi đấu': ['In play', '対局中', 'En cours', 'Läuft', '对局中'],
+  '{s} giây mỗi lượt': ['{s} s per move', '1手{s}秒', '{s} s par coup', '{s} s pro Zug', '每步 {s} 秒'],
+  'Tên phòng, mã, chủ phòng': ['Room, code or host', 'ルーム名・コード・作成者', 'Salon, code ou hôte', 'Raum, Code oder Gastgeber', '房间名、房间号或房主'],
+  'Tìm phòng': ['Find a room', 'ルームを検索', 'Chercher un salon', 'Raum suchen', '查找房间'],
+  'Trạng thái phòng': ['Room status', 'ルームの状態', 'État du salon', 'Raumstatus', '房间状态'],
+  'Tất cả phòng': ['All rooms', 'すべて', 'Tous les salons', 'Alle Räume', '所有房间'],
+  'Không tải được sảnh. Đang thử lại…': ['Lobby unavailable. Retrying…', 'ロビーに再接続中…', 'Salon indisponible. Nouvel essai…', 'Lobby nicht verfügbar. Neuer Versuch…', '大厅加载失败，正在重试…'],
+  'Đang tìm phòng…': ['Finding rooms…', '検索中…', 'Recherche en cours…', 'Suche läuft…', '正在查找房间…'],
+  'Không có phòng phù hợp.': ['No matching rooms.', '該当するルームはありません。', 'Aucun salon correspondant.', 'Keine passenden Räume.', '没有匹配的房间。'],
+  'Xem': ['Watch', '観戦', 'Regarder', 'Zusehen', '观战'],
+  'Xem thêm': ['Show more', 'もっと見る', 'Voir plus', 'Mehr anzeigen', '显示更多'],
   'Thời gian': ['Time', '時間', 'Durée', 'Dauer', '时长'],
   'Thể thức': ['Format', '対局形式', 'Format', 'Format', '赛制'],
   'Một ván': ['Single game', '一局', 'Une partie', 'Ein Spiel', '单局'],

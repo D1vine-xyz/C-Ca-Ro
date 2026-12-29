@@ -112,6 +112,30 @@ async function host(publicUrl?: string, databaseUrl?: string) {
   return { app, client, db, seed, elapse: (ms: number) => { clock += ms } }
 }
 
+it('lists only opted-in, unprotected rooms for signed-in players and tracks availability', async () => {
+  const { app, client } = await host()
+  const [a, b, watcher, hidden] = await Promise.all([client(), client(), client(), client()])
+  const url = '/api/caro/rooms'
+  const list = async () => (await app.inject({ url, headers: { authorization: 'Bearer ' + watcher.ticket } })).json<unknown>()
+  const create = { type: 'create', config, password: '', spectators: true } as const
+  expect((await app.inject({ url })).statusCode).toBe(401)
+  await hidden.send(create)
+  expect(await list()).toEqual([])
+  expect(await a.send({ ...create, password: 'private', publicName: 'Secret' })).toMatchObject({ ok: false })
+  expect(await a.send({ ...create, publicName: '   ' })).toMatchObject({ ok: false })
+  await a.send({ ...create, publicName: 'Caro Club', bestOf: 5 })
+  const { roomId, code, players } = (await a.wait(s => !!s.room)).room!
+  expect(await list()).toEqual([{
+    code, name: 'Caro Club', host: players.first.profile.username, elo: 1200, bestOf: 5, status: 'waiting',
+    spectators: 0, watch: true, config,
+  }])
+  await b.send({ type: 'join', code, password: '', role: 'player' })
+  await watcher.send({ type: 'join', code, password: '', role: 'spectator' })
+  expect(await list()).toMatchObject([{ spectators: 1, status: 'playing' }])
+  await b.send({ type: 'move', roomId, seqId: 1, intent: { type: 'resign' } })
+  expect(await list()).toEqual([])
+})
+
 // Opt-in only. Use an ephemeral loopback server, never a configured or public host.
 if (process.env.CARO_BENCH_ONLINE === '1') {
   it.each([10, 20, 50, 100])('loopback with %i simultaneous sockets', async count => {

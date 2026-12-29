@@ -14,7 +14,7 @@ import { TurnTablesEntry } from './turn-tables'
 import { ResultPanel, useResultPanel } from './result-panel'
 import { MatchRecap } from './match-recap'
 import type { GameRecord, Seat, Stone } from '@caro/shared-types'
-import { bestOfSchema, historyPageSchema, leaderboardSchema, onlineConfigSchema } from '@caro/shared-types/online'
+import { bestOfSchema, historyPageSchema, leaderboardSchema, onlineConfigSchema, publicRoomNameSchema } from '@caro/shared-types/online'
 import type { ChatInput, Guest, MoveIntent, OnlineCommand, RoomSnapshot } from '@caro/shared-types/online'
 import { positionName } from '@caro/ui-kit'
 import { PostgameReview, suggestedMove } from './postgame-review'
@@ -28,6 +28,7 @@ import { useOnline } from './online-connection'
 import { playStone, unlockAudio } from './audio'
 import { apiFetch, nativeApp, useServerOrigin } from './mobile-server'
 import { ServerSettings } from './server-settings'
+import { PublicRooms } from './public-rooms'
 import { appRoomInvitation, externalWebInvitation, localInviteHost, parseRoomInvitation, webRoomInvitation } from './room-invitation'
 import type { RoomInvitation } from './room-invitation'
 
@@ -45,6 +46,8 @@ function LobbyView({ exit, turnVersion, socialVersion, profile, queued, busy, co
   origin: string | null; inviteBase: string; invitation: RoomInvitation | null; openInvitation: (invite: RoomInvitation) => void;
 }) {
   const [friends, setFriends] = useState(!!invitation)
+  const [listed, setListed] = useState(false)
+  const [publicRooms, setPublicRooms] = useState(false)
   const [computer, setComputer] = useState(false)
   const config = useMatch(state => state.game.config)
   const difficulty = useMatch(state => state.difficulty)
@@ -88,7 +91,10 @@ function LobbyView({ exit, turnVersion, socialVersion, profile, queued, busy, co
     })
     const bestOf = bestOfSchema.safeParse(Number(data.get('bestOf')))
     if (!config.success || !bestOf.success) { tell('Cấu hình phòng chưa hợp lệ.'); return }
+    const name = publicRoomNameSchema.safeParse(data.get('roomName'))
+    if (listed && !name.success) { tell('Tên phòng không hợp lệ.'); return }
     void send({ type: 'create', config: config.data, bestOf: bestOf.data,
+      ...(listed && name.success ? { publicName: name.data } : {}),
       password: String(data.get('password') ?? ''), spectators: data.has('spectators') })
   }
 
@@ -127,13 +133,19 @@ function LobbyView({ exit, turnVersion, socialVersion, profile, queued, busy, co
         {t('Đấu máy')}
       </button>
     </section>
-    <p className="lobby-settings" role="status">{t('Caro Việt Nam · 15 × 15 · 5 phút + 3 giây')}</p>
+    <div className="room-directory-head">
+      <p className="lobby-settings" role="status">{t('Caro Việt Nam · 15 × 15 · 5 phút + 3 giây')}</p>
+      {!nativeApp && <button type="button" disabled={disabled || queued} aria-haspopup="dialog" onClick={() => setPublicRooms(true)}>{t('Phòng công khai')}</button>}
+    </div>
+    {publicRooms && <PublicRooms close={() => setPublicRooms(false)} disabled={disabled || queued}
+      create={() => { setFriends(true); setListed(true); setPublicRooms(false) }}
+      join={(code, role) => { setPublicRooms(false); void send({ type: 'join', role, code, password: '' }) }} />}
     {computer && <SetupDialog current={{ config, difficulty, mode:'ai' }} close={() => setComputer(false)}
       accept={setup => { unlockAudio(); start(setup); exit() }} />}
     <div id="friend-rooms" hidden={!friends || queued}>
     <div className="online-cards room-options" data-invited={!!invitation}>
       <section className="online-card" aria-labelledby="create-room-label">
-        <h2 id="create-room-label">{t("Tạo phòng riêng")}</h2>
+        <h2 id="create-room-label">{t(listed ? 'Tạo phòng công khai' : 'Tạo phòng riêng')}</h2>
         <form className="form-stack" onSubmit={create}>
           <div className="form-pair">
             <label>{t("Luật")}<select name="rule" defaultValue="caro-vietnamese">
@@ -149,7 +161,10 @@ function LobbyView({ exit, turnVersion, socialVersion, profile, queued, busy, co
           <label>{t("Đồng hồ")}<select name="timer" defaultValue="fischer">
             <option value="fischer">{t("5 phút + 3 giây")}</option><option value="turn">{t("30 giây mỗi lượt")}</option><option value="none">{t("Không giới hạn")}</option>
           </select></label>
-          <label>{t("Mật khẩu phòng")}<input name="password" type="password" maxLength={64} placeholder={t("Không bắt buộc")} autoComplete="off" /></label>
+          {!nativeApp && <div className="check-list"><label><input type="checkbox" name="listed" checked={listed} onChange={e => setListed(e.target.checked)} /> {t('Hiển thị trong sảnh công khai')}</label></div>}
+          {listed ? <label key="public">{t('Tên phòng')}<input name="roomName" required maxLength={40} autoComplete="off" placeholder={t('Phòng công khai')} />
+            <small>{t('Công khai tên, ảnh và Elo. Phòng không có mật khẩu.')}</small></label>
+            : <label key="private">{t("Mật khẩu phòng")}<input name="password" type="password" maxLength={64} placeholder={t("Không bắt buộc")} autoComplete="off" /></label>}
           <div className="check-list"><label><input type="checkbox" name="spectators" defaultChecked /> {t("Cho khán giả xem")}</label></div>
           <button className="primary" type="submit" disabled={disabled}>{t("Tạo phòng")}</button>
         </form>

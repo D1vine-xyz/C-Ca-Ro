@@ -15,6 +15,7 @@ import { friendRoutes } from './friends.js'
 import { turnDuelRoutes } from './turn-duel.js'
 import { historyRoutes } from './history.js'
 import { Lobby } from './lobby.js'
+import { publicRoomRoutes } from './public-rooms.js'
 import { now, rejected } from './room.js'
 import type { QueueIndex } from './queue.js'
 import type { Repository } from './repository.js'
@@ -95,6 +96,7 @@ export async function gameServer(options: Options) {
     return reply.code(result.status).send(result.body)
   })
   historyRoutes(app, options.repository.database)
+  publicRoomRoutes(app, lobby, options.repository.database)
   dailyRoutes(app, options.repository.database)
   app.get('/api/caro/health', async (_request, reply) => reply.header('Cache-Control', 'no-store').send({
     online: true, lan: !!options.lan, accounts: !!options.repository.database, lanUrl: options.lanUrl, publicUrl: options.publicUrl,

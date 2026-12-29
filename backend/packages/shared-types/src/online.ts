@@ -59,9 +59,17 @@ const chatPayload = z.discriminatedUnion('kind', [
 ])
 export const bestOfSchema = z.literal([1, 3, 5])
 export type BestOf = z.infer<typeof bestOfSchema>
+export const publicRoomNameSchema = z.string().trim().min(1).max(40).regex(/^[^\p{Cc}\p{Cf}]+$/u)
+export const publicRoomsSchema = z.array(z.strictObject({
+  code: roomCodeSchema, name: publicRoomNameSchema, host: guestSchema.shape.username, elo: z.int(),
+  config: onlineConfigSchema, bestOf: bestOfSchema, status: z.enum(['waiting', 'playing', 'paused']),
+  spectators: z.int().min(0).max(64), watch: z.boolean(),
+})).max(500)
+export type PublicRoom = z.infer<typeof publicRoomsSchema>[number]
 export const onlineCommandSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('create'), config: onlineConfigSchema, password, spectators: z.boolean(),
-    bestOf: bestOfSchema.optional() }),
+    bestOf: bestOfSchema.optional(), publicName: publicRoomNameSchema.optional() })
+    .refine(input => input.publicName === undefined || !input.password),
   z.strictObject({ type: z.literal('join'), code: roomCodeSchema, password, role: z.enum(['player', 'spectator']) }),
   z.strictObject({ type: z.literal('rematch'), roomId: z.uuid(), offer: z.uuid().nullable(),
     action: z.enum(['offer', 'cancel', 'accept']) }),

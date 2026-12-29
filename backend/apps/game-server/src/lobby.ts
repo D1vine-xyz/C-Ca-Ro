@@ -1,5 +1,5 @@
 import { randomInt } from 'node:crypto'
-import type { BestOf, Guest, OnlineAck, OnlineCommand, OnlineConfig, OnlineSync } from '@caro/shared-types/online'
+import type { BestOf, Guest, OnlineAck, OnlineCommand, OnlineConfig, OnlineSync, PublicRoom } from '@caro/shared-types/online'
 import { OnlineRoom, rejected } from './room.js'
 import type { QueueIndex } from './queue.js'
 import type { Repository } from './repository.js'
@@ -36,6 +36,7 @@ function lowerBound(entries: readonly QueueEntry[], rating: number): number {
 export class Lobby {
   readonly #clients = new Map<string, Player>()
   readonly #rooms = new Map<string, OnlineRoom>()
+  readonly #listed = new Map<string, { name: string; hostId: string; config: OnlineConfig; bestOf: BestOf }>()
   readonly #queue = new Map<string, QueueEntry>()
   readonly #settled = new Set<string>()
   readonly #saving = new Map<string, number>()
@@ -123,6 +124,29 @@ export class Lobby {
     }
   }
 
+  publicRoomHost(code: string): string | null {
+    const entry = this.#listed.get(code)
+    const room = this.#rooms.get(code)
+    if (!entry || !room || room.status === 'finished') return null
+    const host = this.#clients.get(entry.hostId)
+    return host?.room === room && host.links.size ? entry.hostId : null
+  }
+
+  publicRooms(): PublicRoom[] {
+    const rooms: PublicRoom[] = []
+    for (const [code, entry] of this.#listed) {
+      const room = this.#rooms.get(code)
+      if (!room || room.status === 'finished' || !this.publicRoomHost(code)) continue
+      const host = this.#clients.get(entry.hostId)!.profile
+      rooms.push({
+        code, name: entry.name, host: host.username, elo: host.eloRating,
+        config: entry.config, bestOf: entry.bestOf, status: room.status,
+        spectators: room.spectators.size, watch: room.allowSpectators && room.spectators.size < 64,
+      })
+    }
+    return rooms.reverse()
+  }
+
   private release(player: Player): void {
     if (!player.links.size && !player.room && !player.busy && !this.#queue.has(player.profile.id)) {
       this.#clients.delete(player.profile.id)
@@ -200,6 +224,7 @@ export class Lobby {
 
   private drop(room: OnlineRoom): void {
     this.#rooms.delete(room.code)
+    this.#listed.delete(room.code)
     this.#settled.delete(room.id)
     this.#saving.delete(room.id)
     for (const id of [...room.ids, ...room.spectators]) {
@@ -227,9 +252,13 @@ export class Lobby {
     switch (command.type) {
       case 'create': {
         if (room) return rejected('already-in-room')
+        if (command.publicName && command.password) return rejected('invalid-input')
         this.clearQueue(state)
         const created = this.newRoom(state, command.config, command.password, command.spectators, 'private', command.bestOf)
         if (!created) return rejected('capacity')
+        if (command.publicName) this.#listed.set(created.code, {
+          name: command.publicName, hostId: profile.id, config: command.config, bestOf: command.bestOf ?? 1,
+        })
         this.publish(created)
         return ok
       }
