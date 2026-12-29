@@ -1,0 +1,23 @@
+.series-score {
+  flex: 1 0 100%;
+  min-width: 0;
+  padding: .55rem .7rem;
+  margin-bottom: .5rem;
+  font-size: .82rem;
+  text-align: center;
+  color: var(--dim);
+  background: var(--soft);
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.series-names {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: .6rem;
+  margin: .3rem 0;
+  color: var(--txt);
+  font-weight: 600;
+}
+.series-names b { font-size: 1.12rem; font-variant-numeric: tabular-nums; }
+.series-winner { color: var(--txt); font-weight: 700; }

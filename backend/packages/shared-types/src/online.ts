@@ -57,8 +57,11 @@ const chatPayload = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('text'), text: z.string().trim().min(1).max(200) }),
   z.strictObject({ kind: z.literal('emote'), emote: z.enum(emotes) }),
 ])
+export const bestOfSchema = z.literal([1, 3, 5])
+export type BestOf = z.infer<typeof bestOfSchema>
 export const onlineCommandSchema = z.discriminatedUnion('type', [
-  z.strictObject({ type: z.literal('create'), config: onlineConfigSchema, password, spectators: z.boolean() }),
+  z.strictObject({ type: z.literal('create'), config: onlineConfigSchema, password, spectators: z.boolean(),
+    bestOf: bestOfSchema.optional() }),
   z.strictObject({ type: z.literal('join'), code: roomCodeSchema, password, role: z.enum(['player', 'spectator']) }),
   z.strictObject({ type: z.literal('rematch'), roomId: z.uuid(), offer: z.uuid().nullable(),
     action: z.enum(['offer', 'cancel', 'accept']) }),
@@ -85,9 +88,14 @@ export const roomSnapshotSchema = z.strictObject({
   revision: z.int().nonnegative(), status: statusSchema, role: z.enum(['first', 'second', 'spectator']),
   players: z.strictObject({ first: playerSchema, second: playerSchema.nullable() }),
   spectators: z.int().nonnegative(),
+  series: z.strictObject({
+    bestOf: z.literal([3, 5]), round: z.int().positive(),
+    first: z.int().min(0).max(3), second: z.int().min(0).max(3),
+    winner: seatSchema.nullable(), endedBy: z.enum(['score', 'forfeit', 'abandoned']).nullable(),
+  }).optional(),
   rematch: z.strictObject({ seat: seatSchema, id: z.uuid() }).optional(),
   record: gameRecordSchema, seq: z.int().nonnegative(),
-  serverAt: millis, reconnectUntil: millis.nullable(),
+  serverAt: millis, finishedAt: millis.optional(), reconnectUntil: millis.nullable(),
   remaining: z.strictObject({ first: millis.nullable(), second: millis.nullable() }),
   guess: cell.nullable().optional(), guessResult: guessResult.nullable().optional(),
   result: resultSchema.nullable(), chat: z.array(chatMessageSchema).max(40),
@@ -152,6 +160,7 @@ export type StatsQuery = z.infer<typeof statsQuerySchema>
 export const historyQuerySchema = z.strictObject({ before: z.uuid().optional() })
 export const matchIdSchema = z.strictObject({ id: z.uuid() })
 const historyItemSchema = matchIdSchema.extend({
+  seat: seatSchema.optional(),
   opponent: z.string().min(1), mode: z.enum(['private', 'ranked']), endedAt: z.iso.datetime(),
   outcome: z.enum(['win', 'loss', 'draw', 'abandoned']), delta: z.int(),
 })

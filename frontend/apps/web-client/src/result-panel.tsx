@@ -93,13 +93,17 @@ function Confetti() {
   </div>
 }
 
-export function ResultPanel({ panel, title, game, kind, reason, sound, children, rating, secondary }: {
+export function ResultPanel({ panel, title, game, kind, reason, sound, children, rating, secondary, players, startedAt, finishedAt }: {
+  finishedAt?: number | undefined
+  startedAt?: number
+  players?: readonly { username: string }[]
   panel: ReturnType<typeof useResultPanel>; title: string; game: GameState; kind: Kind
   reason: RoomResult['reason']; sound: boolean; children: ReactNode; rating?: ReactNode; secondary?: ReactNode
 }) {
   const node = useRef<HTMLDialogElement>(null)
   const heading = useId()
   const latest = game.moves.at(-1)
+  const seconds = startedAt === undefined ? null : Math.max(0, Math.floor(((finishedAt ?? game.lastEventAt) - startedAt) / 1000))
   const celebrate = panel.automatic && kind === 'won'
   useEffect(() => {
     const dialog = node.current!
@@ -114,8 +118,11 @@ export function ResultPanel({ panel, title, game, kind, reason, sound, children,
       <Emblem kind={kind} />
       <h2 id={heading}>{title}</h2>
       <p className="result-reason">{reasonText(reason, kind, game)}</p>
+      {players && <p className="result-players">{players.map(({ username }, i) =>
+        <span key={i}><b aria-hidden="true">{Array.from(username)[0]}</b>{username}</span>)}</p>}
       <dl className="result-summary">
         <div><dt>{t('Số nước')}</dt><dd>{game.moves.length}</dd></div>
+        {seconds !== null && <div><dt>{t('Thời gian')}</dt><dd>{Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}</dd></div>}
         {latest && <div><dt>{t(reason === 'five' ? 'Nước thắng' : 'Nước cuối')}</dt>
           <dd><span className={'stone-token ' + (latest.player === 1 ? 'x' : 'o')}>{latest.player === 1 ? '×' : '○'}</span>{positionName(latest)}</dd></div>}
         {rating && <div><dt>{t('Thay đổi Elo')}</dt><dd aria-live="polite">{rating}</dd></div>}

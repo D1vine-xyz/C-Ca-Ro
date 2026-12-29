@@ -2,7 +2,7 @@ import { createHash, randomBytes, randomInt, randomUUID, timingSafeEqual } from 
 import { Timeline, clockAt } from '@caro/game-core'
 import type { Point } from '@caro/game-core'
 import type { GameConfig, GameRecord, Seat } from '@caro/shared-types'
-import type { ChatInput, ChatMessage, Guest, MoveIntent, OnlineAck, OnlineConfig, RoomResult, RoomRole, RoomSnapshot } from '@caro/shared-types/online'
+import type { BestOf, ChatInput, ChatMessage, Guest, MoveIntent, OnlineAck, OnlineConfig, RoomResult, RoomRole, RoomSnapshot } from '@caro/shared-types/online'
 import type { FinishedMatch } from './repository.js'
 
 type Member = { profile: Guest; offlineAt: number | null; seq: number }
@@ -28,6 +28,7 @@ export class OnlineRoom {
   readonly config: GameConfig & OnlineConfig
   readonly #salt: Buffer
   #rematch: RoomSnapshot['rematch']
+  #series: RoomSnapshot['series']
   readonly #password: Buffer | null
   readonly #chat: (Omit<ChatMessage, 'sender'> & { seat: Seat })[] = []
   readonly #lastChat = new Map<string, number>()
@@ -50,8 +51,12 @@ export class OnlineRoom {
     password: string | { salt: Buffer; hash: Buffer | null },
     readonly allowSpectators: boolean,
     at: number,
+    bestOf: BestOf = 1,
   ) {
     this.createdAt = at
+    if (mode === 'private' && bestOf !== 1) {
+      this.#series = { bestOf, round: 1, first: 0, second: 0, winner: null, endedBy: null }
+    }
     this.first = member(first)
     this.config = { ...config, randomSeed: randomInt(0x1_0000_0000) }
     this.#timeline = new Timeline(this.config, at)
@@ -139,8 +144,13 @@ export class OnlineRoom {
       if (!this.#rematch || offer !== this.#rematch.id) return rejected('rematch-unavailable')
       if (action === 'accept') {
         if (role === this.#rematch.seat) return rejected('rematch-unavailable')
+        const series = this.#series
         const next = new OnlineRoom(this.code, 'private', this.#second.profile, this.config,
-          { salt: this.#salt, hash: this.#password }, this.allowSpectators, at)
+          { salt: this.#salt, hash: this.#password }, this.allowSpectators, at, series?.bestOf)
+        if (series && !series.endedBy) {
+          // Scores follow the players when their seats rotate, including after a draw.
+          next.#series = { ...series, round: series.round + 1, first: series.second, second: series.first }
+        }
         next.join(this.first.profile, 'player', at)
         for (const spectator of this.spectators) next.spectators.add(spectator)
         return next
@@ -157,6 +167,16 @@ export class OnlineRoom {
 
   private finish(result: RoomResult, at: number): void {
     this.#guesses.clear()
+    const series = this.#series
+    if (series) {
+      const winner = result.winner
+      if (winner) series[winner]++
+      if (result.reason === 'abandoned') series.endedBy = 'abandoned'
+      else if (winner && (result.reason === 'disconnect' || series[winner] > series.bestOf / 2)) {
+        series.winner = winner
+        series.endedBy = result.reason === 'disconnect' ? 'forfeit' : 'score'
+      }
+    }
     this.#result = result
     this.#endedAt = at
     this.#revision += 1
@@ -197,17 +217,28 @@ export class OnlineRoom {
     this.#guesses.clear()
   }
 
+  private forfeitSeries(winner: Seat | null): void {
+    if (!this.#series || this.#series.endedBy) return
+    this.#series.winner = winner
+    this.#series.endedBy = winner ? 'forfeit' : 'abandoned'
+    this.#rematch = undefined
+    this.#revision += 1
+  }
+
   advance(at: number): void {
     const second = this.#second
-    if (this.#result || !second) return
-    if (this.#pausedAt !== null) {
+    if (!second) return
+    if (this.#result && (!this.#series || this.#series.endedBy)) return
+    if (this.#result || this.#pausedAt !== null) {
       const missed = seats.filter((seat) => {
         const gap = this.participant(seat)!.offlineAt
         return gap !== null && gap + grace <= at
       })
       if (missed.length > 0) {
         const bothAbsent = this.first.offlineAt !== null && second.offlineAt !== null
-        this.finish({ winner: bothAbsent ? null : opposite(missed[0]!), reason: bothAbsent ? 'abandoned' : 'disconnect' }, at)
+        const winner = bothAbsent ? null : opposite(missed[0]!)
+        if (this.#result) this.forfeitSeries(winner)
+        else this.finish({ winner, reason: bothAbsent ? 'abandoned' : 'disconnect' }, at)
       }
       return
     }
@@ -262,6 +293,7 @@ export class OnlineRoom {
       if (!this.#result) this.finish({ winner: opposite(role), reason: 'resign' }, at)
     } else if (role && this.status === 'finished') {
       this.transport(id, false, at)
+      this.forfeitSeries(opposite(role))
     }
   }
 
@@ -307,8 +339,10 @@ export class OnlineRoom {
         second: second ? { profile: second.profile, connected: second.offlineAt === null } : null,
       },
       spectators: this.spectators.size, record,
+      ...(this.#series ? { series: { ...this.#series } } : {}),
       ...(this.#rematch ? { rematch: this.#rematch } : {}),
       seq: role === 'spectator' ? 0 : this.participant(role)?.seq ?? 0,
+      ...(this.#result ? { finishedAt: logicalAt } : {}),
       serverAt: at, reconnectUntil: this.status === 'paused' && upcoming.length ? Math.min(...upcoming) : null,
       remaining: { first: clockAt(game, 'first', logicalAt), second: clockAt(game, 'second', logicalAt) },
       guess: role === 'spectator' && viewerId ? this.#guesses.get(viewerId) ?? null : null,

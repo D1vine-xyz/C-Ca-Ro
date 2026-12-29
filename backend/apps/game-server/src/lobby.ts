@@ -1,5 +1,5 @@
 import { randomInt } from 'node:crypto'
-import type { Guest, OnlineAck, OnlineCommand, OnlineConfig, OnlineSync } from '@caro/shared-types/online'
+import type { BestOf, Guest, OnlineAck, OnlineCommand, OnlineConfig, OnlineSync } from '@caro/shared-types/online'
 import { OnlineRoom, rejected } from './room.js'
 import type { QueueIndex } from './queue.js'
 import type { Repository } from './repository.js'
@@ -182,12 +182,12 @@ export class Lobby {
     })
   }
 
-  private newRoom(state: Player, config: OnlineConfig, password: string, watchers: boolean, mode: 'private' | 'ranked'): OnlineRoom | null {
+  private newRoom(state: Player, config: OnlineConfig, password: string, watchers: boolean, mode: 'private' | 'ranked', bestOf: BestOf = 1): OnlineRoom | null {
     if (this.#rooms.size >= 500) return null
     let code: string
     do { code = Array.from({ length: 6 }, () => alphabet[randomInt(alphabet.length)]!).join('') }
     while (this.#rooms.has(code))
-    const room = new OnlineRoom(code, mode, state.profile, config, password, watchers, this.clock())
+    const room = new OnlineRoom(code, mode, state.profile, config, password, watchers, this.clock(), bestOf)
     this.#rooms.set(code, room)
     state.room = room
     return room
@@ -228,7 +228,7 @@ export class Lobby {
       case 'create': {
         if (room) return rejected('already-in-room')
         this.clearQueue(state)
-        const created = this.newRoom(state, command.config, command.password, command.spectators, 'private')
+        const created = this.newRoom(state, command.config, command.password, command.spectators, 'private', command.bestOf)
         if (!created) return rejected('capacity')
         this.publish(created)
         return ok

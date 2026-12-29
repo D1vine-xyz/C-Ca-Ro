@@ -18,6 +18,13 @@ dialog.result-panel {
 .result-icon { display: block; width: 160px; height: 100px; margin: 0 auto 9px; }
 .result-body h2 { font-size: clamp(1.8rem, 7vw, 2.2rem); font-weight: 800; letter-spacing: -.04em; line-height: 1.22; }
 .result-reason { font-size: .98rem; color: var(--dim); margin-top: 4px; }
+.result-players { display: flex; justify-content: space-around; gap: 10px; margin: 14px 0 0; }
+.result-players span { display: flex; gap: 6px; align-items: center; overflow-wrap: anywhere; min-width: 0; }
+.result-players b { display: grid; place-items: center; flex: 0 0 30px; height: 30px; border-radius: 50%; background: #111; color: white; }
+@media(max-width: 450px) {
+  .result-panel .result-summary:has(> :nth-child(4)) { grid-template-columns: 1fr 1fr; grid-auto-flow: row; row-gap: 12px; }
+  .result-panel .result-summary > div:nth-child(3) { border: 0; }
+}
 .result-summary {
   display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; align-items: stretch;
   margin: 22px 0; padding: 14px 0; background: var(--soft); border-radius: 14px;

@@ -14,13 +14,14 @@ import { TurnTablesEntry } from './turn-tables'
 import { ResultPanel, useResultPanel } from './result-panel'
 import { MatchRecap } from './match-recap'
 import type { GameRecord, Seat, Stone } from '@caro/shared-types'
-import { historyPageSchema, leaderboardSchema, onlineConfigSchema } from '@caro/shared-types/online'
+import { bestOfSchema, historyPageSchema, leaderboardSchema, onlineConfigSchema } from '@caro/shared-types/online'
 import type { ChatInput, Guest, MoveIntent, OnlineCommand, RoomSnapshot } from '@caro/shared-types/online'
 import { positionName } from '@caro/ui-kit'
 import { PostgameReview, suggestedMove } from './postgame-review'
 import type { ReviewStart } from './postgame-review'
 import { BoardCanvas } from './board-canvas'
 import './lobby.css'
+import './series.css'
 import { start, useMatch } from './model'
 import { Dialog, SetupDialog, SettingsDialog, ruleLabels } from './dialogs'
 import { useOnline } from './online-connection'
@@ -85,8 +86,10 @@ function LobbyView({ exit, turnVersion, socialVersion, profile, queued, busy, co
         ? { kind: 'per-turn', durationMs: 30_000, onTimeout: 'lose' }
         : { kind: 'fischer', initialMs: 300_000, incrementMs: 3000 },
     })
-    if (!config.success) { tell('Cấu hình phòng chưa hợp lệ.'); return }
-    void send({ type: 'create', config: config.data, password: String(data.get('password') ?? ''), spectators: data.has('spectators') })
+    const bestOf = bestOfSchema.safeParse(Number(data.get('bestOf')))
+    if (!config.success || !bestOf.success) { tell('Cấu hình phòng chưa hợp lệ.'); return }
+    void send({ type: 'create', config: config.data, bestOf: bestOf.data,
+      password: String(data.get('password') ?? ''), spectators: data.has('spectators') })
   }
 
   function join(event: FormEvent<HTMLFormElement>): void {
@@ -138,6 +141,11 @@ function LobbyView({ exit, turnVersion, socialVersion, profile, queued, busy, co
             </select></label>
             <label>{t("Bàn cờ")}<select name="size" defaultValue="15">{[15, 19, 20].map((value) => <option key={value} value={value}>{value} × {value}</option>)}</select></label>
           </div>
+          <label>{t('Thể thức')}<select name="bestOf" defaultValue="1">
+            <option value="1">BO1 · {t('Một ván')}</option>
+            <option value="3">BO3 · {t('Thắng trước {n} ván', { n: 2 })}</option>
+            <option value="5">BO5 · {t('Thắng trước {n} ván', { n: 3 })}</option>
+          </select></label>
           <label>{t("Đồng hồ")}<select name="timer" defaultValue="fischer">
             <option value="fischer">{t("5 phút + 3 giây")}</option><option value="turn">{t("30 giây mỗi lượt")}</option><option value="none">{t("Không giới hạn")}</option>
           </select></label>
@@ -366,6 +374,32 @@ function RankedChange({ id, connected }: { id: string; connected: boolean }) {
   return (delta > 0 ? '+' : '') + delta
 }
 
+function SeriesScore({ room }: { room: RoomSnapshot }) {
+  const { series, players } = room
+  if (!series) return null
+  // Keep names in their original order when the starting player alternates.
+  const left = series.round % 2 ? 'first' : 'second'
+  const right = left === 'first' ? 'second' : 'first'
+  const winner = series.winner && players[series.winner]?.profile.username
+  const detail = winner ? t('{name} thắng loạt đấu', { name: winner })
+    : series.endedBy === 'abandoned' ? t('Loạt đấu đã hủy')
+    : room.rematch ? t('{name} đã sẵn sàng', { name: players[room.rematch.seat]?.profile.username ?? '' })
+    : room.result && !players[room.role === 'first' ? 'second' : 'first']?.connected ? t('Chờ kết nối lại')
+    : t('Thắng trước {n} ván', { n: Math.ceil(series.bestOf / 2) })
+  return <div className="series-score" role="status">
+    <div>BO{series.bestOf} · {t('Ván {n}', { n: series.round })}</div>
+    <div className="series-names">
+      <span>{players[left]?.profile.username}</span>
+      <b>{series[left]} – {series[right]}</b>
+      <span>{players[right]?.profile.username ?? '…'}</span>
+    </div>
+    <div className={winner ? 'series-winner' : undefined}>{detail}
+      {series.endedBy === 'forfeit' && ' · ' + t('Bỏ cuộc')}
+    </div>
+    {room.result && !series.endedBy && <div>{t('Đổi bên mỗi ván. Hòa không tính điểm.')}</div>}
+  </div>
+}
+
 function MatchView({ room, game, received, connected, busy, send, tell, lan, inviteBase }: {
   lan: boolean; inviteBase: string;
   room: RoomSnapshot; game: GameState; received: number; connected: boolean; busy: boolean; send: Send; tell: (message: string) => void;
@@ -410,11 +444,13 @@ function MatchView({ room, game, received, connected, busy, send, tell, lan, inv
     void send({ type: 'rematch', roomId: room.roomId, action, offer: room.rematch?.id ?? null })
   }
   const canResign = room.role !== 'spectator' && (room.status === 'playing' || room.status === 'paused')
+  const betweenRounds = room.series && !room.series.endedBy && !!room.result
   function leave(): void {
     if (canResign) {
       if (window.confirm(t('Bạn muốn đầu hàng ván này?'))) move({ type: 'resign' })
       return
     }
+    if (betweenRounds && room.role !== 'spectator' && !window.confirm(t('Rời phòng sẽ xử thua cả loạt đấu. Vẫn rời?'))) return
     void send({ type: 'leave', roomId: room.roomId })
   }
 
@@ -424,11 +460,11 @@ function MatchView({ room, game, received, connected, busy, send, tell, lan, inv
     } else panel.close()
   }
   const rematchButtons = room.result && room.mode === 'private' && connected && opponent?.connected &&
-    (!room.rematch ? <button type="button" className="primary" disabled={busy} onClick={() => rematch('offer')}>{t('Mời tái đấu')}</button>
-      : room.rematch.seat === room.role ? <button type="button" disabled={busy} onClick={() => rematch('cancel')}>{t('Hủy lời mời')}</button>
+    (!room.rematch ? <button type="button" className="primary" disabled={busy} onClick={() => rematch('offer')}>{t(betweenRounds ? 'Sẵn sàng' : room.series ? 'Mời đấu loạt mới' : 'Mời tái đấu')}</button>
+      : room.rematch.seat === room.role ? <button type="button" disabled={busy} onClick={() => rematch('cancel')}>{t(betweenRounds ? 'Hủy sẵn sàng' : 'Hủy lời mời')}</button>
       : <>
-        <button type="button" className="primary" disabled={busy} onClick={() => rematch('accept')}>{t('Đồng ý tái đấu')}</button>
-        <button type="button" disabled={busy} onClick={() => rematch('cancel')}>{t('Từ chối tái đấu')}</button>
+        <button type="button" className="primary" disabled={busy} onClick={() => rematch('accept')}>{t(betweenRounds ? 'Bắt đầu ván tiếp' : room.series ? 'Đấu loạt mới' : 'Đồng ý tái đấu')}</button>
+        {!betweenRounds && <button type="button" disabled={busy} onClick={() => rematch('cancel')}>{t('Từ chối tái đấu')}</button>}
       </>)
   const canRematch = room.mode === 'private' && !!opponent?.connected
   return <div className="game-layout online-match">
@@ -455,6 +491,7 @@ function MatchView({ room, game, received, connected, busy, send, tell, lan, inv
     <aside className="match-panel">
       <div className="panel-main online-match-status">
         <div role="status"><h2>{statusText(room, game)}</h2></div>
+        <SeriesScore room={room} />
         {room.reconnectUntil !== null && <p className="resume-info">{t('Còn {n} giây', { n: Math.ceil(Math.max(0, room.reconnectUntil - room.serverAt - elapsed) / 1000) })}</p>}
         {outcome && (outcome.reason === 'disconnect' || outcome.reason === 'resign' || outcome.reason === 'timeout') &&
           <p className="resume-info">{outcome.reason === 'disconnect' ? t("Hết thời gian kết nối lại") : outcome.reason === 'resign' ? t("Một bên rời trận") : t("Hết giờ")}</p>}
@@ -497,11 +534,14 @@ function MatchView({ room, game, received, connected, busy, send, tell, lan, inv
         obscured={panel.visible || !!review || !!share || recap} />}
       {outcome && panel.visible && !recap && !review && !share &&
         <ResultPanel panel={panel} title={statusText(room, game)} game={game} sound={sound}
+          startedAt={room.record.startedAt} finishedAt={room.finishedAt}
+          {...(room.players.second ? { players: [room.players.first.profile, room.players.second.profile] as const } : {})}
           kind={outcome.reason === 'abandoned' ? 'void' : !outcome.winner ? 'draw' : outcome.winner === room.role ? 'won' : 'lost'}
           reason={outcome.reason}
           rating={room.mode === 'ranked' && outcome.reason !== 'abandoned' && <RankedChange id={room.roomId} connected={connected} />}
           secondary={(canRematch || room.mode === 'ranked') &&
             <button type="button" disabled={!connected || busy} onClick={leave}>{t('Về sảnh')}</button>}>
+          <SeriesScore room={room} />
           {!connected ? <span role="status">{t('Đang kết nối lại…')}</span> : room.mode === 'ranked'
             ? <button className="primary" disabled={busy} onClick={() => void findNext()}>{t('Tìm trận mới')}</button>
             : canRematch ? rematchButtons
