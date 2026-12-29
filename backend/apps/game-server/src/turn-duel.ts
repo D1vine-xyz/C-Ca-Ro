@@ -13,6 +13,7 @@ import type { PreparedTurn } from './turn-duel-worker.js'
 type Player = { id: string; name: string; move: Point | null }
 type Duel = {
   id: string
+  matchId: string
   friendshipId: string
   sender: Player
   recipient: Player
@@ -75,17 +76,32 @@ export function turnDuelRoutes(app: FastifyInstance, db: Database | undefined, l
       }
     }
   }
-  function reveal(duel: Duel) {
+  async function reveal(duel: Duel) {
     lobby.releaseTurnDuel(duel.sender.id, duel.recipient.id)
     duel.phase = 'revealed'
     duel.deadline = clock() + 120_000
     publish(duel)
+    // Recording before reveal would expose the first player's verdict via achievements.
+    if (!db) return
+    for (const player of [duel.sender, duel.recipient]) {
+      const verdict = player.move && duel.puzzle.answers.get(key(player.move))
+      if (verdict !== 'blocked' && verdict !== 'win') continue
+      try {
+        await db.query(`DECLARE @me uniqueidentifier=?, @match uniqueidentifier=?
+          INSERT dbo.solved_turn_duels(userId,matchId)
+          SELECT @me,@match WHERE NOT EXISTS (
+            SELECT 1 FROM dbo.solved_turn_duels WITH (UPDLOCK,HOLDLOCK) WHERE userId=@me AND matchId=@match
+          )`, player.id, duel.matchId)
+      } catch (err) {
+        app.log.error({ err }, 'Could not save turn duel progress')
+      }
+    }
   }
   function prune() {
     const now = clock()
     for (const duel of new Set(byPlayer.values())) {
       if (now < duel.deadline) continue
-      if (duel.phase === 'playing') reveal(duel)
+      if (duel.phase === 'playing') void reveal(duel)
       else remove(duel)
     }
   }
@@ -135,7 +151,7 @@ export function turnDuelRoutes(app: FastifyInstance, db: Database | undefined, l
       if (!puzzle || puzzle.prefix.commands.length !== command.prefixLength) return conflict('invalid-position')
       if (!available(me) || !available(row.peer)) return conflict('unavailable')
       const duel: Duel = {
-        id: randomUUID(), friendshipId: command.friendshipId, puzzle,
+        id: randomUUID(), matchId: command.matchId, friendshipId: command.friendshipId, puzzle,
         sender: { id: me, name: session.user.username, move: null },
         recipient: { id: row.peer, name: row.username, move: null },
         phase: 'pending', deadline: clock() + 60_000,
@@ -174,7 +190,7 @@ export function turnDuelRoutes(app: FastifyInstance, db: Database | undefined, l
       if (duel.phase !== 'playing') return conflict('expired')
       if (!duel.puzzle.answers.has(key(command.move))) return conflict('invalid-move')
       actor.move = command.move
-      if (duel.sender.move && duel.recipient.move) reveal(duel)
+      if (duel.sender.move && duel.recipient.move) await reveal(duel)
       else notify(me)
     }
     return { ok: true }

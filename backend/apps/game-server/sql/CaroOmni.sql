@@ -158,6 +158,37 @@ END;
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID('dbo.daily_puzzles') AND name = 'IX_daily_puzzles_ranking')
     CREATE INDEX IX_daily_puzzles_ranking ON dbo.daily_puzzles(puzzleDay, [level], attempts, elapsedMs, solvedAt);
 
+IF OBJECT_ID(N'dbo.player_achievements', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.player_achievements (
+        userId uniqueidentifier NOT NULL REFERENCES dbo.users(id) ON DELETE CASCADE,
+        achievement varchar(16) NOT NULL,
+        unlockedAt datetime2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
+        isTitle bit NOT NULL DEFAULT 0,
+        isFrame bit NOT NULL DEFAULT 0,
+        PRIMARY KEY (userId, achievement)
+    );
+END;
+
+IF OBJECT_ID(N'dbo.solved_turn_duels', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.solved_turn_duels (
+        userId uniqueidentifier NOT NULL REFERENCES dbo.users(id) ON DELETE CASCADE,
+        matchId uniqueidentifier NOT NULL REFERENCES dbo.matches(id) ON DELETE CASCADE,
+        solvedAt datetime2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
+        PRIMARY KEY (userId, matchId)
+    );
+END;
+
+IF OBJECT_ID(N'dbo.match_reviews', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.match_reviews (
+        userId uniqueidentifier NOT NULL REFERENCES dbo.users(id) ON DELETE CASCADE,
+        matchId uniqueidentifier NOT NULL REFERENCES dbo.matches(id) ON DELETE CASCADE,
+        createdAt datetime2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
+        PRIMARY KEY (userId, matchId)
+    );
+END;
 COMMIT TRANSACTION;
 GO
 SELECT DB_NAME() AS [Database], name AS [Table]

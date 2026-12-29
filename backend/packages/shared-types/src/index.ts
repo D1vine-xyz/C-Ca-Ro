@@ -89,3 +89,4 @@ export function eloDelta(rating: number, opponent: number, score: 0 | 0.5 | 1, k
 }
 
 export { dailyInputSchema, dailyResultSchema } from './daily.js'
+export { achievementSchema, equipSchema } from './achievements.js'

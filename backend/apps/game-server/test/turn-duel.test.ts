@@ -83,6 +83,8 @@ it.skipIf(!url)('authorizes a saved puzzle, hides picks through reconnect and re
     const missed = { ...pick, move: { row: 4, col: 10 } }
     expect((await a.send({ ...pick, move: { row: 3, col: 4 } })).statusCode).toBe(409)
     expect((await a.send(pick)).statusCode).toBe(200)
+    const solves = () => db.query<{ total: number }>('SELECT COUNT(*) AS total FROM dbo.solved_turn_duels WHERE matchId=?', matchId)
+    expect(await solves()).toEqual([{ total: 0 }])
     a.socket.disconnect()
     expect(await b.state()).toMatchObject({ locked: false, other: null, otherVerdict: null })
     expect(await a.connect()).toBe(a.id)
@@ -90,6 +92,7 @@ it.skipIf(!url)('authorizes a saved puzzle, hides picks through reconnect and re
     expect((await a.send(pick)).statusCode).toBe(200)
     expect((await a.send(missed)).statusCode).toBe(409)
     expect((await b.send(missed)).statusCode).toBe(200)
+    expect(await solves()).toEqual([{ total: 1 }])
     expect(await a.state()).toMatchObject({ phase: 'revealed', mineVerdict: 'blocked', other: missed.move, otherVerdict: 'threat' })
     expect((await a.send({ type: 'dismiss', id })).statusCode).toBe(200)
     expect(await a.state()).toBeNull()
