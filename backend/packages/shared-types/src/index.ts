@@ -87,3 +87,5 @@ export function eloDelta(rating: number, opponent: number, score: 0 | 0.5 | 1, k
   const change = k * (score - expected)
   return Math.sign(change) * Math.round(Math.abs(change)) || 0
 }
+
+export { dailyInputSchema, dailyResultSchema } from './daily.js'
