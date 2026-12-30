@@ -1,6 +1,9 @@
 import type { Translations } from './types'
 
 export const online = {
+  "Đang tìm trận": ["Finding a match","対戦相手を検索中","En recherche de partie","Sucht ein Spiel","正在匹配"],
+  "Đang chờ trong phòng": ["Waiting in a room","ルームで待機中","En attente dans un salon","Wartet im Raum","在房间等待"],
+  "Đang xem đấu": ["Spectating","観戦中","En observation","Schaut zu","观战中"],
   "Đầu hàng": ["Resign","投了","Abandonner","Aufgeben","认输"],
   "Bạn muốn đầu hàng ván này?": ["Resign this game?","この対局を投了しますか？","Abandonner cette partie ?","Diese Partie aufgeben?","确定认输吗？"],
   "Bạn đã chuyển phòng.": ["You switched rooms.","ルームが変わりました。","Vous avez changé de salon.","Du hast den Raum gewechselt.","你已切换房间。"],

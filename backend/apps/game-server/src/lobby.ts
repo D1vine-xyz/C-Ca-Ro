@@ -53,6 +53,17 @@ export class Lobby {
     return player.room || this.#queue.has(id) || player.busy || this.#turnPlayers.has(id) ? 'busy' : 'available'
   }
 
+  friendPresence(id: string) {
+    const state = this.presence(id)
+    if (state !== 'busy') return state
+    if (this.#queue.has(id)) return 'queued' as const
+    const room = this.#clients.get(id)?.room
+    if (room?.role(id) === 'spectator') return 'watching' as const
+    if (room?.status === 'waiting') return 'waiting' as const
+    if (room?.status === 'playing' || room?.status === 'paused' || this.#turnPlayers.has(id)) return 'playing' as const
+    return state
+  }
+
   reserveTurnDuel(first: string, second: string): boolean {
     if (first === second || this.presence(first) !== 'available' || this.presence(second) !== 'available') return false
     this.#turnPlayers.add(first)

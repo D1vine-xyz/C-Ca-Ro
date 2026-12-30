@@ -103,7 +103,7 @@ export function friendRoutes(app: FastifyInstance, db: Database | undefined, lob
     const entries = rows.map(({ peer, ...item }) => {
       const offer = offers.get(item.id)
       return {
-        ...item, presence: item.state === 'friend' ? lobby.presence(peer) : null,
+        ...item, presence: item.state === 'friend' ? lobby.friendPresence(peer) : null,
         invite: offer && offer.until > clock() ? { id: offer.id, side: offer.from === session.user.id ? 'sent' : 'received' } : undefined,
       }
     })

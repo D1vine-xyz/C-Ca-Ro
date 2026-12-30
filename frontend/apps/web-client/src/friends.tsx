@@ -10,6 +10,10 @@ function description(friend: Friend) {
   if (friend.invite) return t(friend.invite.side === 'sent' ? 'Đang chờ đấu' : 'Mời bạn đấu')
   if (friend.state === 'sent') return t('Đang chờ kết bạn')
   if (friend.state === 'received') return t('Muốn kết bạn')
+  if (friend.presence === 'queued') return t('Đang tìm trận')
+  if (friend.presence === 'waiting') return t('Đang chờ trong phòng')
+  if (friend.presence === 'watching') return t('Đang xem đấu')
+  if (friend.presence === 'playing') return t('Đang thi đấu')
   return t(friend.presence === 'available' ? 'Trong sảnh' : friend.presence === 'busy' ? 'Đang bận' : 'Ngoài sảnh')
 }
 

@@ -150,7 +150,7 @@ export const duelCommandSchema = z.discriminatedUnion('action', [
 export type DuelCommand = z.infer<typeof duelCommandSchema>
 export const friendSchema = z.strictObject({
   id: z.uuid(), username: z.string(), eloRating: z.int(), state: z.enum(['friend','sent','received']),
-  presence: z.enum(['available', 'offline', 'busy']).nullable(),
+  presence: z.enum(['available', 'offline', 'busy', 'queued', 'watching', 'waiting', 'playing']).nullable(),
   invite: z.strictObject({ id: z.uuid(), side: z.enum(['sent', 'received']) }).optional(),
 })
 export const socialSchema = z.strictObject({ entries: z.array(friendSchema) })
