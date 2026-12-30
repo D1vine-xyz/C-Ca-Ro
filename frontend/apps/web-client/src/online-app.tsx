@@ -15,7 +15,7 @@ import { TurnTablesEntry } from './turn-tables'
 import { ResultPanel, useResultPanel } from './result-panel'
 import { MatchRecap } from './match-recap'
 import type { GameRecord, Seat, Stone } from '@caro/shared-types'
-import { bestOfSchema, historyPageSchema, leaderboardSchema, onlineConfigSchema, publicRoomNameSchema } from '@caro/shared-types/online'
+import { bestOfSchema, matchSummarySchema, type MatchSummary, leaderboardSchema, onlineConfigSchema, publicRoomNameSchema } from '@caro/shared-types/online'
 import type { ChatInput, Guest, MoveIntent, OnlineCommand, RoomSnapshot } from '@caro/shared-types/online'
 import { positionName } from '@caro/ui-kit'
 import { PostgameReview, suggestedMove } from './postgame-review'
@@ -360,11 +360,12 @@ function Chat({ room, opponent, disabled, send, open, toggle, unread, markRead, 
   </section>
 }
 
-function RankedChange({ id, connected }: { id: string; connected: boolean }) {
-  const [delta, setDelta] = useState<number | null>(null)
+function useMatchSummary(id: string, connected: boolean) {
+  const [saved, setSaved] = useState<{ id: string; data: MatchSummary } | null>(null)
+  const data = saved?.id === id ? saved.data : null
   const [failed, setFailed] = useState(false)
   useEffect(() => {
-    if (!connected || delta !== null) return
+    if (!connected || data !== null) return
     const controller = new AbortController()
     const { signal } = controller
     let timer: ReturnType<typeof setTimeout>
@@ -372,11 +373,11 @@ function RankedChange({ id, connected }: { id: string; connected: boolean }) {
     // the latest match, which can belong to a previous game.
     async function read(attempt: number) {
       try {
-        const response = await apiFetch('/api/caro/matches', { signal }, { authenticated: true })
+        const response = await apiFetch(`/api/caro/matches/${id}/summary`, { signal }, { authenticated: true })
         if (response.ok) {
-          const { items } = historyPageSchema.parse(await response.json() as unknown)
-          const item = items.find(row => row.id === id && row.mode === 'ranked')
-          if (item && !signal.aborted) { setDelta(item.delta); return }
+          const result = matchSummarySchema.parse(await response.json() as unknown)
+          if (!signal.aborted) setSaved({ id, data: result })
+          return
         }
       } catch { /* Wait for the next read if the connection briefly drops. */ }
       if (signal.aborted) return
@@ -386,9 +387,12 @@ function RankedChange({ id, connected }: { id: string; connected: boolean }) {
     setFailed(false)
     void read(0)
     return () => { controller.abort(); clearTimeout(timer) }
-  }, [id, connected, delta])
-  if (delta === null) return failed || !connected ? '—' : '…'
-  return (delta > 0 ? '+' : '') + delta
+  }, [id, connected, data])
+  return {
+    avatars: [data?.firstAvatar, data?.secondAvatar],
+    rating: data ? <span className="result-rating">{data.after - data.delta} → {data.after}
+      <strong> ({data.delta > 0 ? '+' : ''}{data.delta})</strong></span> : failed || !connected ? '—' : '…',
+  }
 }
 
 function SeriesScore({ room }: { room: RoomSnapshot }) {
@@ -447,6 +451,7 @@ function MatchView({ room, game, received, connected, busy, send, tell, lan, inv
   }
   const outcome = room.result
   const panel = useResultPanel(room.role !== 'spectator', !!outcome)
+  const summary = useMatchSummary(room.roomId, connected && panel.visible && outcome?.reason !== 'abandoned')
   const newest = game.moves.at(-1)
   useEffect(() => { setAim(null) }, [game, connected])
 
@@ -555,7 +560,8 @@ function MatchView({ room, game, received, connected, busy, send, tell, lan, inv
           {...(room.players.second ? { players: [room.players.first.profile, room.players.second.profile] as const } : {})}
           kind={outcome.reason === 'abandoned' ? 'void' : !outcome.winner ? 'draw' : outcome.winner === room.role ? 'won' : 'lost'}
           reason={outcome.reason}
-          rating={room.mode === 'ranked' && outcome.reason !== 'abandoned' && <RankedChange id={room.roomId} connected={connected} />}
+          avatars={summary.avatars}
+          rating={room.mode === 'ranked' && outcome.reason !== 'abandoned' && summary.rating}
           secondary={(canRematch || room.mode === 'ranked') &&
             <button type="button" disabled={!connected || busy} onClick={leave}>{t('Về sảnh')}</button>}>
           <SeriesScore room={room} />

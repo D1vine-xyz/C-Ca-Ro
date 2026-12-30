@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify'
+import { matchSummarySchema, type MatchSummary } from '@caro/shared-types/online'
 import { gameRecordSchema } from '@caro/shared-types'
 import { historyQuerySchema, historyPageSchema, matchIdSchema, playerStatsSchema, statsQuerySchema } from '@caro/shared-types/online'
 import type { HistoryItem, PlayerStats, StatsQuery } from '@caro/shared-types/online'
@@ -80,7 +81,30 @@ export async function playerStats(db: Database, id: string, { mode, period }: St
     rivals: JSON.parse(summary.rivals ?? '[]') as unknown })
 }
 
+export async function matchSummary(db: Database, userId: string, id: string) {
+  const [row] = await db.query<MatchSummary>(`
+    DECLARE @me uniqueidentifier = ?
+    SELECT a.avatar AS firstAvatar, b.avatar AS secondAvatar,
+      CASE WHEN m.firstPlayerId=@me THEN m.firstEloDelta ELSE m.secondEloDelta END AS delta,
+      CASE WHEN m.firstPlayerId=@me THEN a.eloRating ELSE b.eloRating END -
+        COALESCE((SELECT SUM(CASE WHEN n.firstPlayerId=@me THEN n.firstEloDelta ELSE n.secondEloDelta END)
+          FROM dbo.matches n WHERE (n.firstPlayerId=@me OR n.secondPlayerId=@me)
+            AND (n.endedAt>m.endedAt OR (n.endedAt=m.endedAt AND n.id>m.id))),0) AS [after]
+    FROM dbo.matches m JOIN dbo.users a ON a.id=m.firstPlayerId JOIN dbo.users b ON b.id=m.secondPlayerId
+    WHERE m.id=? AND (m.firstPlayerId=@me OR m.secondPlayerId=@me)`, userId, id)
+  return row ? matchSummarySchema.parse(row) : null
+}
+
 export function historyRoutes(app: FastifyInstance, db: Database | undefined) {
+  app.get('/api/caro/matches/:id/summary', async (request, reply) => {
+    reply.header('Cache-Control', 'private, no-store')
+    const session = await accountSession(db, sessionHash(request.headers))
+    if (!session || !db) return reply.code(401).send({ error: 'session-required' })
+    const params = matchIdSchema.safeParse(request.params)
+    if (!params.success) return reply.code(400).send({ error: 'invalid-input' })
+    const summary = await matchSummary(db, session.user.id, params.data.id)
+    return summary ?? reply.code(404).send({ error: 'match-missing' })
+  })
   app.get('/api/caro/stats', async (request, reply) => {
     reply.header('Cache-Control', 'private, no-store')
     const session = await accountSession(db, sessionHash(request.headers))

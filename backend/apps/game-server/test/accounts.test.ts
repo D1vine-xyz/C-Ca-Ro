@@ -5,7 +5,7 @@ import { io } from 'socket.io-client'
 import { Timeline } from '@caro/game-core'
 import { tokenDigest } from '../src/accounts.js'
 import { gameServer } from '../src/app.js'
-import { matchPage, matchRecord, playerStats } from '../src/history.js'
+import { matchPage, matchRecord, matchSummary, playerStats } from '../src/history.js'
 import { openQueue } from '../src/queue.js'
 import { openRepository } from '../src/repository.js'
 
@@ -242,6 +242,10 @@ describe.skipIf(!url)('accounts in Microsoft SQL Server', () => {
       const outsider = randomUUID()
       expect((await app.inject('/api/caro/matches')).statusCode).toBe(401)
       expect((await app.inject('/api/caro/matches/' + match.id)).statusCode).toBe(401)
+      expect((await app.inject('/api/caro/matches/' + match.id + '/summary')).statusCode).toBe(401)
+      expect(await matchSummary(db, outsider, match.id)).toBeNull()
+      expect(await matchSummary(db, first.id, match.id)).toEqual({ firstAvatar: null, secondAvatar: null, delta: 16, after: 1216 })
+      expect(await matchSummary(db, second.id, draw.id)).toMatchObject({ delta: 1, after: 1185 })
       expect((await app.inject('/api/caro/stats')).statusCode).toBe(401)
       const stats = await playerStats(db, first.id, { mode: 'ranked', period: '30' })
       // The 1216 player gives back one point on the draw against 1184.

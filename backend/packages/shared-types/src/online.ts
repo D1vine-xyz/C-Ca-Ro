@@ -37,6 +37,13 @@ export const avatarMaxLength = 96 * 1024
 export const accountAvatarSchema = z.strictObject({
   avatar: z.string().max(avatarMaxLength).regex(/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/).nullable(),
 })
+export const matchSummarySchema = z.strictObject({
+  firstAvatar: accountAvatarSchema.shape.avatar,
+  secondAvatar: accountAvatarSchema.shape.avatar,
+  after: z.number().int(),
+  delta: z.number().int(),
+})
+export type MatchSummary = z.infer<typeof matchSummarySchema>
 
 const gameIntent = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('place'), row: z.int(), col: z.int() }),
