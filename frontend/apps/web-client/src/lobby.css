@@ -2,6 +2,24 @@
 .practice-intro canvas { width: clamp(72px, 10vw, 112px); border-radius: 10px; }
 .practice-intro h2 { font-weight: 750; }
 .lobby-scores .actions button { flex-basis: auto; }
+.lobby-tools {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  margin: 16px 0;
+}
+.app .lobby-tools > button {
+  min-width: 0;
+  padding: 10px 8px;
+  justify-content: center;
+  font-size: .91rem;
+  overflow-wrap: anywhere;
+}
+#elo-rankings { scroll-margin-block: 20px; }
+@media (max-width: 1000px) {
+  .lobby-tools { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lobby-tools > button:first-child { grid-column: 1 / -1; }
+}
 .lobby-modes {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

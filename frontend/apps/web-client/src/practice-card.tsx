@@ -7,7 +7,7 @@ import { historyPageSchema } from '@caro/shared-types/online'
 import { TurnTablesChallenge, findInWorker } from './turn-tables'
 import { exampleRecord } from './turn-example'
 import { TurnShare } from './challenge'
-import { apiFetch } from './mobile-server'
+import { apiFetch, nativeApp } from './mobile-server'
 import { t } from './i18n'
 import { DailyPuzzle } from './daily-puzzle'
 
@@ -73,7 +73,7 @@ export function PracticeCard({ invite }: { invite: (game: TrainingGame) => void 
     </div>
     {source === null && <button onClick={() => retry(n => n + 1)}>{t('Thử lại')}</button>}
     <div className="arena-buttons">
-      <DailyPuzzle />
+      {nativeApp && <DailyPuzzle />}
       {source && <button className="primary" onClick={() => setOpen(true)}>{t('Thử sức')}</button>}
       {source?.matchId && <button onClick={() => invite(source)}>{t('Thách bạn')}</button>}
     </div>

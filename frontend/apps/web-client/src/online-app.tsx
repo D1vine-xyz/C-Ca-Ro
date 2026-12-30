@@ -18,7 +18,8 @@ import type { GameRecord, Seat, Stone } from '@caro/shared-types'
 import { bestOfSchema, matchSummarySchema, type MatchSummary, leaderboardSchema, onlineConfigSchema, publicRoomNameSchema } from '@caro/shared-types/online'
 import type { ChatInput, Guest, MoveIntent, OnlineCommand, RoomSnapshot } from '@caro/shared-types/online'
 import { positionName } from '@caro/ui-kit'
-import { PostgameReview, suggestedMove } from './postgame-review'
+import { MistakeBook, PostgameReview, suggestedMove } from './postgame-review'
+import { DailyPuzzle } from './daily-puzzle'
 import type { ReviewStart } from './postgame-review'
 import { BoardCanvas } from './board-canvas'
 import './lobby.css'
@@ -186,16 +187,23 @@ function LobbyView({ exit, turnVersion, socialVersion, profile, queued, busy, co
       </section>
     </div>
     </div>
+    {profile && !nativeApp && <nav className="lobby-tools" aria-label={t('Điều hướng')}>
+      <DailyPuzzle />
+      <MistakeBook />
+      <button type="button" onClick={() => setHistory(true)}>{t("Lịch sử đấu")}</button>
+      <button type="button" onClick={() => setStats(true)}>{t("Thành tích")}</button>
+      <button type="button" onClick={() => document.getElementById('elo-rankings')?.focus()}>{t("Bảng xếp hạng Elo")}</button>
+    </nav>}
     {profile && <TurnArena key={profile.id} version={turnVersion} socialVersion={socialVersion} connected={connected} queued={queued} />}
     <div className="lobby-scores">
       <section className="online-card ranked">
-        <div className="actions">
+        {nativeApp && <div className="actions">
           <button type="button" disabled={!profile} onClick={() => setHistory(true)}>{t("Lịch sử đấu")}</button>
           <button type="button" disabled={!profile} onClick={() => setStats(true)}>{t("Thành tích")}</button>
-        </div>
+        </div>}
         {stats && profile && <PlayerStatsDialog player={profile} close={() => setStats(false)} />}
         {history && <MatchHistory close={() => setHistory(false)} />}
-        <h2>{t("Bảng xếp hạng Elo")}</h2>
+        <h2 id="elo-rankings" tabIndex={-1}>{t("Bảng xếp hạng Elo")}</h2>
         {leaders?.length ? <ol className="leaderboard">{leaders.map((guest, index) =>
           <li key={guest.id}><span>{index + 1}</span><strong>{guest.username}</strong><span>{guest.eloRating}</span></li>)}</ol>
           : <p>{leaders ? t("Chưa có ván xếp hạng hoàn tất.") : t("Đang tải bảng xếp hạng…")}</p>}
