@@ -1,5 +1,31 @@
 # Caro Omni
 
+## Chơi và luyện tập trên web
+
+- Sau khi đăng nhập, vào **Chơi online → Thế cờ hôm nay** để giải ba mức. Bài đổi theo ngày ở Việt Nam (UTC+7).
+- Vào **Chơi online → Chơi với bạn**, chọn BO3 hoặc BO5 khi tạo phòng. Người thắng trước 2 hoặc 3 ván thắng loạt đấu. Chỉ bật hiển thị công khai khi muốn người khác thấy phòng.
+- Chọn **Phân tích AI** khi ván kết thúc hoặc mở lại từ **Lịch sử đấu**. Trình duyệt chạy phân tích trong Worker. Sổ sai lầm được lưu theo tài khoản ngay trong trình duyệt đang dùng.
+
+### Đo tải Socket.IO với SQL Server
+
+Đặt `CARO_AUTH_TEST_DATABASE_URL` trỏ tới cơ sở dữ liệu kiểm thử đã áp dụng schema. Chạy trong PowerShell từ thư mục gốc.
+
+```powershell
+$env:CARO_BENCH_ONLINE='1'
+$env:CARO_BENCH_SQL='1'
+pnpm --filter @caro/game-server exec vitest run test/realtime.test.ts -t 'loopback with (10|25|50) simultaneous'
+```
+
+Kết quả một lượt thử trên cùng máy. Mỗi cặp đánh 9 nước, một bên kết nối lại sau nước thứ hai. Mốc 25 gồm 12 cặp và 1 khán giả. Cả 378 nước được xác nhận và 42 kết quả khớp trong SQL.
+
+| Kết nối | Ván đã lưu | Xác nhận p95 (ms) | Đối thủ nhận p95 (ms) | Nối lại p95 (ms) | CPU (ms) | RSS (MiB) |
+|---:|---:|---:|---:|---:|---:|---:|
+| 10 | 5 | 7,79 | 7,99 | 13,63 | 110 | 151,13 |
+| 25 | 12 | 8,59 | 8,45 | 26,74 | 141 | 164,86 |
+| 50 | 25 | 13,28 | 13,32 | 34,54 | 204 | 194,65 |
+
+CPU là tổng thời gian xử lý trong lúc đánh và nối lại. RSS là bộ nhớ tiến trình lúc lấy mẫu. Cả hai gồm máy chủ và client mô phỏng chạy chung Node.js, không gồm tiến trình SQL Server. Độ trễ thực trên Wi-Fi và Internet sẽ khác.
+
 ## Chơi qua Internet với Cloudflare
 
 ### Giữ nguyên địa chỉ trong suốt ván đấu

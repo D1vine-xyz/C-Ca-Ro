@@ -138,7 +138,7 @@ it('lists only opted-in, unprotected rooms for signed-in players and tracks avai
 
 // Opt-in only. Use an ephemeral loopback server, never a configured or public host.
 if (process.env.CARO_BENCH_ONLINE === '1') {
-  it.each([10, 20, 50, 100])('loopback with %i simultaneous sockets', async count => {
+  it.each([10, 20, 25, 50, 100])('loopback with %i simultaneous sockets', async count => {
     const { monitorEventLoopDelay } = await import('node:perf_hooks')
     const sql = process.env.CARO_BENCH_SQL === '1'
     const url = process.env.CARO_AUTH_TEST_DATABASE_URL
@@ -148,12 +148,18 @@ if (process.env.CARO_BENCH_ONLINE === '1') {
     const tickets: string[] = []
     for (let i = 0; i < count; i++) tickets.push(await seed())
     const peers = await Promise.all(tickets.map(client))
-    const games = await Promise.all(peers.slice(0, count / 2).map(async (a, i) => {
-      const b = peers[i + count / 2]!
-      expect(await a.send({ type: 'create', config, password: '', spectators: false })).toEqual({ ok: true })
+    const pairs = Math.floor(count / 2)
+    const spectator = count % 2 ? peers.at(-1) : undefined
+    const games = await Promise.all(peers.slice(0, pairs).map(async (a, i) => {
+      const b = peers[i + pairs]!
+      expect(await a.send({ type: 'create', config, password: '', spectators: i === 0 && !!spectator })).toEqual({ ok: true })
       const { code, roomId } = (await a.wait(s => !!s.room)).room!
       expect(await b.send({ type: 'join', code, password: '', role: 'player' })).toEqual({ ok: true })
       await a.wait(s => s.room?.status === 'playing')
+      if (i === 0 && spectator) {
+        expect(await spectator.send({ type: 'join', code, password: '', role: 'spectator' })).toEqual({ ok: true })
+        await spectator.wait(s => s.room?.role === 'spectator')
+      }
       return { a, b, roomId }
     }))
     const delays = monitorEventLoopDelay({ resolution: 10 })
@@ -195,6 +201,11 @@ if (process.env.CARO_BENCH_ONLINE === '1') {
           expect(back.room).toMatchObject({ roomId: game.roomId, seq: 1 })
           expect(back.room!.record.commands).toHaveLength(2)
         }))
+      }
+      if (spectator) {
+        const final = await spectator.wait(s => s.room?.status === 'finished')
+        expect(final.room?.record.commands).toHaveLength(9)
+        expect(final.room?.result).toEqual({ winner: 'first', reason: 'five' })
       }
     } finally { delays.disable() }
     const elapsed = performance.now() - start
