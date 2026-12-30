@@ -227,7 +227,7 @@ describe.skipIf(!url)('accounts in Microsoft SQL Server', () => {
     const match = { id: randomUUID(), code: 'ABCDEF', mode: 'ranked', first: first.id,
       second: second.id, record: new Timeline().record(), endedAt: Date.now(),
       result: { winner: 'first', reason: 'resign' } } as const
-    const draw = { ...match, id: randomUUID(), result: { winner: null, reason: 'agreement' } } as const
+    const draw = { ...match, endedAt: match.endedAt + 1000, id: randomUUID(), result: { winner: null, reason: 'agreement' } } as const
     try {
       for (const guest of [first, second]) await repo.create(guest, randomBytes(32).toString('hex'))
       await repo.finish(match)
@@ -247,6 +247,12 @@ describe.skipIf(!url)('accounts in Microsoft SQL Server', () => {
       // The 1216 player gives back one point on the draw against 1184.
       expect(stats).toMatchObject({ wins: 1, losses: 0, draws: 1, best: 1, delta: 15 })
       expect(stats.streak).toBe(stats.recent.startsWith('W') ? 1 : 0)
+      expect(stats.peak).toBe(1216)
+      expect(stats.trend.map(x => x.rating)).toEqual([1215, 1216])
+      expect(stats.sides).toEqual([{ stone: 1, wins: 1, total: 2 }])
+      expect(stats.rivals).toEqual([{ username: second.username, wins: 1, draws: 1, total: 2 }])
+      expect((await playerStats(db, second.id, { mode: 'all', period: '7' })).sides)
+        .toEqual([{ stone: 2, wins: 0, total: 2 }])
       expect(await playerStats(db, second.id, { mode: 'all', period: 'all' })).toMatchObject({
         wins: 0, losses: 1, draws: 1, best: 0, streak: 0, delta: -15,
       })

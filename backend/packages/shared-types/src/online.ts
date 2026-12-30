@@ -157,11 +157,17 @@ export const socialSchema = z.strictObject({ entries: z.array(friendSchema) })
 export type Friend = z.infer<typeof friendSchema>
 export const statsQuerySchema = z.strictObject({
   mode: z.enum(['all', 'private', 'ranked']).default('all'),
-  period: z.enum(['all', '30']).default('all'),
+  period: z.enum(['all', '7', '30']).default('all'),
 })
+const splitStats = z.strictObject({ wins: millis, total: z.int().positive() })
 export const playerStatsSchema = z.strictObject({
   wins: z.int().nonnegative(), losses: z.int().nonnegative(), draws: z.int().nonnegative(),
   delta: z.int(), best: z.int().nonnegative(), streak: z.int().nonnegative(), recent: z.string().regex(/^[WDL]{0,10}$/),
+  seconds: millis, peak: z.int(),
+  trend: z.array(z.strictObject({ at: z.iso.datetime(), rating: z.int(), delta: z.int() })).max(50),
+  rules: z.array(splitStats.extend({ rule: z.enum(['caro-vietnamese', 'standard', 'freestyle', 'swap2']) })),
+  sides: z.array(splitStats.extend({ stone: stoneSchema })),
+  rivals: z.array(splitStats.extend({ username: z.string(), draws: millis })).max(20),
 })
 export type PlayerStats = z.infer<typeof playerStatsSchema>
 export type StatsQuery = z.infer<typeof statsQuerySchema>

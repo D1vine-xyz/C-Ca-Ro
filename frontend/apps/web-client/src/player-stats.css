@@ -1,0 +1,10 @@
+.rating-plot { background: var(--soft); border-radius: 14px; margin: 12px 0 18px; padding: 14px; font-size: .86rem; }
+.rating-plot svg { display: block; width: 100%; margin: 12px 0; }
+.rating-plot :is(figcaption,div) { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
+.rating-plot span { color: var(--dim); }
+.stats-split { display: contents; }
+.player-rivals { margin-top: 14px; }
+.player-rivals summary { cursor: pointer; font-weight: 700; padding: 12px 0; }
+.player-rivals table { width: 100%; font-size: .86rem; font-variant-numeric: tabular-nums; border-collapse: collapse; }
+.player-rivals :is(th, td) { padding: 8px 3px; border-top: 1px solid var(--line); text-align: center; overflow-wrap: anywhere; }
+.player-rivals th:first-child { text-align: left; }
