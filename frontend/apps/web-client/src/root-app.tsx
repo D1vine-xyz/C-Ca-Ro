@@ -1,10 +1,8 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { App as CapacitorApp } from '@capacitor/app'
 import { t, useLocale } from './i18n'
-import { App } from './app'
 import { notifySessionChange, useGameAccess } from './game-access'
 import { challengeToken } from './challenge-link'
-import ChallengePage from './challenge'
 import { nativeApp, parseServerOrigin, saveServerOrigin, useServerOrigin } from './mobile-server'
 import { parseRoomInvitation, roomCode } from './room-invitation'
 import type { RoomInvitation } from './room-invitation'
@@ -12,6 +10,8 @@ import { Dialog } from './dialogs'
 import { WelcomePage } from './welcome-page'
 import { showsWelcome } from './entry-route'
 
+const App = lazy(() => import('./app').then(({ App }) => ({ default: App })))
+const ChallengePage = lazy(() => import('./challenge'))
 const OnlineApp = lazy(() => import('./online-app'))
 const AccountPage = lazy(() => import('./account'))
 const cudaOrigin = document.documentElement.dataset.caroCompute === 'cuda'
@@ -175,7 +175,9 @@ export function RootApp() {
     </Suspense>
   } else screen = <App openOnline={cudaOrigin ? undefined : openOnline} />
 
-  return <>{screen}
+  return <><Suspense fallback={<main className="app" role="status">{t("Đang tải ván cờ")}…</main>}>
+      {screen}
+    </Suspense>
     {pendingInvite && <Dialog className="server-invite-dialog" name={t('Đổi máy chủ để mở lời mời?')} close={() => setPendingInvite(null)}>
       <div className="form-stack">
         <p>{t('Phòng {code} trên máy chủ', { code: pendingInvite.code })} <strong>{pendingInvite.server}</strong></p>
