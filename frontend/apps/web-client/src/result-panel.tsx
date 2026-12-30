@@ -5,6 +5,8 @@ import type { RoomResult } from '@caro/shared-types/online'
 import { positionName } from '@caro/ui-kit'
 import { t } from './i18n'
 import { playVictory } from './audio'
+import { recapImage } from './match-recap'
+import { useMatch } from './model'
 import './result-panel.css'
 
 // Only a live transition should celebrate. Restoring a saved board or receiving
@@ -102,6 +104,18 @@ export function ResultPanel({ panel, title, game, kind, reason, sound, children,
 }) {
   const node = useRef<HTMLDialogElement>(null)
   const heading = useId()
+  const [exportFailed, setExportFailed] = useState(false)
+  function download() {
+    try {
+      const link = document.createElement('a')
+      link.download = 'caro-omni.png'
+      link.href = recapImage(game, useMatch.getState().theme, title)
+      link.click()
+      setExportFailed(false)
+    } catch {
+      setExportFailed(true)
+    }
+  }
   const latest = game.moves.at(-1)
   const seconds = startedAt === undefined ? null : Math.max(0, Math.floor(((finishedAt ?? game.lastEventAt) - startedAt) / 1000))
   const celebrate = panel.automatic && kind === 'won'
@@ -130,8 +144,10 @@ export function ResultPanel({ panel, title, game, kind, reason, sound, children,
       <div className="result-buttons">{children}</div>
       <div className="result-links">
         <button type="button" onClick={panel.close}>{t('Xem bàn cờ')}</button>
+        <button type="button" onClick={download}>{t('Tải ảnh PNG')}</button>
         {secondary}
       </div>
+      {exportFailed && <p role="alert">{t('Trình duyệt chưa xuất được ảnh bàn cờ.')}</p>}
       {celebrate && <Confetti />}
     </div>
   </dialog>

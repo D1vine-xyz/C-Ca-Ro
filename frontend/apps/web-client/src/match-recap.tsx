@@ -5,7 +5,7 @@ import { drawGrid, drawOverlay, drawPieces, homeCamera, monochrome, positionName
 import type { ThemeName } from '@caro/ui-kit'
 import { Dialog, ruleLabels } from './dialogs'
 
-function recapImage(game: GameState, themeName: ThemeName, result: string): string {
+export function recapImage(game: GameState, themeName: ThemeName, result: string): string {
   const theme = themes[themeName]
   const canvas = document.createElement('canvas')
   canvas.width = 960
