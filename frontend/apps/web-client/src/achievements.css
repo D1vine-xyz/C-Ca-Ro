@@ -1,0 +1,42 @@
+dialog.awards-dialog {
+  width: min(710px, calc(100vw - 22px));
+  text-align: left;
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+}
+.award-profile {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 8px 18px;
+}
+.award-profile b { margin-left: auto; white-space: nowrap; }
+.award-frame {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 52px;
+  aspect-ratio: 1;
+  flex-shrink: 0;
+  overflow: hidden;
+  background: var(--soft);
+  font-size: 1.3rem;
+  font-weight: 750;
+}
+.award-frame img { width: 100%; height: 100%; object-fit: cover; }
+.award-frame[data-frame] { outline: 2px solid; outline-offset: 3px; }
+.award-frame[data-frame="streak"] { outline-style: double; outline-width: 5px; }
+.award-frame[data-frame="puzzles"] { outline-style: dashed; }
+.award-frame[data-frame="analyst"] { border-radius: 26%; }
+.award-frame[data-frame="duels"] { border-radius: 26%; outline-style: double; outline-width: 6px; }
+.award-frame[data-frame="days"] { outline-style: dotted; outline-width: 4px; }
+.award-frame[data-frame="games"] { box-shadow: 0 0 0 7px var(--line); }
+.award-frame[data-frame="elo"] { box-shadow: 0 0 0 4px var(--txt); outline-style: dotted; outline-offset: 6px; }
+.award-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 12px; }
+.award-list section { border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+.award-list h3 { font-size: 1.05rem; margin: 0; font-weight: 720; }
+.award-list p, .award-profile p { color: var(--dim); font-size: .9rem; margin: 3px 0; }
+.award-list section > div { display: flex; align-items: center; gap: 10px; font-size: .86rem; margin-top: 9px; }
+.award-list progress { flex: 1; min-width: 0; height: 9px; accent-color: var(--txt); }
+.app .award-list button { flex: 1; font-size: .85rem; min-height: 44px; padding: 6px; }
+.app .award-list button[aria-pressed="true"] { background: var(--txt); color: var(--paper); }

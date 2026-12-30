@@ -6,6 +6,7 @@ import { useLanLink } from './lan-link'
 import { PlayNav } from './play-nav'
 import { ChallengeShare, TurnShare } from './challenge'
 import { PlayerStatsDialog } from './player-stats'
+import { Achievements } from './achievements'
 import { Admin } from './admin'
 import { Friends } from './friends'
 import { MatchHistory } from './match-history'
@@ -113,6 +114,7 @@ function LobbyView({ exit, turnVersion, socialVersion, profile, queued, busy, co
       <div><h1>{t("Chơi online")}</h1></div>
       <div className="lobby-person">
         {connected && profile && <Admin key={'admin-' + profile.id} />}
+        {connected && profile && !nativeApp && <Achievements key={'awards-' + profile.id} />}
         {connected && profile && <Friends key={profile.id} version={socialVersion} queued={queued} />}
         {profile && <div className="online-profile"><span>{profile.username}</span><strong>{profile.eloRating} {t("Elo ·")} {title && t(title)}</strong></div>}
       </div>

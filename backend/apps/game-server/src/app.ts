@@ -12,6 +12,7 @@ import type { Guest, ToClientEvents, ToServerEvents } from '@caro/shared-types/o
 import { adminRoutes } from './admin.js'
 import { dailyRoutes } from './daily.js'
 import { reviewRoutes } from './review.js'
+import { achievementsRoutes } from './achievements.js'
 import { friendRoutes } from './friends.js'
 import { turnDuelRoutes } from './turn-duel.js'
 import { historyRoutes } from './history.js'
@@ -100,6 +101,7 @@ export async function gameServer(options: Options) {
   publicRoomRoutes(app, lobby, options.repository.database)
   dailyRoutes(app, options.repository.database)
   reviewRoutes(app, options.repository.database)
+  achievementsRoutes(app, options.repository.database)
   app.get('/api/caro/health', async (_request, reply) => reply.header('Cache-Control', 'no-store').send({
     online: true, lan: !!options.lan, accounts: !!options.repository.database, lanUrl: options.lanUrl, publicUrl: options.publicUrl,
   }))
